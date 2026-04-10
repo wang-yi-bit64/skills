@@ -1,25 +1,25 @@
 ---
-title: Provide/Inject Has Limited Type Inference in Options API
+title: Provide/Inject 在选项式 API 中的类型推断受限
 impact: MEDIUM
-impactDescription: Injected properties in Options API are not automatically typed, requiring manual type assertions or type augmentation
+impactDescription: 选项式 API 中注入的属性不会自动类型化，需要手动类型断言或类型增强
 type: gotcha
 tags: [vue3, typescript, options-api, provide-inject, type-safety]
 ---
 
-# Provide/Inject Has Limited Type Inference in Options API
+# Provide/Inject 在选项式 API 中的类型推断受限
 
-**Impact: MEDIUM** - When using `provide/inject` with the Options API and TypeScript, injected properties won't be automatically typed. TypeScript will show errors that the property doesn't exist on the component, even though it works at runtime.
+**影响级别：中等** - 当使用选项式 API 和 TypeScript 的 `provide/inject` 时，注入的属性不会被自动类型化。TypeScript 会显示属性在组件上不存在的错误，即使它在运行时工作。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Be aware that Options API inject has limited type support
-- [ ] Use type augmentation to add types to injected values
-- [ ] Consider using typed computed wrappers for injected values
+- [ ] 注意选项式 API 注入的类型支持有限
+- [ ] 使用类型增强为注入的值添加类型
+- [ ] 考虑为注入的值使用类型化计算属性包装器
 
-## The Problem
+## 问题说明
 
 ```typescript
-// Provider component (parent)
+// Provider 组件（父组件）
 import { defineComponent } from 'vue'
 
 export default defineComponent({
@@ -33,25 +33,25 @@ export default defineComponent({
 ```
 
 ```typescript
-// Consumer component (child) - Options API
+// Consumer 组件（子组件）- 选项式 API
 import { defineComponent } from 'vue'
 
 export default defineComponent({
   inject: ['theme', 'user'],
 
   mounted() {
-    // TypeScript Error: Property 'theme' does not exist on type...
+    // TypeScript 错误：属性 'theme' 在此类型上不存在...
     console.log(this.theme)
 
-    // TypeScript Error: Property 'user' does not exist on type...
+    // TypeScript 错误：属性 'user' 在此类型上不存在...
     console.log(this.user.name)
   }
 })
 ```
 
-## Solution 1: Type Augmentation
+## 解决方案 1：类型增强
 
-Augment the component type to include injected properties:
+增强组件类型以包含注入的属性：
 
 ```typescript
 // types/injections.d.ts
@@ -68,25 +68,25 @@ export {}
 ```
 
 ```typescript
-// Consumer component - now typed
+// Consumer 组件 - 现在有类型
 import { defineComponent } from 'vue'
 
 export default defineComponent({
   inject: ['theme', 'user'],
 
   mounted() {
-    // Now works - typed from ComponentCustomProperties
+    // 现在可以工作 - 从 ComponentCustomProperties 类型化
     console.log(this.theme)  // 'light' | 'dark'
     console.log(this.user.name)  // string
   }
 })
 ```
 
-**Note**: This adds types globally to ALL components, not just those that inject these values.
+**注意**：这会全局为**所有**组件添加类型，而不仅仅是注入这些值的组件。
 
-## Solution 2: Typed Computed Wrappers
+## 解决方案 2：类型化计算属性包装器
 
-Use the object syntax with computed property wrappers for type safety:
+使用对象语法和计算属性包装器来保证类型安全：
 
 ```typescript
 import { defineComponent } from 'vue'
@@ -109,7 +109,7 @@ export default defineComponent({
   },
 
   computed: {
-    // Type via computed wrapper
+    // 通过计算包装器类型化
     typedTheme(): 'light' | 'dark' {
       return this.theme as 'light' | 'dark'
     },
@@ -125,11 +125,11 @@ export default defineComponent({
 })
 ```
 
-## Why This Happens
+## 为什么会出现这种情况
 
-The Options API `inject` array syntax `inject: ['theme']` doesn't provide type information to TypeScript. Vue knows about the injection at runtime, but TypeScript's static analysis can't trace the provide/inject relationship across components.
+选项式 API `inject` 数组语法 `inject: ['theme']` 不为 TypeScript 提供类型信息。Vue 在运行时知道注入，但 TypeScript 的静态分析无法跨组件追踪 provide/inject 关系。
 
-## Reference
+## 参考资料
 
 - [Vue.js Provide/Inject](https://vuejs.org/guide/components/provide-inject.html)
-- [GitHub Issue: Add type inference to Options API provide/inject](https://github.com/vuejs/core/issues/3031)
+- [GitHub Issue: 为选项式 API provide/inject 添加类型推断](https://github.com/vuejs/core/issues/3031)

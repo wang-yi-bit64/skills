@@ -1,25 +1,25 @@
 ---
-title: TransitionGroup Move Animation Requires Position Absolute on Leaving Items
+title: TransitionGroup 移动动画需要为离开的项设置 position: absolute
 impact: HIGH
-impactDescription: Without position absolute, surrounding items jump instead of smoothly animating
+impactDescription: 没有 position: absolute，周围的元素会跳转到新位置而不是平滑动画
 type: gotcha
 tags: [vue3, transition-group, animation, move-transition, css, list-animation]
 ---
 
-# TransitionGroup Move Animation Requires Position Absolute on Leaving Items
+# TransitionGroup 移动动画需要为离开的项设置 position: absolute
 
-**Impact: HIGH** - When items are added or removed from a list with `<TransitionGroup>`, surrounding items will instantly "jump" to their new positions instead of smoothly animating. This creates a jarring user experience and is one of the most common mistakes with list animations.
+**影响级别: HIGH** - 当从 `<TransitionGroup>` 列表中添加或删除项目时，周围的元素会立即"跳"到新位置而不是平滑动画。这会造成糟糕的用户体验，是列表动画中最常见的错误之一。
 
-The fix is to set `position: absolute` on the `leave-active` class so leaving items are taken out of the layout flow, allowing other items to smoothly animate into their new positions.
+解决方案是在 `leave-active` 类上设置 `position: absolute`，使离开的项脱离布局流，允许其他元素平滑地动画到新位置。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Add `.list-move` class (or `.[name]-move`) for smooth repositioning
-- [ ] Set `position: absolute` on `.list-leave-active` class
-- [ ] Ensure the parent container has `position: relative` if needed
-- [ ] Test with rapid add/remove operations to verify smooth animations
+- [ ] 添加 `.list-move` 类（或 `.[name]-move`）以实现平滑重新定位
+- [ ] 在 `.list-leave-active` 类上设置 `position: absolute`
+- [ ] 如有需要，确保父容器具有 `position: relative`
+- [ ] 使用快速添加/删除操作测试以验证平滑动画
 
-**Incorrect - Items jump instead of moving:**
+**错误示例 - 元素跳转而不是移动：**
 ```vue
 <template>
   <TransitionGroup name="list" tag="ul">
@@ -30,7 +30,7 @@ The fix is to set `position: absolute` on the `leave-active` class so leaving it
 </template>
 
 <style>
-/* INCOMPLETE: Missing move class and position absolute */
+/* 不完整: 缺少 move 类和 position absolute */
 .list-enter-active,
 .list-leave-active {
   transition: all 0.5s ease;
@@ -44,7 +44,7 @@ The fix is to set `position: absolute` on the `leave-active` class so leaving it
 </style>
 ```
 
-**Correct - Smooth move transitions:**
+**正确示例 - 平滑移动过渡：**
 ```vue
 <template>
   <TransitionGroup name="list" tag="ul">
@@ -55,9 +55,9 @@ The fix is to set `position: absolute` on the `leave-active` class so leaving it
 </template>
 
 <style>
-/* CORRECT: Full set of classes for smooth animations */
+/* 正确: 完整的类集合以实现平滑动画 */
 
-/* Apply transition to moving elements */
+/* 对移动元素应用过渡 */
 .list-move,
 .list-enter-active,
 .list-leave-active {
@@ -70,61 +70,61 @@ The fix is to set `position: absolute` on the `leave-active` class so leaving it
   transform: translateX(30px);
 }
 
-/* CRITICAL: Take leaving items out of layout flow */
+/* 关键: 将离开的项移出布局流 */
 .list-leave-active {
   position: absolute;
 }
 </style>
 ```
 
-## Why This Works
+## 为什么这样工作
 
-The FLIP animation technique Vue uses internally needs to calculate element positions. When an item leaves:
+Vue 内部使用的 FLIP 动画技术需要计算元素位置。当一个项离开时：
 
-1. Without `position: absolute`: The leaving item still occupies space in the DOM
-2. Other items can't move until the leaving item is fully removed
-3. Result: Items snap to new positions after leave animation completes
+1. 没有 `position: absolute`：离开的项仍然占据 DOM 中的空间
+2. 其他项必须等待离开的项完全移除才能移动
+3. 结果：项在离开动画完成后跳转到新位置
 
-With `position: absolute`:
+使用 `position: absolute`：
 
-1. Leaving item is removed from normal layout flow immediately
-2. Other items can begin moving into the vacated space
-3. Result: Leaving animation and move animation happen simultaneously
+1. 离开的项立即脱离正常布局流
+2. 其他项可以开始移动到腾出的空间
+3. 结果：离开动画和移动动画同时发生
 
-## Visual Diagram
+## 视觉图示
 
 ```
-Without position: absolute:
-[A] [B] [C] [D]  <- Remove B
-[A]     [C] [D]  <- B fading out, C/D waiting
-[A] [C] [D]      <- B gone, C/D jump instantly
+没有 position: absolute:
+[A] [B] [C] [D]  <- 移除 B
+[A]     [C] [D]  <- B 淡出，C/D 等待
+[A] [C] [D]      <- B 消失，C/D 立即跳转
 
-With position: absolute:
-[A] [B] [C] [D]  <- Remove B
-[A][B][C] [D]    <- B fading (absolute), C/D sliding left
-[A] [C] [D]      <- Smooth completion
+使用 position: absolute:
+[A] [B] [C] [D]  <- 移除 B
+[A][B][C] [D]    <- B 淡出（绝对定位），C/D 向左滑动
+[A] [C] [D]      <- 平滑完成
 ```
 
-## Additional Considerations
+## 其他注意事项
 
-**Container Width:** When using `position: absolute`, items may need explicit widths:
+**容器宽度：** 使用 `position: absolute` 时，项可能需要明确的宽度：
 
 ```css
 .list-leave-active {
   position: absolute;
-  width: 100%; /* Or specific width to maintain layout during leave */
+  width: 100%; /* 或特定宽度以在离开期间保持布局 */
 }
 ```
 
-**Stacking Context:** Leaving items with `position: absolute` may stack above other elements:
+**堆叠上下文：** 具有 `position: absolute` 的离开项可能堆叠在其他元素之上：
 
 ```css
 .list-leave-active {
   position: absolute;
-  z-index: -1; /* Optional: put behind other items */
+  z-index: -1; /* 可选: 放在其他项后面 */
 }
 ```
 
-## Reference
-- [Vue.js TransitionGroup Move Transitions](https://vuejs.org/guide/built-ins/transition-group.html#move-transitions)
-- [FLIP Animation Technique](https://aerotwist.com/blog/flip-your-animations/)
+## 参考资料
+- [Vue.js TransitionGroup 移动过渡](https://vuejs.org/guide/built-ins/transition-group.html#move-transitions)
+- [FLIP 动画技术](https://aerotwist.com/blog/flip-your-animations/)

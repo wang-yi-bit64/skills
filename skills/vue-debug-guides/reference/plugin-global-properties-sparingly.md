@@ -1,25 +1,33 @@
-# Use Global Properties Sparingly in Plugins
+---
+title: 谨慎使用插件中的全局属性
+impact: MEDIUM
+impactDescription: 过度使用全局属性会导致命名冲突和调试困难
+type: best-practice
+tags: [vue3, plugins, globalProperties, architecture, patterns]
+---
 
-## Rule
+# 谨慎使用插件中的全局属性
 
-When using `app.config.globalProperties` in Vue plugins, use them sparingly and with clear naming conventions. Excessive global properties lead to confusion, naming conflicts, and debugging difficulties.
+## 规则
 
-## Why This Matters
+在 Vue 插件中使用 `app.config.globalProperties` 时，要谨慎使用并遵循清晰的命名约定。过度使用全局属性会导致混淆、命名冲突和调试困难。
 
-1. **Implicit dependencies**: Global properties make component dependencies invisible, making code harder to understand and maintain.
+## 为什么这很重要
 
-2. **Naming collisions**: Multiple plugins may try to use the same property name (e.g., `$http`, `$api`), causing silent overwrites.
+1. **隐式依赖**：全局属性使组件依赖不可见，使代码更难理解和维护。
 
-3. **Debugging difficulty**: When issues arise, tracing back to which plugin provides a global property is challenging.
+2. **命名冲突**：多个插件可能尝试使用相同的属性名（例如 `$http`、`$api`），导致静默覆盖。
 
-4. **IDE limitations**: Global properties may not have proper autocomplete or type checking without careful configuration.
+3. **调试困难**：出现问题时，追溯哪个插件提供了全局属性是困难的。
 
-5. **Testing complexity**: Global state is harder to mock and isolate in unit tests.
+4. **IDE 限制**：全局属性如果没有仔细配置，可能没有正确的自动完成或类型检查。
 
-## Bad Practice
+5. **测试复杂性**：全局状态在单元测试中更难模拟和隔离。
+
+## 错误示例
 
 ```typescript
-// Too many global properties from various plugins
+// 来自各种插件的太多全局属性
 app.config.globalProperties.$http = axios
 app.config.globalProperties.$api = apiClient
 app.config.globalProperties.$auth = authService
@@ -29,34 +37,34 @@ app.config.globalProperties.$utils = utilities
 app.config.globalProperties.$config = appConfig
 app.config.globalProperties.$logger = logger
 
-// In component - where did all these come from?
+// 在组件中 - 这些都从哪里来的？
 export default {
   mounted() {
-    this.$logger.info('Mounted')
+    this.$logger.info('已挂载')
     const data = await this.$http.get(this.$config.apiUrl)
     this.$api.process(this.$utils.transform(data))
   }
 }
 ```
 
-## Good Practice
+## 正确示例
 
 ```typescript
-// Use provide/inject for most functionality
+// 使用 provide/inject 来提供大部分功能
 export default {
   install(app, options) {
-    // Provide services via injection
+    // 通过注入提供服务
     app.provide('api', apiClient)
     app.provide('auth', authService)
     app.provide('i18n', i18n)
 
-    // Reserve globalProperties for truly global template helpers
-    // that are used extensively in templates across the app
-    app.config.globalProperties.$t = i18n.translate  // Common convention
+    // 只为真正全局的模板辅助函数保留 globalProperties
+    // 这些在应用中广泛使用
+    app.config.globalProperties.$t = i18n.translate  // 常见约定
   }
 }
 
-// In component - explicit dependencies
+// 在组件中 - 显式依赖
 <script setup>
 import { inject } from 'vue'
 
@@ -65,45 +73,45 @@ const auth = inject('auth')
 </script>
 
 <template>
-  <!-- $t is acceptable for common template-only usage -->
+  <!-- $t 对于常见的仅模板用法是可以接受的 -->
   <h1>{{ $t('welcome') }}</h1>
 </template>
 ```
 
-## Naming Conventions
+## 命名约定
 
-If you do use globalProperties:
+如果你确实使用 globalProperties：
 
-1. **Use `$` prefix**: This is the Vue convention and avoids conflicts with component data/methods
-2. **Use unique prefixes for your library**: e.g., `$myLib_translate` for third-party plugins
-3. **Document all global properties**: Keep a central registry of what each plugin provides
+1. **使用 `$` 前缀**：这是 Vue 约定，可以避免与组件 data/methods 冲突
+2. **为你的库使用唯一前缀**：例如，第三方插件使用 `$myLib_translate`
+3. **记录所有全局属性**：保留每个插件提供的中央注册表
 
 ```typescript
-// Good: namespaced to avoid conflicts
+// 良好：有命名空间以避免冲突
 app.config.globalProperties.$myPlugin = {
   translate: (key) => /* ... */,
   format: (value) => /* ... */
 }
 
-// Usage
+// 用法
 {{ $myPlugin.translate('key') }}
 ```
 
-## Auditing Global Properties
+## 审计全局属性
 
-You can inspect all global properties for debugging:
+你可以检查所有全局属性以进行调试：
 
 ```typescript
 console.log(app.config.globalProperties)
 ```
 
-## When Global Properties Are Acceptable
+## 何时可以使用全局属性
 
-1. **Template-only utilities** used very frequently (like `$t` for translations)
-2. **Legacy migration** when transitioning from Vue 2
-3. **Libraries that need Options API compatibility** (but prefer also providing inject)
+1. **非常频繁使用的仅模板工具**（如翻译用的 `$t`）
+2. **从 Vue 2 迁移时的遗留代码**
+3. **需要 Options API 兼容性的库**（但也最好提供 inject）
 
-## References
+## 参考
 
-- [Vue.js Plugins Documentation](https://vuejs.org/guide/reusability/plugins.html)
-- [Vue.js Global Properties](https://vuejs.org/api/application.html#app-config-globalproperties)
+- [Vue.js 插件文档](https://vuejs.org/guide/reusability/plugins.html)
+- [Vue.js 全局属性](https://vuejs.org/api/application.html#app-config-globalproperties)

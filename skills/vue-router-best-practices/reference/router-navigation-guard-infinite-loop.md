@@ -1,59 +1,59 @@
 ---
-title: Navigation Guard Infinite Redirect Loops
+title: 导航守卫无限重定向循环
 impact: HIGH
-impactDescription: Misconfigured navigation guards can trap users in infinite redirect loops, crashing the browser or making the app unusable
+impactDescription: 配置错误的导航守卫可能将用户困在无限重定向循环中，导致浏览器崩溃或应用不可用
 type: gotcha
 tags: [vue3, vue-router, navigation-guards, redirect, debugging]
 ---
 
-# Navigation Guard Infinite Redirect Loops
+# 导航守卫无限重定向循环
 
-**Impact: HIGH** - A common mistake in navigation guards is creating conditions that cause infinite redirects. Vue Router will detect this and show a warning, but in production, it can crash the browser or create a broken user experience.
+**影响级别：高** - 导航守卫中的一个常见错误是创建导致无限重定向的条件。Vue Router 会检测到这一点并显示警告，但在生产环境中可能导致浏览器崩溃或产生糟糕的用户体验。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always check if already on target route before redirecting
-- [ ] Test guard logic with all possible navigation scenarios
-- [ ] Add route meta to control which routes need protection
-- [ ] Use Vue Router devtools to debug redirect chains
+- [ ] 在重定向之前始终检查是否已在目标路由上
+- [ ] 用所有可能的导航场景测试守卫逻辑
+- [ ] 添加路由 meta 以控制哪些路由需要保护
+- [ ] 使用 Vue Router devtools 调试重定向链
 
-## The Problem
+## 问题说明
 
 ```javascript
-// WRONG: Infinite loop - always redirects to login, even when on login!
+// 错误：无限循环 - 总是重定向到登录，即使在登录页！
 router.beforeEach((to, from) => {
   if (!isAuthenticated()) {
-    return '/login'  // Redirects to /login, which triggers guard again...
+    return '/login'  // 重定向到 /login，又触发守卫...
   }
 })
 
-// WRONG: Circular redirect between two routes
+// 错误：两个路由之间的循环重定向
 router.beforeEach((to, from) => {
   if (to.path === '/dashboard' && !hasProfile()) {
     return '/profile'
   }
   if (to.path === '/profile' && !isVerified()) {
-    return '/dashboard'  // Back to dashboard, which goes to profile...
+    return '/dashboard'  // 回到 dashboard，又去 profile...
   }
 })
 ```
 
-**Error you'll see:**
+**你会看到的错误：**
 ```
-[Vue Router warn]: Detected an infinite redirection in a navigation guard when going from "/" to "/login". Aborting to avoid a Stack Overflow.
+[Vue Router warn]: 检测到从 "/" 到 "/login" 的导航守卫中存在无限重定向。正在中止以避免栈溢出。
 ```
 
-## Solution 1: Exclude Target Route
+## 解决方案 1：排除目标路由
 
 ```javascript
-// CORRECT: Don't redirect if already going to login
+// 正确：如果已经在去登录的路上，不要重定向
 router.beforeEach((to, from) => {
   if (!isAuthenticated() && to.path !== '/login') {
     return '/login'
   }
 })
 
-// CORRECT: Use route name for cleaner check
+// 正确：使用路由名称进行更清晰的检查
 router.beforeEach((to, from) => {
   const publicPages = ['Login', 'Register', 'ForgotPassword']
 
@@ -63,7 +63,7 @@ router.beforeEach((to, from) => {
 })
 ```
 
-## Solution 2: Use Route Meta Fields
+## 解决方案 2：使用路由 Meta 字段
 
 ```javascript
 // router.js
@@ -88,26 +88,26 @@ const routes = [
   }
 ]
 
-// Guard checks meta field
+// 守卫检查 meta 字段
 router.beforeEach((to, from) => {
-  // Only redirect if route requires auth
+  // 仅在路由需要身份验证时重定向
   if (to.meta.requiresAuth && !isAuthenticated()) {
     return { name: 'Login', query: { redirect: to.fullPath } }
   }
 })
 ```
 
-## Solution 3: Handle Redirect Chains Carefully
+## 解决方案 3：小心处理重定向链
 
 ```javascript
-// CORRECT: Break potential circular redirects
+// 正确：打破潜在的重定向循环
 router.beforeEach((to, from) => {
-  // Prevent redirect loops by tracking redirect depth
+  // 通过跟踪重定向深度来防止重定向循环
   const redirectCount = to.query._redirectCount || 0
 
   if (redirectCount > 3) {
-    console.error('Too many redirects, stopping at:', to.path)
-    return '/error'  // Escape hatch
+    console.error('重定向次数过多，停在：', to.path)
+    return '/error'  // 逃生舱
   }
 
   if (needsRedirect(to)) {
@@ -119,7 +119,7 @@ router.beforeEach((to, from) => {
 })
 ```
 
-## Solution 4: Centralized Redirect Logic
+## 解决方案 4：集中式重定向逻辑
 
 ```javascript
 // guards/auth.js
@@ -132,56 +132,56 @@ export function createAuthGuard(router) {
     const isGuestOnly = guestOnlyRoutes.has(to.name)
     const isLoggedIn = isAuthenticated()
 
-    // Not logged in, trying to access protected route
+    // 未登录，尝试访问受保护的路由
     if (!isLoggedIn && !isPublic) {
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
 
-    // Logged in, trying to access guest-only route (like login page)
+    // 已登录，尝试访问仅访客路由（如登录页）
     if (isLoggedIn && isGuestOnly) {
       return { name: 'Dashboard' }
     }
 
-    // All other cases: proceed
+    // 所有其他情况：继续
   })
 }
 ```
 
-## Debugging Redirect Loops
+## 调试重定向循环
 
 ```javascript
-// Add logging to understand the redirect chain
+// 添加日志以了解重定向链
 router.beforeEach((to, from) => {
-  console.log(`Navigation: ${from.path} -> ${to.path}`)
-  console.log('Auth state:', isAuthenticated())
-  console.log('Route meta:', to.meta)
+  console.log(`导航：${from.path} -> ${to.path}`)
+  console.log('身份验证状态：', isAuthenticated())
+  console.log('路由 meta：', to.meta)
 
-  // Your guard logic here
+  // 你的守卫逻辑在这里
 })
 
-// Or use afterEach for confirmed navigations
+// 或使用 afterEach 确认导航
 router.afterEach((to, from) => {
-  console.log(`Navigated: ${from.path} -> ${to.path}`)
+  console.log(`已导航：${from.path} -> ${to.path}`)
 })
 ```
 
-## Common Redirect Loop Patterns
+## 常见重定向循环模式
 
-| Pattern | Problem | Fix |
+| 模式 | 问题 | 修复 |
 |---------|---------|-----|
-| Auth check without exclusion | Login redirects to login | Exclude `/login` from check |
-| Role-based with circular deps | Admin -> User -> Admin | Use single source of truth for role requirements |
-| Onboarding flow | Step 1 -> Step 2 -> Step 1 | Track completion state properly |
-| Redirect query handling | Reading redirect creates new redirect | Process redirect only once |
+| 没有排除的身份验证检查 | 登录重定向到登录 | 从检查中排除 `/login` |
+| 带循环依赖的基于角色 | Admin -> User -> Admin | 使用单一事实来源处理角色要求 |
+| 引导流程 | 第 1 步 -> 第 2 步 -> 第 1 步 | 正确跟踪完成状态 |
+| 重定向查询处理 | 读取重定向创建新重定向 | 仅处理重定向一次 |
 
-## Key Points
+## 关键要点
 
-1. **Always exclude the target route** - Never redirect to a route that would trigger the same redirect
-2. **Use route meta fields** - Cleaner than path string comparisons
-3. **Test edge cases** - Direct URL access, refresh, back button
-4. **Add logging during development** - Helps trace redirect chains
-5. **Have an escape hatch** - Error page or max redirect count
+1. **始终排除目标路由** - 永远不要重定向到会触发相同重定向的路由
+2. **使用路由 meta 字段** - 比路径字符串比较更清晰
+3. **测试边缘情况** - 直接 URL 访问、刷新、后退按钮
+4. **开发期间添加日志** - 有助于追踪重定向链
+5. **有逃生舱** - 错误页面或最大重定向计数
 
-## Reference
-- [Vue Router Navigation Guards](https://router.vuejs.org/guide/advanced/navigation-guards.html)
-- [Vue Router Route Meta Fields](https://router.vuejs.org/guide/advanced/meta.html)
+## 参考资料
+- [Vue Router 导航守卫](https://router.vuejs.org/guide/advanced/navigation-guards.html)
+- [Vue Router 路由 Meta 字段](https://router.vuejs.org/guide/advanced/meta.html)

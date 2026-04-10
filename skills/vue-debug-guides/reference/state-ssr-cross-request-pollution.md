@@ -1,32 +1,32 @@
 ---
-title: Prevent Cross-Request State Pollution in SSR Applications
+title: 防止 SSR 应用程序中的跨请求状态污染
 impact: CRITICAL
-impactDescription: Singleton stores in SSR share state across all server requests, potentially leaking user data between requests
+impactDescription: SSR 中的单例存储在所有服务器请求之间共享状态，可能导致用户数据在请求之间泄露
 type: gotcha
-tags: [vue3, ssr, state-management, pinia, vuex, security, server-side-rendering, nuxt]
+tags: [vue3, ssr, 状态管理, pinia, vuex, 安全, 服务端渲染, nuxt]
 ---
 
-# Prevent Cross-Request State Pollution in SSR Applications
+# 防止 SSR 应用程序中的跨请求状态污染
 
-**Impact: CRITICAL** - In Server-Side Rendering (SSR) applications, a singleton store pattern creates a single instance that is shared across all server requests. This means data from one user's request could leak into another user's response, causing serious security and data integrity issues.
+**影响级别: CRITICAL** - 在服务端渲染（SSR）应用程序中，单例存储模式会创建一个在所有服务器请求之间共享的单一实例。这意味着一个用户请求的数据可能会泄露到另一个用户的响应中，导致严重的安全和数据完整性问题。
 
-This is one of the most critical gotchas in Vue state management that can have severe production consequences.
+这是 Vue 状态管理中最关键的陷阱之一，可能导致严重的生产后果。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Never use a singleton store pattern in SSR applications
-- [ ] Create a fresh store instance per request when using SSR
-- [ ] Use Pinia which handles SSR state management correctly
-- [ ] Test SSR state isolation with concurrent requests
-- [ ] Review any global reactive state for SSR compatibility
+- [ ] 永远不要在 SSR 应用程序中使用单例存储模式
+- [ ] 使用 SSR 时为每个请求创建新的存储实例
+- [ ] 使用正确处理 SSR 状态管理的 Pinia
+- [ ] 用并发请求测试 SSR 状态隔离
+- [ ] 审查任何全局响应式状态是否兼容 SSR
 
-## The Problem: Singleton State in SSR
+## 问题：SSR 中的单例状态
 
 ```javascript
-// store.js - DANGEROUS for SSR
+// store.js - SSR 危险
 import { reactive } from 'vue'
 
-// This is a singleton - same instance for ALL requests
+// 这是一个单例 - 所有请求的相同实例
 export const store = reactive({
   user: null,
   cart: [],
@@ -34,20 +34,20 @@ export const store = reactive({
 })
 ```
 
-**What happens in SSR:**
+**在 SSR 中发生的情况：**
 
-1. Request A comes in for User A
-2. Server sets `store.user = userA`
-3. Before response completes, Request B arrives for User B
-4. Request B sees `store.user = userA` (User A's data leaked!)
-5. Server sets `store.user = userB`
-6. Request A's response might now contain User B's data
+1. 请求 A 到达，用于用户 A
+2. 服务器设置 `store.user = userA`
+3. 在响应完成之前，请求 B 到达，用于用户 B
+4. 请求 B 看到 `store.user = userA`（用户 A 的数据泄露了！）
+5. 服务器设置 `store.user = userB`
+6. 请求 A 的响应现在可能包含用户 B 的数据
 
-This creates unpredictable behavior and potential security vulnerabilities.
+这会产生不可预测的行为和潜在的安全漏洞。
 
-## Solution 1: Use Pinia (Recommended)
+## 解决方案 1：使用 Pinia（推荐）
 
-Pinia handles SSR correctly by creating fresh store instances per request:
+Pinia 通过为每个请求创建新的存储实例来正确处理 SSR：
 
 ```javascript
 // stores/user.js
@@ -67,12 +67,12 @@ export const useUserStore = defineStore('user', {
 ```
 
 ```javascript
-// main.js (or entry-server.js)
+// main.js（或 entry-server.js）
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
 
-// For SSR: Create fresh instances per request
+// SSR：为每个请求创建新实例
 export function createAppInstance() {
   const app = createApp(App)
   const pinia = createPinia()
@@ -89,14 +89,14 @@ import { createAppInstance } from './main'
 import { renderToString } from 'vue/server-renderer'
 
 export async function render(url, context) {
-  // Fresh app and store instance per request
+  // 每个请求的新应用和存储实例
   const { app, pinia } = createAppInstance()
 
-  // ... setup router, fetch data, etc.
+  // ... 设置路由、获取数据等
 
   const html = await renderToString(app)
 
-  // Serialize state for client hydration
+  // 序列化状态用于客户端水合
   const state = pinia.state.value
 
   return { html, state }
@@ -104,12 +104,12 @@ export async function render(url, context) {
 ```
 
 ```javascript
-// entry-client.js - Hydrate from serialized state
+// entry-client.js - 从序列化状态水合
 import { createAppInstance } from './main'
 
 const { app, pinia } = createAppInstance()
 
-// Restore server state before mounting
+// 在挂载前恢复服务器状态
 if (window.__PINIA_STATE__) {
   pinia.state.value = window.__PINIA_STATE__
 }
@@ -117,15 +117,15 @@ if (window.__PINIA_STATE__) {
 app.mount('#app')
 ```
 
-## Solution 2: Factory Pattern for Hand-Rolled State
+## 解决方案 2：手动滚动状态的工厂模式
 
-If not using Pinia, create a factory function:
+如果不使用 Pinia，创建工厂函数：
 
 ```javascript
-// store.js - SSR-safe with factory
+// store.js - 使用工厂的 SSR 安全方案
 import { reactive, readonly } from 'vue'
 
-// Factory function creates fresh state per call
+// 工厂函数每次调用创建新的状态
 export function createStore() {
   const state = reactive({
     user: null,
@@ -153,17 +153,17 @@ import { provide } from 'vue'
 export async function render(url) {
   const app = createApp(App)
 
-  // Fresh store instance for this request only
+  // 仅为此请求创建新的存储实例
   const store = createStore()
   app.provide('store', store)
 
-  // ... render
+  // ... 渲染
 }
 ```
 
-## Solution 3: Context-Based State (Advanced)
+## 解决方案 3：基于上下文的状态（高级）
 
-For frameworks like Nuxt, use request context:
+对于像 Nuxt 这样的框架，使用请求上下文：
 
 ```javascript
 // composables/useRequestState.js
@@ -181,18 +181,18 @@ export function useRequestState(key, initialValue) {
     return ctx.state[key]
   }
 
-  // Client-side: use regular reactive state
+  // 客户端：使用常规响应式状态
   return reactive(initialValue())
 }
 ```
 
-## Nuxt.js Handles This Automatically
+## Nuxt.js 自动处理
 
-In Nuxt 3, state isolation is handled automatically:
+在 Nuxt 3 中，状态隔离自动处理：
 
 ```javascript
-// Nuxt automatically creates fresh Pinia instance per request
-// You can use stores normally
+// Nuxt 自动为每个请求创建新的 Pinia 实例
+// 你可以正常使用 stores
 
 export default defineNuxtPlugin(async (nuxtApp) => {
   const userStore = useUserStore()
@@ -200,7 +200,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 })
 ```
 
-## Testing for State Pollution
+## 测试状态污染
 
 ```javascript
 // test/ssr-state-isolation.test.js
@@ -208,18 +208,18 @@ import { describe, it, expect } from 'vitest'
 import { render } from './entry-server'
 
 describe('SSR State Isolation', () => {
-  it('should not leak state between concurrent requests', async () => {
-    // Simulate concurrent requests
+  it('不应在并发请求之间泄露状态', async () => {
+    // 模拟并发请求
     const [result1, result2] = await Promise.all([
       render('/user/1', { userId: '1' }),
       render('/user/2', { userId: '2' })
     ])
 
-    // Each should have their own user data
+    // 每个应该有自己的用户数据
     expect(result1.html).toContain('User 1')
     expect(result2.html).toContain('User 2')
 
-    // State should not be mixed
+    // 状态不应混合
     expect(result1.html).not.toContain('User 2')
     expect(result2.html).not.toContain('User 1')
   })
@@ -227,50 +227,51 @@ describe('SSR State Isolation', () => {
 ```
 
 ```javascript
-// Alternative: Test store isolation directly
+// 替代方案：直接测试存储隔离
 import { createApp } from './app.js'
 
-test('requests do not share state', async () => {
-  // Simulate two concurrent requests
+test('请求不共享状态', async () => {
+  // 模拟两个并发请求
   const { app: app1, store: store1 } = createApp()
   const { app: app2, store: store2 } = createApp()
 
   store1.user = { id: 1, name: 'Alice' }
   store2.user = { id: 2, name: 'Bob' }
 
-  // Each should have its own state
+  // 每个应该有自己的状态
   expect(store1.user.name).toBe('Alice')
   expect(store2.user.name).toBe('Bob')
 })
 ```
 
-## Red Flags to Watch For
+## 需要注意的危险信号
 
 ```javascript
-// ANY module-level reactive state is dangerous in SSR
+// 在 SSR 中，任何模块级响应式状态都是危险的
 
-// BAD: Module-level reactive
+// 错误：模块级响应式
 export const globalUser = ref(null)
 
-// BAD: Module-level reactive object
+// 错误：模块级响应式对象
 export const appState = reactive({})
 
-// BAD: Shared Map/Set
+// 错误：共享 Map/Set
 export const cache = new Map()
 
-// BAD: Even plain objects can be problematic
-let requestCount = 0  // Shared across requests
+// 错误：即使是普通对象也可能有问题
+let requestCount = 0  // 在请求之间共享
 ```
 
-## Why Pinia is Recommended for SSR
+## 为什么 Pinia 推荐用于 SSR
 
-1. **Automatic request isolation** - Fresh store instances per request
-2. **Built-in state serialization** - Easy hydration on client
-3. **DevTools support** - Debug state on both server and client
-4. **TypeScript support** - Type-safe state management
-5. **Tested patterns** - Battle-tested SSR handling
+1. **自动请求隔离** - 每个请求的新存储实例
+2. **内置状态序列化** - 客户端水合简单
+3. **DevTools 支持** - 在服务器和客户端上调试状态
+4. **TypeScript 支持** - 类型安全的状态管理
+5. **经过测试的模式** - 经过实战检验的 SSR 处理
 
-## Reference
-- [Vue.js State Management - SSR Considerations](https://vuejs.org/guide/scaling-up/state-management.html#ssr-considerations)
-- [Pinia SSR Guide](https://pinia.vuejs.org/ssr/)
-- [Vue SSR Guide](https://vuejs.org/guide/scaling-up/ssr.html)
+## 参考
+
+- [Vue.js 状态管理 - SSR 注意事项](https://vuejs.org/guide/scaling-up/state-management.html#ssr-considerations)
+- [Pinia SSR 指南](https://pinia.vuejs.org/ssr/)
+- [Vue SSR 指南](https://vuejs.org/guide/scaling-up/ssr.html)

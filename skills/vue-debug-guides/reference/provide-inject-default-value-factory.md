@@ -1,89 +1,89 @@
 ---
-title: Use Factory Functions for Non-Primitive Inject Default Values
+title: 为非原始类型的 Inject 默认值使用工厂函数
 impact: MEDIUM
-impactDescription: Using object literals as default values creates shared references across all consuming components
+impactDescription: 使用对象字面量作为默认值会在所有消费组件中创建共享引用
 type: gotcha
 tags: [vue3, provide-inject, composition-api, memory, shared-state]
 ---
 
-# Use Factory Functions for Non-Primitive Inject Default Values
+# 为非原始类型的 Inject 默认值使用工厂函数
 
-**Impact: MEDIUM** - When providing default values for `inject()`, using an object literal creates a single shared reference. All components using that default will share the same object, leading to unexpected state sharing and bugs.
+**影响等级：中等** - 当为 `inject()` 提供默认值时，使用对象字面量会创建单个共享引用。所有使用该默认值的组件将共享同一个对象，导致意外的状态共享和 bug。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always use factory functions for object/array default values in inject
-- [ ] Pass `true` as the third argument to enable factory mode in Composition API
-- [ ] Use the object syntax with factory function in Options API
-- [ ] Only use literal defaults for primitive values (strings, numbers, booleans)
+- [ ] 在 inject 中始终为对象/数组默认值使用工厂函数
+- [ ] 传递 `true` 作为第三个参数以启用组合式 API 中的工厂模式
+- [ ] 在 Options API 中使用带有工厂函数的对象语法
+- [ ] 只对原始值（字符串、数字、布尔值）使用字面默认值
 
-## The Gotcha: Shared Default References
+## 问题：共享默认引用
 
-**Wrong - Object literal creates shared reference:**
+**错误 - 对象字面量创建共享引用：**
 ```vue
 <script setup>
 import { inject } from 'vue'
 
-// WRONG: All components without a provider share this SAME object
+// 错误：所有没有提供者的组件共享这个相同的对象
 const config = inject('config', { debug: false, apiUrl: '' })
 
-// If one component does this:
+// 如果一个组件这样做：
 config.debug = true
 
-// ALL other components using this default now have debug: true!
+// 所有其他使用这个默认值的组件现在都有 debug: true！
 </script>
 ```
 
-**Correct - Factory function creates unique instance:**
+**正确 - 工厂函数创建唯一实例：**
 ```vue
 <script setup>
 import { inject } from 'vue'
 
-// CORRECT: Each component gets its own object
-// Third argument `true` indicates the second arg is a factory function
+// 正确：每个组件获得自己的对象
+// 第三个参数 `true` 表示第二个参数是工厂函数
 const config = inject('config', () => ({ debug: false, apiUrl: '' }), true)
 </script>
 ```
 
-## API Explanation
+## API 解释
 
-The `inject()` function has multiple signatures:
+`inject()` 函数有多种签名：
 
 ```ts
-// Simple default value (OK for primitives)
+// 简单默认值（对原始值可以）
 inject(key, defaultValue)
 
-// Factory function for non-primitives (REQUIRED for objects/arrays)
+// 对象的工厂函数（非原始类型需要）
 inject(key, factoryFunction, true)
 ```
 
-The third argument `true` tells Vue that the second argument is a factory function, not the default value itself.
+第三个参数 `true` 告诉 Vue 第二个参数是一个工厂函数，而不是默认值本身。
 
-## Examples
+## 示例
 
-### Primitive Defaults (No Factory Needed)
+### 原始值默认值（不需要工厂）
 
 ```vue
 <script setup>
 import { inject } from 'vue'
 
-// Primitives are safe without factory
+// 原始值没有工厂是安全的
 const count = inject('count', 0)
-const name = inject('name', 'Guest')
+const name = inject('name', '访客')
 const enabled = inject('enabled', false)
 </script>
 ```
 
-### Object Defaults (Factory Required)
+### 对象默认值（需要工厂）
 
 ```vue
 <script setup>
 import { inject } from 'vue'
 
-// Objects MUST use factory
+// 对象必须使用工厂
 const user = inject('user', () => ({
   id: null,
-  name: 'Anonymous',
+  name: '匿名',
   preferences: {}
 }), true)
 
@@ -95,50 +95,50 @@ const settings = inject('settings', () => ({
 </script>
 ```
 
-### Array Defaults (Factory Required)
+### 数组默认值（需要工厂）
 
 ```vue
 <script setup>
 import { inject } from 'vue'
 
-// Arrays MUST use factory
+// 数组必须使用工厂
 const items = inject('items', () => [], true)
 const permissions = inject('permissions', () => ['read'], true)
 </script>
 ```
 
-### Class Instance Defaults (Factory Required)
+### 类实例默认值（需要工厂）
 
 ```vue
 <script setup>
 import { inject } from 'vue'
 import { Logger } from '@/utils/logger'
 
-// Class instances MUST use factory
+// 类实例必须使用工厂
 const logger = inject('logger', () => new Logger({ level: 'warn' }), true)
 </script>
 ```
 
-## Options API Syntax
+## Options API 语法
 
-In Options API, use the object syntax with a `default` factory function:
+在 Options API 中，使用带有 `default` 工厂函数的对象语法：
 
 ```js
 export default {
   inject: {
-    // Primitive - can use literal
+    // 原始值 - 可以使用字面量
     theme: {
       from: 'theme',
       default: 'light'
     },
 
-    // Object - MUST use factory
+    // 对象 - 必须使用工厂
     config: {
       from: 'config',
       default: () => ({ debug: false })
     },
 
-    // Array - MUST use factory
+    // 数组 - 必须使用工厂
     permissions: {
       from: 'permissions',
       default: () => []
@@ -147,7 +147,7 @@ export default {
 }
 ```
 
-## Real-World Example: Form Context
+## 现实示例：表单上下文
 
 ```vue
 <!-- FormProvider.vue -->
@@ -164,25 +164,25 @@ const formContext = reactive({
 provide('formContext', formContext)
 </script>
 
-<!-- FormField.vue (might be used outside FormProvider) -->
+<!-- FormField.vue（可能在 FormProvider 外部使用） -->
 <script setup>
 import { inject } from 'vue'
 
-// Safe default that won't be shared
+// 安全的默认值，不会被共享
 const formContext = inject('formContext', () => ({
   values: {},
   errors: {},
   touched: {},
   isSubmitting: false,
-  // Mark as standalone mode
+  // 标记为独立模式
   isStandalone: true
 }), true)
 
-// Component works both inside and outside FormProvider
+// 组件在 FormProvider 内部和外部都能工作
 </script>
 ```
 
-## TypeScript: Typing Factory Defaults
+## TypeScript：类型化工厂默认值
 
 ```ts
 import { inject } from 'vue'
@@ -196,7 +196,7 @@ interface Config {
 
 const ConfigKey: InjectionKey<Config> = Symbol('config')
 
-// TypeScript understands the factory return type
+// TypeScript 理解工厂返回类型
 const config = inject(ConfigKey, () => ({
   apiUrl: 'https://api.example.com',
   debug: false,
@@ -204,28 +204,28 @@ const config = inject(ConfigKey, () => ({
 }), true)
 ```
 
-## Common Mistake in Testing
+## 测试中的常见错误
 
-This gotcha often appears in tests where components are rendered without providers:
+这个坑经常出现在在没有提供者的组件测试中：
 
 ```ts
 // test.spec.ts
 import { mount } from '@vue/test-utils'
 import MyComponent from './MyComponent.vue'
 
-// Without provider, all test instances share the wrong default
+// 没有提供者，所有测试实例共享错误的默认值
 it('test 1', () => {
   const wrapper = mount(MyComponent)
-  wrapper.vm.config.debug = true // Pollutes other tests!
+  wrapper.vm.config.debug = true // 污染其他测试！
 })
 
 it('test 2', () => {
   const wrapper = mount(MyComponent)
-  // Might fail because debug is still true from test 1
+  // 可能失败，因为 debug 仍然是 test 1 中的 true
 })
 ```
 
-**Fix: Use factory functions in the component, or provide in tests:**
+**修复：在组件中使用工厂函数，或在测试中提供：**
 
 ```ts
 it('test with provider', () => {
@@ -239,6 +239,7 @@ it('test with provider', () => {
 })
 ```
 
-## Reference
-- [Vue.js inject() API Reference](https://vuejs.org/api/composition-api-dependency-injection.html#inject)
-- [Vue.js Provide/Inject Guide](https://vuejs.org/guide/components/provide-inject.html)
+## 参考
+
+- [Vue.js inject() API 参考](https://vuejs.org/api/composition-api-dependency-injection.html#inject)
+- [Vue.js Provide/Inject 指南](https://vuejs.org/guide/components/provide-inject.html)

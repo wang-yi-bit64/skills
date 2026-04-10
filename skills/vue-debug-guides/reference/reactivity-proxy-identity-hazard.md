@@ -1,66 +1,66 @@
 ---
-title: Avoid Comparing Reactive Objects with === Operator
+title: 避免使用 === 运算符比较响应式对象
 impact: HIGH
-impactDescription: Reactive proxies have different identity than original objects - comparison bugs are silent and hard to debug
+impactDescription: 响应式 proxy 与原始对象具有不同的身份 - 比较 bug 是静默的，难以调试
 type: gotcha
 tags: [vue3, reactivity, proxy, comparison, debugging, identity]
 ---
 
-# Avoid Comparing Reactive Objects with === Operator
+# 避免使用 === 运算符比较响应式对象
 
-**Impact: HIGH** - Vue's `reactive()` returns a Proxy wrapper that has a different identity than the original object. Using `===` to compare reactive objects can lead to silent bugs where comparisons unexpectedly return `false`.
+**影响等级：高** - Vue 的 `reactive()` 返回一个与原始对象具有不同身份的 Proxy 包装器。使用 `===` 比较响应式对象可能导致静默 bug，其中比较意外返回 `false`。
 
-When you wrap an object with `reactive()`, the returned proxy is NOT equal to the original object. Additionally, accessing nested objects from a reactive object returns new proxy wrappers each time, which can cause identity comparison issues.
+当你用 `reactive()` 包装一个对象时，返回的 proxy 与原始对象不相等。此外，从响应式对象访问嵌套对象每次都返回新的 proxy 包装器，这可能导致身份比较问题。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Never compare reactive object instances with `===` directly
-- [ ] Use unique identifiers (ID, UUID) for object comparison instead
-- [ ] Use `toRaw()` on both sides when identity comparison is absolutely necessary
-- [ ] Consider using primitive identifiers from database records for comparison
+- [ ] 永远不要直接用 `===` 比较响应式对象实例
+- [ ] 使用唯一标识符（ID、UUID）进行对象比较
+- [ ] 当绝对需要身份比较时，在两边使用 `toRaw()`
+- [ ] 考虑使用数据库记录的原始标识符进行比较
 
-**Incorrect:**
+**错误示例：**
 ```javascript
 import { reactive } from 'vue'
 
 const original = { id: 1, name: 'Item' }
 const state = reactive(original)
 
-// BUG: Always returns false - proxy !== original
+// BUG：始终返回 false - proxy !== 原始对象
 if (state === original) {
-  console.log('Same object') // Never executes
+  console.log('Same object') // 永远不会执行
 }
 
-// BUG: Nested object comparison fails
+// BUG：嵌套对象比较失败
 const items = reactive([{ id: 1 }, { id: 2 }])
 const item = items[0]
 
-// Later...
+// 稍后...
 if (items[0] === item) {
-  // May or may not work depending on Vue's proxy caching
+  // 可能工作也可能不工作，取决于 Vue 的 proxy 缓存
 }
 
-// BUG: Comparing items from different reactive sources
+// BUG：比较来自不同响应式源的项目
 const listA = reactive([{ id: 1 }])
 const listB = reactive([{ id: 1 }])
 if (listA[0] === listB[0]) {
-  // Never true, even though they represent the same data
+  // 永远不会为 true，即使它们代表相同的数据
 }
 ```
 
-**Correct:**
+**正确示例：**
 ```javascript
 import { reactive, toRaw } from 'vue'
 
 const original = { id: 1, name: 'Item' }
 const state = reactive(original)
 
-// CORRECT: Use toRaw() for identity comparison
+// 正确：使用 toRaw() 进行身份比较
 if (toRaw(state) === original) {
-  console.log('Same underlying object') // Works!
+  console.log('Same underlying object') // 可以工作！
 }
 
-// BEST: Use unique identifiers instead
+// 最佳：使用唯一标识符
 const items = reactive([
   { id: 'uuid-1', name: 'Item 1' },
   { id: 'uuid-2', name: 'Item 2' }
@@ -71,17 +71,17 @@ function findItem(targetId) {
 }
 
 function isSelected(item) {
-  return selectedId.value === item.id // Compare IDs, not objects
+  return selectedId.value === item.id // 比较 ID，而不是对象
 }
 
-// CORRECT: For Set/Map operations, use primitive keys
+// 正确：对于 Set/Map 操作，使用原始键
 const selectedIds = reactive(new Set())
-selectedIds.add(item.id)  // Use ID, not object
-selectedIds.has(item.id)  // Check by ID
+selectedIds.add(item.id)  // 使用 ID，而不是对象
+selectedIds.has(item.id)  // 通过 ID 检查
 ```
 
 ```javascript
-// When you must compare objects, use toRaw on both sides
+// 当你必须比较对象时，在两边使用 toRaw
 import { toRaw, isReactive } from 'vue'
 
 function areEqual(a, b) {
@@ -91,6 +91,7 @@ function areEqual(a, b) {
 }
 ```
 
-## Reference
-- [Vue.js Reactivity in Depth](https://vuejs.org/guide/extras/reactivity-in-depth.html)
+## 参考
+
+- [Vue.js 深度响应式](https://vuejs.org/guide/extras/reactivity-in-depth.html)
 - [Vue.js toRaw() API](https://vuejs.org/api/reactivity-advanced.html#toraw)

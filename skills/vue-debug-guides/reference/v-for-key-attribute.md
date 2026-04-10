@@ -1,72 +1,72 @@
 ---
-title: Always Provide Unique Keys in v-for Loops
+title: 始终在 v-for 循环中提供唯一键
 impact: HIGH
-impactDescription: Missing or improper keys cause hard-to-debug bugs when list items have state, components, or animations
+impactDescription: 缺少或不正确的键会导致难以调试的 bug，特别是列表项有状态、组件或动画时
 type: gotcha
-tags: [vue3, v-for, list-rendering, key, state, components]
+tags: [vue3, v-for, 列表渲染, key, 状态, 组件]
 ---
 
-# Always Provide Unique Keys in v-for Loops
+# 始终在 v-for 循环中提供唯一键
 
-**Impact: HIGH** - Without proper keys, Vue cannot track element identity when lists change. This causes component state loss, incorrect animations, form input values jumping between items, and bugs that are extremely difficult to debug.
+**影响级别: HIGH** - 没有正确的键，Vue 无法在列表更改时跟踪元素身份。这会导致组件状态丢失、动画不正确、表单输入值在项之间跳跃，以及极难调试的 bug。
 
-The `key` attribute tells Vue how your data relates to the DOM elements it renders. When data ordering changes (via sort, filter, add, or remove), Vue uses keys to determine what to update, remove, or create. Without unique keys, Vue reuses DOM elements in-place which can cause one item's state to incorrectly appear on another item.
+`key` 属性告诉 Vue 你的数据与它渲染的 DOM 元素的关系。当数据顺序更改时（通过排序、过滤、添加或删除），Vue 使用键来确定要更新、删除或创建什么。没有唯一键，Vue 会在原地重用 DOM 元素，这可能导致一个项的状态错误地出现在另一个项上。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always provide `:key` with unique, stable identifiers (database IDs, UUIDs)
-- [ ] Never use array index as key - indices shift when items are added/removed
-- [ ] Use primitive values only (strings or numbers) - never use objects as keys
-- [ ] On `<template v-for>`, place the key on the `<template>` tag itself (Vue 3 change)
-- [ ] When using components in v-for, keys are mandatory, not optional
+- [ ] 始终用唯一、稳定标识符（数据库 ID、UUID）提供 `:key`
+- [ ] 永远不要使用数组索引作为键 - 添加/删除项时索引会移动
+- [ ] 只使用原始值（字符串或数字）- 永远不要使用对象作为键
+- [ ] 在 `<template v-for>` 上，将 key 放在 `<template>` 标签本身上（Vue 3 变更）
+- [ ] 在 v-for 中使用组件时，键是必需的，不是可选的
 
-**Incorrect:**
+**错误：**
 ```html
-<!-- WRONG: No key provided -->
+<!-- 错误：没有提供 key -->
 <li v-for="item in items">{{ item.name }}</li>
 
-<!-- WRONG: Using array index as key - shifts when list changes -->
+<!-- 错误：使用数组索引作为 key - 列表更改时会移动 -->
 <li v-for="(item, index) in items" :key="index">
   <input v-model="item.value" />
 </li>
 
-<!-- WRONG: Object as key -->
+<!-- 错误：对象作为 key -->
 <li v-for="item in items" :key="item">{{ item.name }}</li>
 
-<!-- WRONG (Vue 3): Key on child instead of template -->
+<!-- 错误（Vue 3）：key 在子元素上而不是 template 上 -->
 <template v-for="item in items">
   <li :key="item.id">{{ item.name }}</li>
 </template>
 ```
 
 ```javascript
-// Bug demonstration: Using index as key
-// Initial: ['Alice', 'Bob', 'Charlie'] at indices [0, 1, 2]
-// After removing 'Bob': ['Alice', 'Charlie'] at indices [0, 1]
-// Charlie now has index 1, so Vue reuses Bob's DOM/component state for Charlie!
+// Bug 演示：使用索引作为 key
+// 初始：['Alice', 'Bob', 'Charlie'] 在索引 [0, 1, 2]
+// 删除 'Bob' 后：['Alice', 'Charlie'] 在索引 [0, 1]
+// Charlie 现在有索引 1，所以 Vue 为 Charlie 重用 Bob 的 DOM/组件状态！
 ```
 
-**Correct:**
+**正确：**
 ```html
-<!-- CORRECT: Unique identifier as key -->
+<!-- 正确：用唯一标识符作为 key -->
 <li v-for="item in items" :key="item.id">
   {{ item.name }}
 </li>
 
-<!-- CORRECT: With components -->
+<!-- 正确：配合组件使用 -->
 <MyComponent
   v-for="item in items"
   :key="item.id"
   :item="item"
 />
 
-<!-- CORRECT (Vue 3): Key on template tag -->
+<!-- 正确（Vue 3）：key 在 template 标签上 -->
 <template v-for="item in items" :key="item.id">
   <li>{{ item.name }}</li>
   <span>{{ item.description }}</span>
 </template>
 
-<!-- CORRECT: With stateful elements -->
+<!-- 正确：带状态元素 -->
 <div v-for="user in users" :key="user.id">
   <input v-model="user.email" />
   <select v-model="user.role">
@@ -76,15 +76,16 @@ The `key` attribute tells Vue how your data relates to the DOM elements it rende
 </div>
 ```
 
-## When Keys Are Critical
+## 何时键是关键的
 
-Keys are absolutely required when v-for loops contain:
-- Components with local state
-- Form elements (`<input>`, `<select>`, `<textarea>`)
-- Elements with initialization logic (mounted/created hooks)
-- Animations or transitions
-- Direct DOM manipulation
+当 v-for 循环包含以下内容时，键是绝对必需的：
+- 有本地状态的组件
+- 表单元素（`<input>`、`<select>`、`<textarea>`）
+- 有初始化逻辑的元素（挂载/创建钩子）
+- 动画或过渡
+- 直接 DOM 操作
 
-## Reference
-- [Vue.js List Rendering - Key](https://vuejs.org/guide/essentials/list.html#maintaining-state-with-key)
-- [Vue 3 Migration Guide - Key on Template](https://v3-migration.vuejs.org/breaking-changes/key-attribute)
+## 参考
+
+- [Vue.js 列表渲染 - Key](https://vuejs.org/guide/essentials/list.html#maintaining-state-with-key)
+- [Vue 3 迁移指南 - Template 上的 Key](https://v3-migration.vuejs.org/breaking-changes/key-attribute)

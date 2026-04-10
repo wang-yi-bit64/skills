@@ -1,46 +1,46 @@
 ---
-title: Template Functions Must Be Pure Without Side Effects
+title: 模板函数必须是纯函数，不应有副作用
 impact: MEDIUM
-impactDescription: Functions with side effects in templates cause unpredictable behavior on every re-render
+impactDescription: 模板中有副作用的函数会在每次重新渲染时导致不可预测的行为
 type: efficiency
-tags: [vue3, template, functions, performance, side-effects]
+tags: [vue3, 模板, 函数, 性能, 副作用]
 ---
 
-# Template Functions Must Be Pure Without Side Effects
+# 模板函数必须是纯函数，不应有副作用
 
-**Impact: MEDIUM** - Functions called in templates execute on every component re-render. Functions with side effects (modifying data, API calls, logging) will cause unpredictable behavior, performance issues, and difficult-to-debug bugs.
+**影响级别: MEDIUM** - 在模板中调用的函数会在每次组件重新渲染时执行。有副作用的函数（修改数据、API 调用、日志记录）会导致不可预测的行为、性能问题和难以调试的 bug。
 
-Template expressions including function calls are evaluated whenever the component updates. This makes them unsuitable for operations that should only happen once or that modify state.
+模板表达式（包括函数调用）在组件更新时会求值。这使得它们不适合只应执行一次或修改状态的操作。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Keep template functions pure (same input = same output)
-- [ ] Never modify reactive state inside template functions
-- [ ] Never make API calls or async operations in template functions
-- [ ] Move side effects to event handlers, watchers, or lifecycle hooks
-- [ ] Use computed properties for derived values instead of functions when possible
-- [ ] Avoid expensive computations; use computed properties for caching
+- [ ] 保持模板函数纯（相同输入 = 相同输出）
+- [ ] 永远不要在模板函数内部修改响应式状态
+- [ ] 永远不要在模板函数中进行 API 调用或异步操作
+- [ ] 将副作用移到事件处理程序、监听器或生命周期钩子中
+- [ ] 尽可能使用计算属性而不是函数来派生值
+- [ ] 避免昂贵计算；使用计算属性进行缓存
 
-**Incorrect:**
+**错误：**
 ```vue
 <template>
-  <!-- BAD: Modifies state on every render -->
+  <!-- 错误：每次渲染时修改状态 -->
   <p>{{ incrementAndGet() }}</p>
 
-  <!-- BAD: API call on every render -->
+  <!-- 错误：每次渲染时调用 API -->
   <div>{{ fetchUserName() }}</div>
 
-  <!-- BAD: Logging side effect -->
+  <!-- 错误：日志副作用 -->
   <span>{{ logAndFormat(date) }}</span>
 
-  <!-- BAD: Expensive computation without caching -->
+  <!-- 错误：无缓存的昂贵计算 -->
   <ul>
     <li v-for="item in filterAndSort(items)" :key="item.id">
       {{ item.name }}
     </li>
   </ul>
 
-  <!-- BAD: Random values change on every render -->
+  <!-- 错误：随机值每次渲染都会改变 -->
   <p>{{ getRandomGreeting() }}</p>
 </template>
 
@@ -50,32 +50,32 @@ import { ref } from 'vue'
 const count = ref(0)
 const items = ref([/* large array */])
 
-// BAD: Has side effect - modifies state
+// 错误：有副作用 - 修改状态
 function incrementAndGet() {
-  count.value++  // Side effect!
+  count.value++  // 副作用！
   return count.value
 }
 
-// BAD: Async operation in template
+// 错误：模板中的异步操作
 async function fetchUserName() {
-  const res = await fetch('/api/user')  // Side effect!
+  const res = await fetch('/api/user')  // 副作用！
   return (await res.json()).name
 }
 
-// BAD: Logging is a side effect
+// 错误：日志是副作用
 function logAndFormat(date) {
-  console.log('Formatting date:', date)  // Side effect!
+  console.log('Formatting date:', date)  // 副作用！
   return new Date(date).toLocaleDateString()
 }
 
-// BAD: Expensive, runs every render without caching
+// 错误：昂贵，每次渲染时运行，无缓存
 function filterAndSort(items) {
   return items
     .filter(i => i.active)
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-// BAD: Non-deterministic
+// 错误：非确定性
 function getRandomGreeting() {
   const greetings = ['Hello', 'Hi', 'Hey']
   return greetings[Math.floor(Math.random() * greetings.length)]
@@ -83,27 +83,27 @@ function getRandomGreeting() {
 </script>
 ```
 
-**Correct:**
+**正确：**
 ```vue
 <template>
-  <!-- OK: Pure formatting function -->
+  <!-- 正确：纯格式化函数 -->
   <p>Count: {{ count }}</p>
   <button @click="increment">Increment</button>
 
-  <!-- OK: Data fetched via lifecycle/watcher -->
+  <!-- 正确：通过生命周期/监听器获取数据 -->
   <div>{{ userName }}</div>
 
-  <!-- OK: Pure function, no side effects -->
+  <!-- 正确：纯函数，无副作用 -->
   <span>{{ formatDate(date) }}</span>
 
-  <!-- OK: Computed property caches result -->
+  <!-- 正确：计算属性缓存结果 -->
   <ul>
     <li v-for="item in filteredAndSortedItems" :key="item.id">
       {{ item.name }}
     </li>
   </ul>
 
-  <!-- OK: Random value set once -->
+  <!-- 正确：随机值只设置一次 -->
   <p>{{ greeting }}</p>
 </template>
 
@@ -115,45 +115,45 @@ const userName = ref('')
 const date = ref(new Date())
 const items = ref([/* large array */])
 
-// Side effects in event handlers
+// 事件处理程序中的副作用
 function increment() {
   count.value++
 }
 
-// Fetch data in lifecycle hook
+// 在生命周期钩子中获取数据
 onMounted(async () => {
   const res = await fetch('/api/user')
   userName.value = (await res.json()).name
 })
 
-// Pure function - same input, same output
+// 纯函数 - 相同输入，相同输出
 function formatDate(date) {
   return new Date(date).toLocaleDateString()
 }
 
-// Computed property - cached, only recalculates when dependencies change
+// 计算属性 - 缓存的，仅在依赖改变时重新计算
 const filteredAndSortedItems = computed(() => {
   return items.value
     .filter(i => i.active)
     .sort((a, b) => a.name.localeCompare(b.name))
 })
 
-// Set random value once, not on every render
+// 设置随机值一次，不在每次渲染时
 const greetings = ['Hello', 'Hi', 'Hey']
 const greeting = ref(greetings[Math.floor(Math.random() * greetings.length)])
 </script>
 ```
 
-## Pure Function Guidelines
+## 纯函数指南
 
-A pure function:
-1. Given the same inputs, always returns the same output
-2. Does not modify any external state
-3. Does not perform I/O operations (network, console, file system)
-4. Does not depend on mutable external state
+纯函数：
+1. 给定相同输入，总是返回相同输出
+2. 不修改任何外部状态
+3. 不执行 I/O 操作（网络、控制台、文件系统）
+4. 不依赖可变外部状态
 
 ```javascript
-// PURE - safe for templates
+// 纯函数 - 对模板安全
 function formatCurrency(amount, currency = 'USD') {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount)
 }
@@ -166,22 +166,23 @@ function isExpired(date) {
   return new Date(date) < new Date()
 }
 
-// IMPURE - unsafe for templates
+// 非纯函数 - 对模板不安全
 function logAndReturn(value) {
   console.log(value)  // I/O
   return value
 }
 
 function getFromLocalStorage(key) {
-  return localStorage.getItem(key)  // External state
+  return localStorage.getItem(key)  // 外部状态
 }
 
 function updateAndReturn(obj, key, value) {
-  obj[key] = value  // Mutation
+  obj[key] = value  // 变更
   return obj
 }
 ```
 
-## Reference
-- [Vue.js Template Syntax - Calling Functions](https://vuejs.org/guide/essentials/template-syntax.html#calling-functions)
-- [Vue.js Computed Properties](https://vuejs.org/guide/essentials/computed.html)
+## 参考
+
+- [Vue.js 模板语法 - 调用函数](https://vuejs.org/guide/essentials/template-syntax.html#calling-functions)
+- [Vue.js 计算属性](https://vuejs.org/guide/essentials/computed.html)

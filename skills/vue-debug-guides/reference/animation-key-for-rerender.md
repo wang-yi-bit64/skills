@@ -1,37 +1,37 @@
 ---
-title: Use Key Attribute to Force Re-render Animations
+title: 使用 Key 属性强制重新渲染动画
 impact: MEDIUM
-impactDescription: Without key attributes, Vue reuses DOM elements and animation libraries like AutoAnimate cannot detect changes to animate
+impactDescription: 没有 key 属性时，Vue 会重用 DOM 元素，AutoAnimate 等动画库无法检测变化来进行动画
 type: gotcha
 tags: [vue3, animation, key, autoanimate, rerender, dom]
 ---
 
-# Use Key Attribute to Force Re-render Animations
+# 使用 Key 属性强制重新渲染动画
 
-**Impact: MEDIUM** - Vue optimizes performance by reusing DOM elements when possible. However, this optimization can prevent animation libraries (like AutoAnimate) from detecting changes, because the element is updated in place rather than re-created. Adding a `:key` attribute forces Vue to treat changed elements as new, triggering proper animations.
+**影响级别：中等** - Vue 通过尽可能重用 DOM 元素来优化性能。但是，这种优化可能会阻止动画库（如 AutoAnimate）检测变化，因为元素是在原地更新而不是重新创建。添加 `:key` 属性会强制 Vue 将已更改的元素视为新的，从而触发正确的动画。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Add `:key` to elements that should animate when their content changes
-- [ ] Use unique, changing values for keys (not indices)
-- [ ] For route transitions, add `:key="$route.fullPath"` to `<router-view>`
-- [ ] Apply `v-auto-animate` to the parent element of keyed children
+- [ ] 为应该在内容变化时动画的元素添加 `:key`
+- [ ] 使用唯一且会变化的值作为 key（不要使用索引）
+- [ ] 对于路由过渡，在 `<router-view>` 上添加 `:key="$route.fullPath"`
+- [ ] 将 `v-auto-animate` 应用到带 key 的子元素的父元素上
 
-**Problematic Code:**
+**问题代码：**
 ```vue
 <template>
-  <!-- BAD: Text changes but no animation occurs -->
+  <!-- 错误：文本变化但没有动画 -->
   <div v-auto-animate>
-    <p>{{ message }}</p>  <!-- No key - element is reused -->
+    <p>{{ message }}</p>  <!-- 没有 key - 元素被重用 -->
   </div>
 
-  <!-- BAD: Image source changes but no animation -->
+  <!-- 错误：图片源变化但没有动画 -->
   <div v-auto-animate>
-    <img :src="imageUrl" />  <!-- No key - element is reused -->
+    <img :src="imageUrl" />  <!-- 没有 key - 元素被重用 -->
   </div>
 
-  <!-- BAD: Route changes don't animate -->
-  <router-view v-auto-animate />  <!-- No key -->
+  <!-- 错误：路由变化没有动画 -->
+  <router-view v-auto-animate />  <!-- 没有 key -->
 </template>
 
 <script setup>
@@ -40,25 +40,24 @@ import { ref } from 'vue'
 const message = ref('Hello')
 const imageUrl = ref('/images/photo1.jpg')
 
-// Changing these won't trigger animations because
-// Vue updates the existing elements rather than replacing them
+// 更改这些不会触发动画，因为 Vue 更新现有元素而不是替换它们
 </script>
 ```
 
-**Correct Code:**
+**正确代码：**
 ```vue
 <template>
-  <!-- GOOD: Key forces re-render, triggering animation -->
+  <!-- 正确：Key 强制重新渲染，触发动画 -->
   <div v-auto-animate>
     <p :key="message">{{ message }}</p>
   </div>
 
-  <!-- GOOD: Image animates when source changes -->
+  <!-- 正确：图片源变化时有动画 -->
   <div v-auto-animate>
     <img :key="imageUrl" :src="imageUrl" />
   </div>
 
-  <!-- GOOD: Route changes animate properly -->
+  <!-- 正确：路由变化正确动画 -->
   <router-view :key="$route.fullPath" v-auto-animate />
 </template>
 
@@ -68,28 +67,28 @@ import { ref } from 'vue'
 const message = ref('Hello')
 const imageUrl = ref('/images/photo1.jpg')
 
-// Now changing these will trigger animations
+// 现在更改这些会触发动画
 function updateMessage() {
-  message.value = 'World'  // Triggers enter animation for new <p>
+  message.value = 'World'  // 为新的 <p> 触发 enter 动画
 }
 </script>
 ```
 
-## Why This Works
+## 为什么这样有效
 
-When Vue sees a `:key` change:
-1. It considers the old element and new element as different
-2. The old element is removed (triggering leave animation)
-3. A new element is created (triggering enter animation)
+当 Vue 检测到 `:key` 变化时：
+1. 它认为旧元素和新元素是不同的
+2. 旧元素被移除（触发 leave 动画）
+3. 创建新元素（触发 enter 动画）
 
-Without `:key`:
-1. Vue sees the same element type in the same position
-2. It updates the element's properties in place
-3. No DOM addition/removal occurs, so no animation triggers
+没有 `:key` 时：
+1. Vue 看到相同位置的相同元素类型
+2. 它在原地更新元素的属性
+3. 没有 DOM 添加/移除发生，因此没有动画触发
 
-## Common Use Cases
+## 常见用例
 
-### Animating Text Content Changes
+### 动画文本内容变化
 
 ```vue
 <template>
@@ -100,7 +99,7 @@ Without `:key`:
 </template>
 ```
 
-### Animating Dynamic Components
+### 动画动态组件
 
 ```vue
 <template>
@@ -110,7 +109,7 @@ Without `:key`:
 </template>
 ```
 
-### Animating Route Transitions
+### 动画路由过渡
 
 ```vue
 <template>
@@ -122,18 +121,18 @@ Without `:key`:
 </template>
 ```
 
-## With Vue's Built-in Transition
+## 使用 Vue 内置 Transition
 
-The same principle applies to Vue's `<Transition>` component:
+相同原则适用于 Vue 的 `<Transition>` 组件：
 
 ```vue
 <template>
-  <!-- GOOD: Key triggers transition on content change -->
+  <!-- 正确：Key 在内容变化时触发过渡 -->
   <Transition name="fade" mode="out-in">
     <p :key="message">{{ message }}</p>
   </Transition>
 
-  <!-- GOOD: Different keys for conditional content -->
+  <!-- 正确：条件内容使用不同的 key -->
   <Transition name="fade" mode="out-in">
     <div v-if="isLoading" key="loading">Loading...</div>
     <div v-else key="content">{{ content }}</div>
@@ -141,20 +140,20 @@ The same principle applies to Vue's `<Transition>` component:
 </template>
 ```
 
-## Caution: Performance Implications
+## 注意：性能影响
 
-Using `:key` forces full component re-creation. For frequently changing data:
-- The entire component tree under the keyed element is destroyed and recreated
-- Any component state is lost
-- Consider whether the animation is worth the performance cost
+使用 `:key` 会强制完全重新创建组件。对于频繁变化的数据：
+- keyed 元素下的整个组件树被销毁并重新创建
+- 任何组件状态都会丢失
+- 考虑动画是否值得性能成本
 
 ```vue
-<!-- Be cautious with complex components -->
+<!-- 对复杂组件要谨慎 -->
 <ComplexDashboard :key="refreshTrigger" />
-<!-- This destroys and recreates the entire dashboard! -->
+<!-- 这会销毁并重新创建整个仪表板！ -->
 ```
 
-## Reference
-- [Vue.js Animation Techniques](https://vuejs.org/guide/extras/animation.html)
-- [AutoAnimate with Vue](https://auto-animate.formkit.com/#usage-vue)
-- [Vue.js v-for with key](https://vuejs.org/guide/essentials/list.html#maintaining-state-with-key)
+## 参考资料
+- [Vue.js 动画技术](https://vuejs.org/guide/extras/animation.html)
+- [Vue 使用 AutoAnimate](https://auto-animate.formkit.com/#usage-vue)
+- [Vue.js v-for 与 key](https://vuejs.org/guide/essentials/list.html#maintaining-state-with-key)

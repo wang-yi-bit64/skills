@@ -1,26 +1,26 @@
 ---
-title: Specify Explicit Duration for Nested Transitions
+title: 为嵌套过渡指定明确的时长
 impact: MEDIUM
-impactDescription: Nested transitions with different timings may end prematurely when Vue detects only the root element's transition end
+impactDescription: 具有不同时序的嵌套过渡可能在 Vue 仅检测到根元素过渡结束时提前结束
 type: gotcha
 tags: [vue3, transition, animation, duration, nested, timing]
 ---
 
-# Specify Explicit Duration for Nested Transitions
+# 为嵌套过渡指定明确的时长
 
-**Impact: MEDIUM** - When transitioning elements that contain nested child elements with different animation timings, Vue by default listens only for the first `transitionend` or `animationend` event on the **root** transition element. This means if inner elements have longer or delayed animations, they may be cut off when the root element's transition completes.
+**影响级别: MEDIUM** - 当过渡包含具有不同动画时序的嵌套子元素时，Vue 默认只监听**根**过渡元素上的第一个 `transitionend` 或 `animationend` 事件。这意味着如果内部元素有更长的或延迟的动画，当根元素的过渡完成时它们可能会被切断。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Identify if your transition contains nested elements with different animation durations
-- [ ] Use the `:duration` prop to specify the total time Vue should wait
-- [ ] Consider using separate enter and leave durations if they differ
-- [ ] Test animations to ensure nested elements complete fully
+- [ ] 识别你的过渡是否包含具有不同动画时长的嵌套元素
+- [ ] 使用 `:duration` prop 指定 Vue 应等待的总时间
+- [ ] 如果进入和离开时长远不同，考虑分别指定
+- [ ] 测试动画以确保嵌套元素完全完成
 
-**Problematic Code:**
+**有问题的代码：**
 ```vue
 <template>
-  <!-- BAD: Inner element has longer animation that gets cut off -->
+  <!-- 错误: 内部元素有更长的动画会被切断 -->
   <Transition name="nested">
     <div v-if="show" class="outer">
       <div class="inner">Hello</div>
@@ -36,8 +36,8 @@ tags: [vue3, transition, animation, duration, nested, timing]
 
 .nested-enter-active .inner,
 .nested-leave-active .inner {
-  /* This 0.5s animation gets cut off at 0.3s when outer finishes! */
-  transition: transform 0.5s ease 0.2s; /* 0.2s delay + 0.5s = 0.7s total */
+  /* 这个 0.5s 动画在 outer 完成时 0.3s 被切断! */
+  transition: transform 0.5s ease 0.2s; /* 0.2s 延迟 + 0.5s = 0.7s 总计 */
 }
 
 .nested-enter-from .outer,
@@ -52,10 +52,10 @@ tags: [vue3, transition, animation, duration, nested, timing]
 </style>
 ```
 
-**Correct Code:**
+**正确的代码：**
 ```vue
 <template>
-  <!-- GOOD: Explicit duration ensures all nested animations complete -->
+  <!-- 正确: 明确的时长确保所有嵌套动画完成 -->
   <Transition name="nested" :duration="700">
     <div v-if="show" class="outer">
       <div class="inner">Hello</div>
@@ -71,7 +71,7 @@ tags: [vue3, transition, animation, duration, nested, timing]
 
 .nested-enter-active .inner,
 .nested-leave-active .inner {
-  /* Now this animation completes fully */
+  /* 现在这个动画会完全完成 */
   transition: transform 0.5s ease 0.2s;
 }
 
@@ -87,24 +87,24 @@ tags: [vue3, transition, animation, duration, nested, timing]
 </style>
 ```
 
-## Different Enter and Leave Durations
+## 不同的进入和离开时长
 
 ```vue
 <template>
-  <!-- GOOD: Separate durations for enter and leave -->
+  <!-- 正确: 分别指定进入和离开时长 -->
   <Transition
     name="complex"
     :duration="{ enter: 500, leave: 800 }"
   >
     <div v-if="show" class="container">
-      <h1 class="title">Title</h1>
-      <p class="content">Content with staggered animation</p>
+      <h1 class="title">标题</h1>
+      <p class="content">带有交错动画的内容</p>
     </div>
   </Transition>
 </template>
 
 <style>
-/* Enter: title first, then content */
+/* 进入: 标题先，然后内容 */
 .complex-enter-active .title {
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
@@ -113,7 +113,7 @@ tags: [vue3, transition, animation, duration, nested, timing]
   transition: opacity 0.3s ease 0.2s, transform 0.3s ease 0.2s;
 }
 
-/* Leave: content first, then title (reverse order) */
+/* 离开: 内容先，然后标题（反向顺序）*/
 .complex-leave-active .content {
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
@@ -132,27 +132,27 @@ tags: [vue3, transition, animation, duration, nested, timing]
 </style>
 ```
 
-## Choreographed Staggered Animations
+## 编排的交错动画
 
 ```vue
 <template>
   <Transition name="stagger" :duration="800">
     <div v-if="show" class="card">
       <img class="card-image" src="..." />
-      <h2 class="card-title">Title</h2>
-      <p class="card-body">Body text...</p>
-      <button class="card-action">Action</button>
+      <h2 class="card-title">标题</h2>
+      <p class="card-body">正文...</p>
+      <button class="card-action">操作</button>
     </div>
   </Transition>
 </template>
 
 <style>
-/* Staggered entrance: image -> title -> body -> action */
+/* 交错的进入: 图片 -> 标题 -> 正文 -> 操作 */
 .stagger-enter-active .card-image { transition: all 0.3s ease; }
 .stagger-enter-active .card-title { transition: all 0.3s ease 0.1s; }
 .stagger-enter-active .card-body { transition: all 0.3s ease 0.2s; }
 .stagger-enter-active .card-action { transition: all 0.3s ease 0.3s; }
-/* Total: 0.3s delay + 0.3s animation = 0.6s, but use 800ms for safety */
+/* 总计: 0.3s 延迟 + 0.3s 动画 = 0.6s，但使用 800ms 以保持安全 */
 
 .stagger-enter-from .card-image,
 .stagger-enter-from .card-title,
@@ -164,19 +164,19 @@ tags: [vue3, transition, animation, duration, nested, timing]
 </style>
 ```
 
-## Calculating Duration
+## 计算时长
 
-Use this formula to calculate the correct duration:
+使用此公式计算正确的时长：
 ```
 duration = max(delay + animation_duration) for all nested elements
 ```
 
-Example:
-- Element A: no delay, 300ms duration = 300ms total
-- Element B: 100ms delay, 300ms duration = 400ms total
-- Element C: 200ms delay, 500ms duration = 700ms total
+示例：
+- 元素 A: 无延迟，300ms 时长 = 300ms 总计
+- 元素 B: 100ms 延迟，300ms 时长 = 400ms 总计
+- 元素 C: 200ms 延迟，500ms 时长 = 700ms 总计
 
-**Required `:duration`**: 700 (or slightly higher for safety margin)
+**必需的 `:duration`**：700（或者稍微高一点以保持安全余量）
 
-## Reference
-- [Vue.js Transition - Nested Transitions](https://vuejs.org/guide/built-ins/transition.html#nested-transitions-and-explicit-transition-durations)
+## 参考资料
+- [Vue.js Transition - 嵌套过渡](https://vuejs.org/guide/built-ins/transition.html#nested-transitions-and-explicit-transition-durations)

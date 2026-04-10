@@ -1,25 +1,25 @@
 ---
-title: Template Ref Unwrapping Only Works for Top-Level Properties
+title: 模板 Ref 解包仅适用于顶层属性
 impact: MEDIUM
-impactDescription: Nested refs in template expressions render as [object Object] instead of their values
+impactDescription: 嵌套在对象中的 ref 在模板表达式中渲染为 [object Object] 而不是其值
 type: capability
 tags: [vue3, reactivity, ref, template, unwrapping]
 ---
 
-# Template Ref Unwrapping Only Works for Top-Level Properties
+# 模板 Ref 解包仅适用于顶层属性
 
-**Impact: MEDIUM** - Vue only auto-unwraps refs that are top-level properties in the template render context. Nested refs (refs inside objects) are NOT unwrapped in expressions, causing `[object Object]` rendering or calculation errors.
+**影响级别: MEDIUM** - Vue 只会在模板渲染上下文中自动解包作为顶层属性的 ref。嵌套在对象中的 ref（对象内部的 ref）不会在表达式中被解包，导致 `[object Object]` 渲染或计算错误。
 
-This caveat trips up developers when they store refs inside reactive objects or plain objects and try to use them in template expressions like `{{ object.count + 1 }}`.
+当开发者将 ref 存储在 reactive 对象或普通对象中，然后尝试在模板表达式（如 `{{ object.count + 1 }}`）中使用它们时，会遇到这个陷阱。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Keep refs at the top level of your setup return or script setup
-- [ ] Destructure nested refs to top-level variables before using in expressions
-- [ ] Be aware that text interpolation `{{ object.ref }}` DOES unwrap, but expressions `{{ object.ref + 1 }}` do NOT
-- [ ] Consider restructuring data to avoid nested refs in templates
+- [ ] 将 ref 保持在 setup 返回值或 script setup 的顶层
+- [ ] 在表达式中使用之前，将嵌套的 ref 解构为顶层变量
+- [ ] 注意文本插值 `{{ object.ref }}` 会解包，但表达式 `{{ object.ref + 1 }}` 不会
+- [ ] 考虑重构数据结构以避免模板中的嵌套 ref
 
-**Incorrect:**
+**错误示例：**
 ```vue
 <script setup>
 import { ref } from 'vue'
@@ -29,17 +29,17 @@ const object = { id: ref(1) }
 </script>
 
 <template>
-  <!-- WRONG: Nested ref in expression - does NOT unwrap -->
+  <!-- 错误: 表达式中的嵌套 ref - 不会解包 -->
   <p>ID + 1 = {{ object.id + 1 }}</p>
-  <!-- Renders: "ID + 1 = [object Object]1" -->
+  <!-- 渲染为: "ID + 1 = [object Object]1" -->
 
-  <!-- Surprisingly, plain interpolation DOES work -->
+  <!-- 奇怪的是，普通插值确实可以工作 -->
   <p>ID = {{ object.id }}</p>
-  <!-- Renders: "ID = 1" (unwrapped because it's the final expression) -->
+  <!-- 渲染为: "ID = 1" (因为是最终表达式所以被解包了) -->
 </template>
 ```
 
-**Correct:**
+**正确示例：**
 ```vue
 <script setup>
 import { ref } from 'vue'
@@ -47,18 +47,18 @@ import { ref } from 'vue'
 const count = ref(0)
 const object = { id: ref(1) }
 
-// SOLUTION 1: Destructure to top-level
+// 解决方案 1: 解构为顶层
 const { id } = object
 </script>
 
 <template>
-  <!-- CORRECT: Top-level ref unwraps in all expressions -->
+  <!-- 正确: 顶层 ref 在所有表达式中都会解包 -->
   <p>Count + 1 = {{ count + 1 }}</p>
-  <!-- Renders: "Count + 1 = 1" -->
+  <!-- 渲染为: "Count + 1 = 1" -->
 
-  <!-- CORRECT: Destructured ref is now top-level -->
+  <!-- 正确: 解构后的 ref 现在是顶层 -->
   <p>ID + 1 = {{ id + 1 }}</p>
-  <!-- Renders: "ID + 1 = 2" -->
+  <!-- 渲染为: "ID + 1 = 2" -->
 </template>
 ```
 
@@ -68,12 +68,12 @@ import { ref, computed } from 'vue'
 
 const object = { id: ref(1) }
 
-// SOLUTION 2: Use computed for derived values
+// 解决方案 2: 使用 computed 处理派生值
 const idPlusOne = computed(() => object.id.value + 1)
 </script>
 
 <template>
-  <!-- CORRECT: Computed handles the .value access -->
+  <!-- 正确: computed 处理 .value 访问 -->
   <p>ID + 1 = {{ idPlusOne }}</p>
 </template>
 ```
@@ -82,23 +82,23 @@ const idPlusOne = computed(() => object.id.value + 1)
 <script setup>
 import { reactive } from 'vue'
 
-// SOLUTION 3: Use reactive object instead (refs inside reactive auto-unwrap)
+// 解决方案 3: 使用 reactive 对象（reactive 中的 ref 会自动解包）
 const object = reactive({ id: 1 })
 </script>
 
 <template>
-  <!-- CORRECT: Plain reactive property works in expressions -->
+  <!-- 正确: 普通 reactive 属性在表达式中正常工作 -->
   <p>ID + 1 = {{ object.id + 1 }}</p>
 </template>
 ```
 
 ```javascript
-// WHY this happens:
-// - Template compilation only adds .value to top-level identifiers
-// - {{ count + 1 }} compiles to: count.value + 1
-// - {{ object.id + 1 }} compiles to: object.id + 1 (no .value added!)
-// - Plain {{ object.id }} has special handling for display purposes
+// 为什么会出现这种情况：
+// - 模板编译只对顶层标识符添加 .value
+// - {{ count + 1 }} 编译为: count.value + 1
+// - {{ object.id + 1 }} 编译为: object.id + 1 (没有添加 .value!)
+// - 普通 {{ object.id }} 对显示目的有特殊处理
 ```
 
-## Reference
-- [Vue.js Reactivity Fundamentals - Caveat when Unwrapping in Templates](https://vuejs.org/guide/essentials/reactivity-fundamentals.html#caveat-when-unwrapping-in-templates)
+## 参考资料
+- [Vue.js 响应式基础 - 模板中解包的注意事项](https://vuejs.org/guide/essentials/reactivity-fundamentals.html#caveat-when-unwrapping-in-templates)

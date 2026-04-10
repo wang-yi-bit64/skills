@@ -1,26 +1,26 @@
 ---
-title: Composable Organization Patterns
+title: 组合式函数组织模式
 impact: MEDIUM
-impactDescription: Well-structured composables improve maintainability, reusability, and update performance
+impactDescription: 结构良好的组合式函数提高可维护性、复用性和更新性能
 type: best-practice
 tags: [vue3, composables, composition-api, code-organization, api-design, readonly, utilities]
 ---
 
-# Composable Organization Patterns
+# 组合式函数组织模式
 
-**Impact: MEDIUM** - Treat composables as reusable, stateful building blocks and keep their code organized by feature concern. This keeps large components maintainable and prevents hard-to-debug mutation and API design issues.
+**影响级别：中等** - 将组合式函数视为可复用的有状态构建块，并按功能关注点保持代码组织。这保持大型组件可维护，防止难以调试的变更和 API 设计问题。
 
-## Task List
+## 任务清单
 
-- Compose complex behavior from small, focused composables
-- Use options objects for composables with multiple optional parameters
-- Return readonly state when updates must flow through explicit actions
-- Keep pure utility functions as plain utilities, not composables
-- Organize composable and component code by feature concern, and extract composables when components grow
+- 从小而聚焦的组合式函数组合复杂行为
+- 为具有多个可选参数的组合式函数使用选项对象
+- 当更新必须通过显式操作流动时返回只读状态
+- 将纯工具函数保持为普通工具函数，而不是组合式函数
+- 按功能关注点组织组合式函数和组件代码，并在组件增长时提取组合式函数
 
-## Compose Composables from Smaller Primitives
+## 从更小的原语组合组合式函数
 
-**BAD:**
+**错误：**
 ```vue
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
@@ -44,7 +44,7 @@ onUnmounted(() => window.removeEventListener('mousemove', onMove))
 </script>
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 // composables/useEventListener.js
 import { onMounted, onUnmounted, toValue } from 'vue'
@@ -92,18 +92,18 @@ export function useMouseInElement(elementRef) {
 }
 ```
 
-## Use Options Object Pattern for Composable Parameters
+## 为组合式函数参数使用选项对象模式
 
-**BAD:**
+**错误：**
 ```javascript
 export function useFetch(url, method, headers, timeout, retries, immediate) {
-  // hard to read and easy to misorder
+  // 难以阅读，容易顺序错误
 }
 
 useFetch('/api/users', 'GET', null, 5000, 3, true)
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 export function useFetch(url, options = {}) {
   const {
@@ -114,7 +114,7 @@ export function useFetch(url, options = {}) {
     immediate = true
   } = options
 
-  // implementation
+  // 实现
   return { method, headers, timeout, retries, immediate }
 }
 
@@ -135,25 +135,25 @@ interface UseCounterOptions {
 
 export function useCounter(options: UseCounterOptions = {}) {
   const { initial = 0, min = -Infinity, max = Infinity, step = 1 } = options
-  // implementation
+  // 实现
 }
 ```
 
-## Return Readonly State with Explicit Actions
+## 返回带显式操作的只读状态
 
-**BAD:**
+**错误：**
 ```javascript
 export function useCart() {
   const items = ref([])
   const total = computed(() => items.value.reduce((sum, item) => sum + item.price, 0))
-  return { items, total } // any consumer can mutate directly
+  return { items, total } // 任何消费者都可以直接变更
 }
 
 const { items } = useCart()
 items.value.push({ id: 1, price: 10 })
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 import { ref, computed, readonly } from 'vue'
 
@@ -186,9 +186,9 @@ export function useCart() {
 }
 ```
 
-## Keep Utilities as Utilities
+## 将工具函数保持为工具函数
 
-**BAD:**
+**错误：**
 ```javascript
 export function useFormatters() {
   const formatDate = (date) => new Intl.DateTimeFormat('en-US').format(date)
@@ -200,7 +200,7 @@ export function useFormatters() {
 const { formatDate } = useFormatters()
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 // utils/formatters.js
 export function formatDate(date) {
@@ -226,9 +226,9 @@ export function useInvoiceSummary(invoiceRef) {
 }
 ```
 
-## Organize Composable and Component Code by Feature Concern
+## 按功能关注点组织组合式函数和组件代码
 
-**BAD:**
+**错误：**
 ```vue
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
@@ -249,20 +249,20 @@ onMounted(() => { /* ... */ })
 </script>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <script setup>
 import { useItems } from '@/composables/useItems'
 import { useSearch } from '@/composables/useSearch'
 import { useSelectionModal } from '@/composables/useSelectionModal'
 
-// Data
+// 数据
 const { items, loading, fetchItems } = useItems()
 
-// Search/filter/sort
+// 搜索/过滤/排序
 const { query, visibleItems } = useSearch(items)
 
-// Selection + modal
+// 选择 + 模态框
 const { selectedItem, isModalOpen, selectItem, closeModal } = useSelectionModal()
 </script>
 ```

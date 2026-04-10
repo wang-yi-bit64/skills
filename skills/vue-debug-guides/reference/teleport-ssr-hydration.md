@@ -1,30 +1,30 @@
 ---
-title: Handle Teleport SSR Hydration Carefully
+title: 谨慎处理 Teleport SSR 水合
 impact: HIGH
-impactDescription: Teleported content causes hydration mismatches in SSR/SSG applications
+impactDescription: Teleport 内容在 SSR/SSG 应用程序中导致水合不匹配
 type: gotcha
-tags: [vue3, teleport, ssr, nuxt, hydration]
+tags: [vue3, teleport, ssr, nuxt, 水合]
 ---
 
-# Handle Teleport SSR Hydration Carefully
+# 谨慎处理 Teleport SSR 水合
 
-**Impact: HIGH** - Teleports require special handling during SSR. The teleported content is not part of the server-rendered HTML string, causing hydration mismatches that can break the application or cause content to disappear.
+**影响级别: HIGH** - Teleport 在 SSR 期间需要特殊处理。Teleport 的内容不是服务器渲染的 HTML 字符串的一部分，会导致水合不匹配，可能破坏应用程序或导致内容消失。
 
-This is a critical issue for Nuxt, Quasar SSR, and custom Vue SSR setups.
+这对于 Nuxt、Quasar SSR 和自定义 Vue SSR 设置来说是关键问题。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Wrap Teleport in `<ClientOnly>` component (Nuxt) for client-only rendering
-- [ ] Use conditional rendering based on mount state for non-Nuxt SSR
-- [ ] Use `data-allow-mismatch` attribute in Vue 3.5+ when intentional
-- [ ] Test SSR applications thoroughly for hydration issues
+- [ ] 将 Teleport 包装在 `<ClientOnly>` 组件中（Nuxt）以实现仅客户端渲染
+- [ ] 对于非 Nuxt SSR，使用基于挂载状态的条件渲染
+- [ ] 在 Vue 3.5+ 中有意的不匹配时使用 `data-allow-mismatch` 属性
+- [ ] 彻底测试 SSR 应用程序的水合问题
 
-**Problem - SSR Hydration Mismatch:**
+**问题 - SSR 水合不匹配：**
 ```vue
 <template>
-  <!-- Server renders nothing for teleported content -->
-  <!-- Client expects teleported content at #modals -->
-  <!-- = Hydration mismatch -->
+  <!-- 服务器对 Teleport 内容不渲染任何内容 -->
+  <!-- 客户端期望 Teleport 内容在 #modals 处 -->
+  <!-- = 水合不匹配 -->
   <Teleport to="#modals">
     <div v-if="showModal" class="modal">
       Modal content
@@ -33,18 +33,18 @@ This is a critical issue for Nuxt, Quasar SSR, and custom Vue SSR setups.
 </template>
 ```
 
-Common error messages:
+常见错误消息：
 ```
 [Vue warn]: Hydration children mismatch in <div>:
 server rendered element contains fewer child nodes than client vdom.
 ```
 
-**Solution 1 - Nuxt ClientOnly:**
+**解决方案 1：Nuxt ClientOnly：**
 ```vue
 <template>
   <button @click="showModal = true">Open Modal</button>
 
-  <!-- Only render on client, avoiding SSR -->
+  <!-- 仅在客户端渲染，避免 SSR -->
   <ClientOnly>
     <Teleport to="body">
       <div v-if="showModal" class="modal">
@@ -55,12 +55,12 @@ server rendered element contains fewer child nodes than client vdom.
 </template>
 ```
 
-**Solution 2 - Manual Client Detection:**
+**解决方案 2：手动客户端检测：**
 ```vue
 <template>
   <button @click="showModal = true">Open Modal</button>
 
-  <!-- Only render after component mounts on client -->
+  <!-- 仅在组件挂载到客户端后渲染 -->
   <Teleport v-if="isMounted" to="body">
     <div v-if="showModal" class="modal">
       Modal content
@@ -80,10 +80,10 @@ onMounted(() => {
 </script>
 ```
 
-**Solution 3 - Vue 3.5+ data-allow-mismatch:**
+**解决方案 3：Vue 3.5+ data-allow-mismatch：**
 ```vue
 <template>
-  <!-- Suppress hydration warnings for intentional mismatches -->
+  <!-- 抑制有意不匹配的水合警告 -->
   <div data-allow-mismatch>
     <Teleport to="body">
       <div v-if="showModal" class="modal">
@@ -94,14 +94,14 @@ onMounted(() => {
 </template>
 ```
 
-## SSR with Multiple Teleports
+## SSR 与多个 Teleport
 
-Multiple teleports to the same target can cause additional hydration issues:
+多个 Teleport 到同一目标可能导致额外的水合问题：
 
 ```vue
 <!-- Parent.vue -->
 <template>
-  <!-- First teleport -->
+  <!-- 第一个 Teleport -->
   <Teleport to="#modals">
     <NotificationBanner />
   </Teleport>
@@ -111,18 +111,18 @@ Multiple teleports to the same target can cause additional hydration issues:
 
 <!-- ChildComponent.vue -->
 <template>
-  <!-- Second teleport to same target - order matters! -->
+  <!-- 第二个 Teleport 到同一目标 - 顺序很重要！ -->
   <Teleport to="#modals">
     <Modal />
   </Teleport>
 </template>
 ```
 
-For SSR, ensure consistent ordering or wrap each in `ClientOnly`.
+对于 SSR，确保一致的顺序或分别包装在 `ClientOnly` 中。
 
-## Element Plus and UI Library SSR
+## Element Plus 和 UI 库 SSR
 
-Many UI libraries use Teleport internally. Element Plus components that use Teleport include:
+许多 UI 库在内部使用 Teleport。使用 Teleport 的 Element Plus 组件包括：
 - ElDialog
 - ElDrawer
 - ElTooltip
@@ -132,7 +132,7 @@ Many UI libraries use Teleport internally. Element Plus components that use Tele
 
 ```vue
 <template>
-  <!-- These need special SSR handling -->
+  <!-- 这些需要特殊的 SSR 处理 -->
   <ClientOnly>
     <ElDialog v-model="visible">
       Dialog content
@@ -141,12 +141,13 @@ Many UI libraries use Teleport internally. Element Plus components that use Tele
 </template>
 ```
 
-## Known Vue Issues
+## 已知 Vue 问题
 
-- Disabled teleports in fragments can cause hydration mismatches (Vue issue #6152)
-- Nested teleports may cause app to break on hydration (Vue issue #5242)
+- 片段中禁用的 Teleport 可能导致水合不匹配（Vue issue #6152）
+- 嵌套 Teleport 可能导致应用程序在水合时崩溃（Vue issue #5242）
 
-## Reference
+## 参考
+
 - [Vue.js SSR - Teleports](https://vuejs.org/guide/scaling-up/ssr.html#teleports)
-- [Element Plus SSR Guide](https://element-plus.org/en-US/guide/ssr.html)
-- [Nuxt ClientOnly Component](https://nuxt.com/docs/api/components/client-only)
+- [Element Plus SSR 指南](https://element-plus.org/en-US/guide/ssr.html)
+- [Nuxt ClientOnly 组件](https://nuxt.com/docs/api/components/client-only)

@@ -1,29 +1,29 @@
 ---
-title: Never Use v-if and v-for on the Same Element
+title: 永远不要在同一元素上使用 v-if 和 v-for
 impact: HIGH
-impactDescription: Causes confusing precedence issues and Vue 2 to 3 migration bugs
+impactDescription: 导致令人困惑的优先级问题和 Vue 2 到 3 的迁移 bug
 type: capability
 tags: [vue3, v-if, v-for, conditional-rendering, list-rendering, eslint]
 ---
 
-# Never Use v-if and v-for on the Same Element
+# 永远不要在同一元素上使用 v-if 和 v-for
 
-**Impact: HIGH** - Using `v-if` and `v-for` on the same element creates ambiguous precedence that differs between Vue 2 and Vue 3. In Vue 2, `v-for` had higher precedence; in Vue 3, `v-if` has higher precedence. This breaking change causes subtle bugs during migration and makes code intent unclear.
+**影响等级：高** - 在同一元素上使用 `v-if` 和 `v-for` 会产生模糊的优先级，在 Vue 2 和 Vue 3 之间有所不同。在 Vue 2 中，`v-for` 有更高的优先级；在 Vue 3 中，`v-if` 有更高的优先级。这个破坏性变更在迁移期间会导致微妙的 bug，并使代码意图不清晰。
 
-The ESLint rule `vue/no-use-v-if-with-v-for` enforces this best practice.
+ESLint 规则 `vue/no-use-v-if-with-v-for` 强制执行这个最佳实践。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Never place v-if and v-for on the same element
-- [ ] For filtering list items: use a computed property that filters the array
-- [ ] For hiding entire list: wrap with `<template v-if>` around the v-for
-- [ ] Enable eslint-plugin-vue rule `vue/no-use-v-if-with-v-for`
+- [ ] 永远不要在同一元素上放置 v-if 和 v-for
+- [ ] 对于过滤列表项：使用过滤数组的计算属性
+- [ ] 对于隐藏整个列表：用 `<template v-if>` 包装 v-for
+- [ ] 启用 eslint-plugin-vue 规则 `vue/no-use-v-if-with-v-for`
 
-**Incorrect:**
+**错误示例：**
 ```html
-<!-- WRONG: v-if and v-for on same element - ambiguous precedence -->
+<!-- 错误：v-if 和 v-for 在同一元素上 - 模糊的优先级 -->
 <template>
-  <!-- Intent: show only active users -->
+  <!-- 意图：只显示活跃用户 -->
   <li v-for="user in users" v-if="user.isActive" :key="user.id">
     {{ user.name }}
   </li>
@@ -31,7 +31,7 @@ The ESLint rule `vue/no-use-v-if-with-v-for` enforces this best practice.
 ```
 
 ```html
-<!-- WRONG: Hiding entire list conditionally -->
+<!-- 错误：有条件地隐藏整个列表 -->
 <template>
   <li v-for="user in users" v-if="shouldShowList" :key="user.id">
     {{ user.name }}
@@ -40,19 +40,19 @@ The ESLint rule `vue/no-use-v-if-with-v-for` enforces this best practice.
 ```
 
 ```html
-<!-- WRONG: Vue 3 precedence issue -->
+<!-- 错误：Vue 3 优先级问题 -->
 <template>
-  <!-- In Vue 3, v-if runs FIRST, so 'user' is undefined! -->
+  <!-- 在 Vue 3 中，v-if 先运行，所以 'user' 是 undefined！-->
   <li v-for="user in users" v-if="user.isActive" :key="user.id">
     {{ user.name }}
   </li>
-  <!-- Error: Cannot read property 'isActive' of undefined -->
+  <!-- 错误：无法读取 undefined 的 isActive 属性 -->
 </template>
 ```
 
-**Correct:**
+**正确示例：**
 ```html
-<!-- CORRECT: Filter with computed property -->
+<!-- 正确：使用计算属性过滤 -->
 <template>
   <li v-for="user in activeUsers" :key="user.id">
     {{ user.name }}
@@ -71,7 +71,7 @@ const activeUsers = computed(() =>
 ```
 
 ```html
-<!-- CORRECT: Wrap with <template v-if> for conditional list -->
+<!-- 正确：用 <template v-if> 包装以实现条件列表 -->
 <template>
   <template v-if="shouldShowList">
     <li v-for="user in users" :key="user.id">
@@ -82,7 +82,7 @@ const activeUsers = computed(() =>
 ```
 
 ```html
-<!-- CORRECT: v-if inside the loop (per-item condition) -->
+<!-- 正确：在循环内部使用 v-if（每个项目条件） -->
 <template>
   <ul>
     <template v-for="user in users" :key="user.id">
@@ -94,34 +94,34 @@ const activeUsers = computed(() =>
 </template>
 ```
 
-## Vue 2 vs Vue 3 Precedence Change
+## Vue 2 vs Vue 3 优先级变更
 
 ```javascript
-// Vue 2: v-for evaluated first
+// Vue 2: v-for 先求值
 // <li v-for="user in users" v-if="user.isActive">
-// Equivalent to: users.forEach(user => { if (user.isActive) render(user) })
+// 等价于：users.forEach(user => { if (user.isActive) render(user) })
 
-// Vue 3: v-if evaluated first
+// Vue 3: v-if 先求值
 // <li v-for="user in users" v-if="user.isActive">
-// Equivalent to: if (user.isActive) users.forEach(user => render(user))
-// Problem: 'user' doesn't exist yet when v-if runs!
+// 等价于：if (user.isActive) users.forEach(user => render(user))
+// 问题：当 v-if 运行时，'user' 还不存在！
 ```
 
-## Why Computed Properties Are Better
+## 为什么计算属性更好
 
 ```javascript
-// Benefits of filtering via computed:
-// 1. Clear separation of concerns (logic vs template)
-// 2. Cached - only recalculates when dependencies change
-// 3. Reusable - can be used elsewhere in component
-// 4. Testable - can unit test the filtering logic
-// 5. No ambiguity about intent
+// 通过计算过滤的好处：
+// 1. 清晰的关注点分离（逻辑 vs 模板）
+// 2. 缓存 - 只在依赖变化时重新计算
+// 3. 可复用 - 可以在组件其他地方使用
+// 4. 可测试 - 可以单元测试过滤逻辑
+// 5. 意图明确无歧义
 
 const activeUsers = computed(() =>
   users.value.filter(u => u.isActive)
 )
 
-// Can add more complex filtering
+// 可以添加更复杂的过滤
 const filteredUsers = computed(() =>
   users.value
     .filter(u => u.isActive)
@@ -130,7 +130,8 @@ const filteredUsers = computed(() =>
 )
 ```
 
-## Reference
-- [Vue.js Style Guide - Avoid v-if with v-for](https://vuejs.org/style-guide/rules-essential.html#avoid-v-if-with-v-for)
-- [Vue 3 Migration Guide - v-if vs v-for Precedence](https://v3-migration.vuejs.org/breaking-changes/v-if-v-for)
+## 参考
+
+- [Vue.js 风格指南 - 避免 v-if 与 v-for 一起使用](https://vuejs.org/style-guide/rules-essential.html#avoid-v-if-with-v-for)
+- [Vue 3 迁移指南 - v-if vs v-for 优先级](https://v3-migration.vuejs.org/breaking-changes/v-if-v-for)
 - [ESLint Plugin Vue - no-use-v-if-with-v-for](https://eslint.vuejs.org/rules/no-use-v-if-with-v-for)

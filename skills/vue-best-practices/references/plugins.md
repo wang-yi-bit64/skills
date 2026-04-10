@@ -1,30 +1,30 @@
 ---
-title: Vue Plugin Best Practices
+title: Vue 插件最佳实践
 impact: MEDIUM
-impactDescription: Incorrect plugin structure or injection key strategy causes install failures, collisions, and unsafe APIs
+impactDescription: 不正确的插件结构或注入键策略导致安装失败、冲突和不安全的 API
 type: best-practice
 tags: [vue3, plugins, provide-inject, typescript, dependency-injection]
 ---
 
-# Vue Plugin Best Practices
+# Vue 插件最佳实践
 
-**Impact: MEDIUM** - Vue plugins should follow the `app.use()` contract, expose explicit capabilities, and use collision-safe injection keys. This keeps plugin setup predictable and composable across large apps.
+**影响级别：中等** - Vue 插件应遵循 `app.use()` 契约，暴露显式能力，并使用防冲突注入键。这保持插件设置可预测且在大型应用中可组合。
 
-## Task List
+## 任务清单
 
-- Export plugins as an object with `install()` or as an install function
-- Use the `app` instance in `install()` to register components/directives/provides
-- Type plugin APIs with `Plugin` (and options tuple types when needed)
-- Use symbol keys (prefer `InjectionKey<T>`) for `provide/inject` in plugins
-- Add a small typed composable wrapper for required injections to fail fast
+- 将插件导出为带有 `install()` 的对象或作为安装函数
+- 在 `install()` 中使用 `app` 实例注册组件/指令/provides
+- 使用 `Plugin` 类型化插件 API（需要时使用选项元组类型）
+- 在插件中为 `provide/inject` 使用 symbol 键（优先使用 `InjectionKey<T>`）
+- 为必需的注入添加小型类型化组合式函数包装器以快速失败
 
-## Structure Plugins for `app.use()`
+## 为 `app.use()` 构建插件结构
 
-A Vue plugin must be either:
-- An object with `install(app, options?)`
-- A function with the same signature
+Vue 插件必须是以下之一：
+- 带有 `install(app, options?)` 的对象
+- 具有相同签名的函数
 
-**BAD:**
+**错误：**
 ```ts
 const notAPlugin = {
   doSomething() {}
@@ -33,7 +33,7 @@ const notAPlugin = {
 app.use(notAPlugin)
 ```
 
-**GOOD:**
+**正确：**
 ```ts
 import type { App } from 'vue'
 
@@ -57,7 +57,7 @@ const myPlugin = {
 app.use(myPlugin, { prefix: 'custom', debug: true })
 ```
 
-**GOOD:**
+**正确：**
 ```ts
 import type { App } from 'vue'
 
@@ -68,15 +68,15 @@ function simplePlugin(app: App, options?: { message: string }) {
 app.use(simplePlugin, { message: 'Welcome!' })
 ```
 
-## Register Capabilities Explicitly in `install()`
+## 在 `install()` 中显式注册能力
 
-Inside `install()`, wire behavior through Vue application APIs:
-- `app.component()` for global components
-- `app.directive()` for global directives
-- `app.provide()` for injectable services and config
-- `app.config.globalProperties` for optional global helpers (sparingly)
+在 `install()` 内部，通过 Vue 应用 API 连接行为：
+- `app.component()` 用于全局组件
+- `app.directive()` 用于全局指令
+- `app.provide()` 用于可注入服务和配置
+- `app.config.globalProperties` 用于可选的全局帮助器（谨慎使用）
 
-**BAD:**
+**错误：**
 ```ts
 const uselessPlugin = {
   install(app, options) {
@@ -85,7 +85,7 @@ const uselessPlugin = {
 }
 ```
 
-**GOOD:**
+**正确：**
 ```ts
 const usefulPlugin = {
   install(app, options) {
@@ -95,9 +95,9 @@ const usefulPlugin = {
 }
 ```
 
-## Type Plugin Contracts
+## 类型化插件契约
 
-Use Vue's `Plugin` type to keep install signatures and options type-safe.
+使用 Vue 的 `Plugin` 类型保持安装签名和选项类型安全。
 
 ```ts
 import type { App, Plugin } from 'vue'
@@ -113,11 +113,11 @@ const myPlugin: Plugin<[MyOptions]> = {
 }
 ```
 
-## Use Symbol Injection Keys in Plugins
+## 在插件中使用 Symbol 注入键
 
-String keys can collide (`'http'`, `'config'`, `'i18n'`). Use symbol keys with `InjectionKey<T>` so injections are unique and typed.
+字符串键可能冲突（`'http'`、`'config'`、`'i18n'`）。使用带有 `InjectionKey<T>` 的 symbol 键使注入唯一且类型化。
 
-**BAD:**
+**错误：**
 ```ts
 export default {
   install(app) {
@@ -127,7 +127,7 @@ export default {
 }
 ```
 
-**GOOD:**
+**正确：**
 ```ts
 import type { InjectionKey } from 'vue'
 import type { AxiosInstance } from 'axios'
@@ -148,9 +148,9 @@ export default {
 }
 ```
 
-## Provide Required Injection Helpers
+## 提供必需的注入帮助器
 
-Wrap required injections in composables that throw clear setup errors.
+将必需的注入包装在组合式函数中，以抛出明确的设置错误。
 
 ```ts
 import { inject } from 'vue'

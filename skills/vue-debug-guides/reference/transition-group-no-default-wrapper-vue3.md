@@ -1,25 +1,25 @@
 ---
-title: TransitionGroup No Longer Renders Default Wrapper Element in Vue 3
+title: Vue 3 中 TransitionGroup 不再渲染默认包装元素
 impact: MEDIUM
-impactDescription: Vue 2 to Vue 3 migration may break layouts relying on the default span wrapper
+impactDescription: 从 Vue 2 迁移到 Vue 3 可能破坏依赖默认 span 包装的布局
 type: gotcha
 tags: [vue3, transition-group, migration, vue2, breaking-change, wrapper-element]
 ---
 
-# TransitionGroup No Longer Renders Default Wrapper Element in Vue 3
+# Vue 3 中 TransitionGroup 不再渲染默认包装元素
 
-**Impact: MEDIUM** - In Vue 2, `<transition-group>` always rendered a wrapper element (default `<span>`), but in Vue 3, it renders no wrapper element by default thanks to fragment support. This breaking change can cause layout issues and broken styles when migrating from Vue 2.
+**影响级别: MEDIUM** - 在 Vue 2 中，`<transition-group>` 始终渲染一个包装元素（默认为 `<span>`），但在 Vue 3 中，由于 fragment 支持，默认不渲染包装元素。这个破坏性变更在从 Vue 2 迁移时可能导致布局问题和样式破坏。
 
-If your code relies on the wrapper element for styling or layout, you must explicitly specify the `tag` prop in Vue 3.
+如果代码依赖包装元素进行样式或布局，你必须在 Vue 3 中显式指定 `tag` prop。
 
-## Task Checklist
+## 任务清单
 
-- [ ] When migrating from Vue 2, add explicit `tag` prop to all `<TransitionGroup>` components
-- [ ] Review CSS selectors that targeted the wrapper element
-- [ ] Update parent component styles that expected a wrapper element
-- [ ] Consider if the wrapper element is actually needed in Vue 3
+- [ ] 从 Vue 2 迁移时，为所有 `<TransitionGroup>` 组件添加显式的 `tag` prop
+- [ ] 检查针对包装元素的 CSS 选择器
+- [ ] 更新期望包装元素的父组件样式
+- [ ] 考虑在 Vue 3 中是否实际需要包装元素
 
-**Vue 2 Behavior (wrapper element by default):**
+**Vue 2 行为（默认包装元素）：**
 ```vue
 <template>
   <transition-group name="list">
@@ -27,14 +27,14 @@ If your code relies on the wrapper element for styling or layout, you must expli
   </transition-group>
 </template>
 
-<!-- Renders as: -->
-<span>  <!-- Default wrapper in Vue 2 -->
+<!-- 渲染为: -->
+<span>  <!-- Vue 2 中的默认包装 -->
   <div>Item 1</div>
   <div>Item 2</div>
 </span>
 ```
 
-**Vue 3 Behavior (no wrapper by default):**
+**Vue 3 行为（默认无包装）：**
 ```vue
 <template>
   <TransitionGroup name="list">
@@ -42,33 +42,33 @@ If your code relies on the wrapper element for styling or layout, you must expli
   </TransitionGroup>
 </template>
 
-<!-- Renders as (fragment): -->
+<!-- 渲染为 (fragment): -->
 <div>Item 1</div>
 <div>Item 2</div>
-<!-- No wrapper element! -->
+<!-- 没有包装元素! -->
 ```
 
-**Vue 3 - Explicitly specify wrapper:**
+**Vue 3 - 显式指定包装器：**
 ```vue
 <template>
-  <!-- Use tag prop to specify wrapper element -->
+  <!-- 使用 tag prop 指定包装元素 -->
   <TransitionGroup name="list" tag="ul">
     <li v-for="item in items" :key="item.id">{{ item }}</li>
   </TransitionGroup>
 </template>
 
-<!-- Renders as: -->
+<!-- 渲染为: -->
 <ul>
   <li>Item 1</li>
   <li>Item 2</li>
 </ul>
 ```
 
-## Migration Scenarios
+## 迁移场景
 
-### Layout Depending on Wrapper
+### 依赖于包装器的布局
 
-**Vue 2 code that breaks in Vue 3:**
+**在 Vue 3 中会破坏的 Vue 2 代码：**
 ```vue
 <template>
   <transition-group class="grid-container" name="list">
@@ -84,9 +84,9 @@ If your code relies on the wrapper element for styling or layout, you must expli
 </style>
 ```
 
-In Vue 3, the class is not applied to anything because there's no wrapper element.
+在 Vue 3 中，class 不会被应用到任何元素，因为没有包装元素。
 
-**Fixed for Vue 3:**
+**为 Vue 3 修复：**
 ```vue
 <template>
   <TransitionGroup class="grid-container" name="list" tag="div">
@@ -95,7 +95,7 @@ In Vue 3, the class is not applied to anything because there's no wrapper elemen
 </template>
 ```
 
-### Semantic HTML Lists
+### 语义 HTML 列表
 
 **Vue 2:**
 ```vue
@@ -104,21 +104,21 @@ In Vue 3, the class is not applied to anything because there's no wrapper elemen
 </transition-group>
 ```
 
-**Vue 3 (same syntax, but now tag is more important):**
+**Vue 3（相同的语法，但现在 tag 更重要）：**
 ```vue
 <TransitionGroup tag="ul" name="list">
   <li v-for="item in items" :key="item.id">{{ item }}</li>
 </TransitionGroup>
 ```
 
-### When You Don't Need a Wrapper
+### 何时不需要包装器
 
-Vue 3's fragment support means you might not need a wrapper at all:
+Vue 3 的 fragment 支持意味着你可能根本不需要包装器：
 
 ```vue
 <template>
   <div class="parent-with-styles">
-    <!-- No tag needed if parent handles layout -->
+    <!-- 如果父元素处理布局，则不需要 tag -->
     <TransitionGroup name="fade">
       <span v-for="item in items" :key="item.id">{{ item }}</span>
     </TransitionGroup>
@@ -133,20 +133,20 @@ Vue 3's fragment support means you might not need a wrapper at all:
 </style>
 ```
 
-## In-DOM Template Syntax
+## DOM 模板语法
 
-When using in-DOM templates (not SFCs), remember to use kebab-case:
+使用 DOM 模板（非 SFC）时，记得使用 kebab-case：
 
 ```html
-<!-- In-DOM template -->
+<!-- DOM 模板 -->
 <transition-group tag="ul" name="list">
   <li v-for="item in items" :key="item.id">{{ item }}</li>
 </transition-group>
 
-<!-- NOT -->
-<TransitionGroup tag="ul" name="list">  <!-- Won't work in DOM templates -->
+<!-- 不要使用 -->
+<TransitionGroup tag="ul" name="list">  <!-- 在 DOM 模板中不起作用 -->
 ```
 
-## Reference
-- [Vue 3 Migration Guide - TransitionGroup Root Element](https://v3-migration.vuejs.org/breaking-changes/transition-group.html)
+## 参考资料
+- [Vue 3 迁移指南 - TransitionGroup 根元素](https://v3-migration.vuejs.org/breaking-changes/transition-group.html)
 - [Vue.js TransitionGroup](https://vuejs.org/guide/built-ins/transition-group.html)

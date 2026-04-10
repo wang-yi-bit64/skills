@@ -1,27 +1,27 @@
 ---
-title: Never Mutate Computed Property Return Values
+title: 永远不要修改计算属性返回值
 impact: HIGH
-impactDescription: Mutating computed values causes silent failures and lost changes
+impactDescription: 修改计算值会导致静默失败和丢失更改
 type: capability
 tags: [vue3, computed, reactivity, immutability, common-mistake]
 ---
 
-# Never Mutate Computed Property Return Values
+# 永远不要修改计算属性返回值
 
-**Impact: HIGH** - The returned value from a computed property is derived state - a temporary snapshot. Mutating this value leads to bugs that are difficult to debug.
+**影响级别：高** - 计算属性返回的值是派生状态 - 一个临时快照。修改此值会导致难以调试的错误。
 
-**Important:** Mutations DO persist while the computed cache remains valid, but are lost when recomputation occurs. The danger lies in unpredictable cache invalidation timing - any change to the computed's dependencies triggers recomputation, silently discarding your mutations. This makes bugs intermittent and hard to reproduce.
+**重要：** 在计算缓存保持有效期间，修改确实会持久化，但在重新计算时会丢失。危险在于不可预测的缓存失效时机——对计算依赖的任何更改都会触发重新计算，静默丢弃你的修改。这使得错误是间歇性的且难以重现。
 
-Every time the source state changes, a new snapshot is created. Mutating a snapshot is meaningless because it will be discarded on the next recalculation.
+每次源状态变化时，都会创建一个新快照。修改快照是无意义的，因为它将在下次重新计算时被丢弃。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Treat computed return values as read-only
-- [ ] Update the source state instead of the computed value
-- [ ] Use writable computed properties if bidirectional binding is needed
-- [ ] Avoid array mutating methods (push, pop, splice, reverse, sort) on computed arrays
+- [ ] 将计算返回值视为只读
+- [ ] 更新源状态而不是计算值
+- [ ] 如果需要双向绑定，使用可写计算属性
+- [ ] 避免对计算数组使用数组修改方法（push、pop、splice、reverse、sort）
 
-**Incorrect:**
+**错误代码：**
 ```vue
 <script setup>
 import { ref, computed } from 'vue'
@@ -33,15 +33,15 @@ const publishedBooks = computed(() => {
 })
 
 function addBook() {
-  // BAD: Mutating computed value - change will be lost!
+  // 错误：修改计算值 - 更改会丢失！
   publishedBooks.value.push('New Book')
 }
 
-// BAD: Mutating computed array
+// 错误：修改计算数组
 const sortedBooks = computed(() => books.value.filter(b => b))
 
 function reverseBooks() {
-  // BAD: This mutates the computed snapshot
+  // 错误：这修改计算快照
   sortedBooks.value.reverse()
 }
 </script>
@@ -65,7 +65,7 @@ export default {
   },
   methods: {
     addBook() {
-      // BAD: Mutating computed value
+      // 错误：修改计算值
       this.authorBooks.push('New Book')
     }
   }
@@ -73,7 +73,7 @@ export default {
 </script>
 ```
 
-**Correct:**
+**正确代码：**
 ```vue
 <script setup>
 import { ref, computed } from 'vue'
@@ -85,17 +85,17 @@ const publishedBooks = computed(() => {
 })
 
 function addBook(bookName) {
-  // GOOD: Update the source state
+  // 正确：更新源状态
   books.value.push(bookName)
 }
 
-// GOOD: Create a copy before mutating for display
+// 正确：在修改前创建副本用于显示
 const sortedBooks = computed(() => {
-  return [...books.value].sort()  // Spread to create copy before sort
+  return [...books.value].sort()  // 在 sort 前展开以创建副本
 })
 
 const reversedBooks = computed(() => {
-  return [...books.value].reverse()  // Spread to create copy before reverse
+  return [...books.value].reverse()  // 在 reverse 前展开以创建副本
 })
 </script>
 ```
@@ -118,7 +118,7 @@ export default {
   },
   methods: {
     addBook(bookName) {
-      // GOOD: Update source state
+      // 正确：更新源状态
       this.author.books.push(bookName)
     }
   }
@@ -126,9 +126,9 @@ export default {
 </script>
 ```
 
-## Writable Computed for Bidirectional Binding
+## 用于双向绑定的可写计算属性
 
-If you genuinely need to "set" a computed value, use a writable computed property:
+如果你确实需要"设置"计算值，使用可写计算属性：
 
 ```vue
 <script setup>
@@ -137,24 +137,24 @@ import { ref, computed } from 'vue'
 const firstName = ref('John')
 const lastName = ref('Doe')
 
-// Writable computed with getter and setter
+// 带 getter 和 setter 的可写计算属性
 const fullName = computed({
   get() {
     return `${firstName.value} ${lastName.value}`
   },
   set(newValue) {
-    // Update source state based on the new value
+    // 根据新值更新源状态
     const parts = newValue.split(' ')
     firstName.value = parts[0] || ''
     lastName.value = parts[1] || ''
   }
 })
 
-// Now this is valid:
-fullName.value = 'Jane Smith'  // Updates firstName and lastName
+// 现在这有效：
+fullName.value = 'Jane Smith'  // 更新 firstName 和 lastName
 </script>
 ```
 
-## Reference
-- [Vue.js Computed Properties - Avoid Mutating Computed Value](https://vuejs.org/guide/essentials/computed.html#avoid-mutating-computed-value)
-- [Vue.js Computed Properties - Writable Computed](https://vuejs.org/guide/essentials/computed.html#writable-computed)
+## 参考资料
+- [Vue.js 计算属性 - 避免修改计算值](https://vuejs.org/guide/essentials/computed.html#avoid-mutating-computed-value)
+- [Vue.js 计算属性 - 可写计算](https://vuejs.org/guide/essentials/computed.html#writable-computed)

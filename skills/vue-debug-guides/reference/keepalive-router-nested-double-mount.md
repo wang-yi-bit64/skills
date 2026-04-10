@@ -1,23 +1,23 @@
 ---
-title: KeepAlive with Nested Routes Double Mount Issue
+title: KeepAlive 与嵌套路由的双重挂载问题
 impact: HIGH
-impactDescription: Using KeepAlive with nested Vue Router routes can cause child components to mount twice
+impactDescription: 在嵌套的 Vue Router 路由中使用 KeepAlive 可能导致子组件被挂载两次
 type: gotcha
 tags: [vue3, keepalive, vue-router, nested-routes, double-mount, bug]
 ---
 
-# KeepAlive with Nested Routes Double Mount Issue
+# KeepAlive 与嵌套路由的双重挂载问题
 
-**Impact: HIGH** - When using `<KeepAlive>` with nested Vue Router routes, child route components may mount twice. This is a known issue that can cause duplicate API calls, broken state, and confusing behavior.
+**影响等级：高** - 在嵌套的 Vue Router 路由中使用 `<KeepAlive>` 时，子路由组件可能会被挂载两次。这是一个已知问题，可能导致重复的 API 调用、状态破坏和令人困惑的行为。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Test nested routes thoroughly when using KeepAlive
-- [ ] Avoid mixing KeepAlive with deeply nested route structures
-- [ ] Use workarounds if double mount is observed
-- [ ] Consider alternative caching strategies for nested routes
+- [ ] 在使用 KeepAlive 时彻底测试嵌套路由
+- [ ] 避免将 KeepAlive 与深层嵌套的路由结构混合使用
+- [ ] 如果观察到双重挂载，使用解决方案
+- [ ] 考虑为嵌套路由使用替代缓存策略
 
-## The Problem
+## 问题
 
 ```vue
 <!-- App.vue -->
@@ -39,22 +39,22 @@ const routes = [
     children: [
       {
         path: 'child',
-        component: Child  // This may mount TWICE!
+        component: Child  // 这个组件可能会挂载两次！
       }
     ]
   }
 ]
 ```
 
-**Symptoms:**
-- `onMounted` called twice in child component
-- Duplicate API requests
-- State initialization runs twice
-- Console logs appear doubled
+**症状：**
+- 子组件中的 `onMounted` 被调用两次
+- 重复的 API 请求
+- 状态初始化运行两次
+- 控制台日志出现两遍
 
-## Diagnosis
+## 诊断
 
-Add logging to confirm the issue:
+添加日志以确认问题：
 
 ```vue
 <!-- Child.vue -->
@@ -66,7 +66,7 @@ let mountCount = 0
 onMounted(() => {
   mountCount++
   console.log('Child mounted - count:', mountCount)
-  // If you see "count: 2", you have the double mount issue
+  // 如果看到 "count: 2"，说明存在双重挂载问题
 })
 
 onActivated(() => {
@@ -75,21 +75,21 @@ onActivated(() => {
 </script>
 ```
 
-## Workarounds
+## 解决方案
 
-### Option 1: Use `useActivatedRoute` Pattern
+### 方案 1：使用 `useActivatedRoute` 模式
 
-Don't use `useRoute()` directly with KeepAlive:
+不要将 `useRoute()` 与 KeepAlive 直接一起使用：
 
 ```vue
 <script setup>
 import { ref, onActivated } from 'vue'
 import { useRoute } from 'vue-router'
 
-// Problem: useRoute() can cause issues with KeepAlive
+// 问题：useRoute() 可能与 KeepAlive 一起使用产生问题
 // const route = useRoute()
 
-// Solution: Get route info in onActivated
+// 解决方案：在 onActivated 中获取路由信息
 const routeParams = ref({})
 
 onActivated(() => {
@@ -99,9 +99,9 @@ onActivated(() => {
 </script>
 ```
 
-### Option 2: Avoid KeepAlive for Nested Route Parents
+### 方案 2：避免为嵌套路由父组件使用 KeepAlive
 
-Only cache leaf routes, not parent layouts:
+只缓存叶子路由，不缓存父级布局：
 
 ```vue
 <script setup>
@@ -110,10 +110,10 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 
-// Only cache specific leaf routes
+// 只缓存特定的叶子路由
 const cachedRoutes = computed(() => {
-  // Don't cache parent routes that have children
-  return ['UserProfile', 'UserSettings'] // Only leaf components
+  // 不要缓存有子元素的父路由
+  return ['UserProfile', 'UserSettings'] // 只缓存叶子组件
 })
 </script>
 
@@ -126,9 +126,9 @@ const cachedRoutes = computed(() => {
 </template>
 ```
 
-### Option 3: Guard Against Double Initialization
+### 方案 3：防止双重初始化
 
-Protect your component from double mount effects:
+保护组件免受双重挂载的影响：
 
 ```vue
 <script setup>
@@ -138,19 +138,19 @@ const isInitialized = ref(false)
 
 onMounted(() => {
   if (isInitialized.value) {
-    console.warn('Double mount detected, skipping initialization')
+    console.warn('检测到双重挂载，跳过初始化')
     return
   }
   isInitialized.value = true
 
-  // Safe to initialize
+  // 安全地初始化
   fetchData()
   setupEventListeners()
 })
 </script>
 ```
 
-### Option 4: Use Route-Level Cache Control
+### 方案 4：使用路由级缓存控制
 
 ```vue
 <!-- App.vue -->
@@ -160,7 +160,7 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 
-// Define which routes should be cached in route meta
+// 在路由 meta 中定义哪些路由应该被缓存
 const shouldCache = computed(() => {
   return route.meta.keepAlive !== false
 })
@@ -182,41 +182,42 @@ const routes = [
   {
     path: '/parent',
     component: Parent,
-    meta: { keepAlive: false }, // Don't cache parent routes
+    meta: { keepAlive: false }, // 不要缓存父路由
     children: [
       {
         path: 'child',
         component: Child,
-        meta: { keepAlive: true } // Cache leaf routes
+        meta: { keepAlive: true } // 缓存叶子路由
       }
     ]
   }
 ]
 ```
 
-### Option 5: Flatten Route Structure
+### 方案 5：扁平化路由结构
 
-Avoid nesting if possible:
+如果可能的话避免嵌套：
 
 ```javascript
-// Instead of nested routes
+// 不要使用嵌套路由
 const routes = [
-  // Flat structure avoids the issue
+  // 扁平结构可以避免这个问题
   { path: '/users', component: UserList },
   { path: '/users/:id', component: UserDetail },
   { path: '/users/:id/settings', component: UserSettings }
 ]
 ```
 
-## Key Points
+## 关键要点
 
-1. **Known Vue Router issue** - Double mount with KeepAlive + nested routes
-2. **Watch for symptoms** - Duplicate API calls, doubled logs
-3. **Avoid caching parent routes** - Only cache leaf components
-4. **Add initialization guards** - Protect against double execution
-5. **Test thoroughly** - This issue may not appear immediately
+1. **已知的 Vue Router 问题** - KeepAlive + 嵌套路由双重挂载
+2. **观察症状** - 重复的 API 调用、日志重复
+3. **避免缓存父路由** - 只缓存叶子组件
+4. **添加初始化保护** - 防止双重执行
+5. **彻底测试** - 这个问题可能不会立即出现
 
-## Reference
+## 参考
+
 - [Vue Router Issue #626: keep-alive in nested route mounted twice](https://github.com/vuejs/router/issues/626)
 - [GitHub: vue3-keep-alive-component workaround](https://github.com/emiyalee1005/vue3-keep-alive-component)
-- [Vue.js KeepAlive Documentation](https://vuejs.org/guide/built-ins/keep-alive.html)
+- [Vue.js KeepAlive 文档](https://vuejs.org/guide/built-ins/keep-alive.html)

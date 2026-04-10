@@ -1,23 +1,23 @@
 ---
-title: Use flush post When Accessing Updated DOM in Watchers
+title: 在监听器中访问更新的 DOM 时使用 flush post
 impact: MEDIUM
-impactDescription: Default watcher timing runs before DOM updates, causing stale DOM reads
+impactDescription: 默认监听器时机在 DOM 更新前运行，导致读取过时的 DOM
 type: capability
-tags: [vue3, watch, watchers, flush, DOM, timing, post]
+tags: [vue3, watch, 监听器, flush, DOM, 时机, post]
 ---
 
-# Use flush: 'post' When Accessing Updated DOM in Watchers
+# 在监听器中访问更新的 DOM 时使用 flush: 'post'
 
-**Impact: MEDIUM** - By default, watcher callbacks run before the component's DOM is updated. If you access the DOM in a watcher callback, you'll see the pre-update state. Use `flush: 'post'` or `watchPostEffect` when you need to access the updated DOM.
+**影响级别: MEDIUM** - 默认情况下，监听器回调在组件 DOM 更新之前运行。如果你在监听器回调中访问 DOM，你会看到更新前的状态。当你需要访问更新的 DOM 时，使用 `flush: 'post'` 或 `watchPostEffect`。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `{ flush: 'post' }` when reading DOM after reactive state changes
-- [ ] Use `watchPostEffect()` as a shorthand for `watchEffect` with flush: 'post'
-- [ ] Avoid `{ flush: 'sync' }` unless absolutely necessary (performance impact)
-- [ ] Remember default timing is ideal for most non-DOM operations
+- [ ] 在响应式状态改变后读取 DOM 时使用 `{ flush: 'post' }`
+- [ ] 使用 `watchPostEffect()` 作为 `flush: 'post'` 的 `watchEffect` 简写
+- [ ] 除非绝对必要，否则避免 `{ flush: 'sync' }`（性能影响）
+- [ ] 记住默认时机对于大多数非 DOM 操作是理想的
 
-**Incorrect:**
+**错误：**
 ```vue
 <script setup>
 import { ref, watch, watchEffect } from 'vue'
@@ -25,19 +25,19 @@ import { ref, watch, watchEffect } from 'vue'
 const count = ref(0)
 const listItems = ref(['a', 'b', 'c'])
 
-// BAD: DOM shows old value when this runs
+// 错误：DOM 显示运行时的旧值
 watch(count, () => {
-  // Element still shows the OLD count value
+  // 元素仍显示旧的 count 值
   const el = document.querySelector('.counter')
-  console.log('DOM shows:', el.textContent)  // Old value!
+  console.log('DOM shows:', el.textContent)  // 旧值！
 })
 
-// BAD: List DOM not yet updated
+// 错误：列表 DOM 尚未更新
 watchEffect(() => {
   console.log('Items:', listItems.value.length)
-  // DOM still has old number of list items
+  // DOM 仍有旧数量的列表项
   const items = document.querySelectorAll('.list-item')
-  console.log('DOM items:', items.length)  // Old count!
+  console.log('DOM items:', items.length)  // 旧数量！
 })
 </script>
 
@@ -51,7 +51,7 @@ watchEffect(() => {
 </template>
 ```
 
-**Correct:**
+**正确：**
 ```vue
 <script setup>
 import { ref, watch, watchEffect, watchPostEffect } from 'vue'
@@ -59,27 +59,27 @@ import { ref, watch, watchEffect, watchPostEffect } from 'vue'
 const count = ref(0)
 const listItems = ref(['a', 'b', 'c'])
 
-// CORRECT: flush: 'post' runs after DOM update
+// 正确：flush: 'post' 在 DOM 更新后运行
 watch(
   count,
   () => {
     const el = document.querySelector('.counter')
-    console.log('DOM shows:', el.textContent)  // Correct new value!
+    console.log('DOM shows:', el.textContent)  // 正确的新值！
   },
   { flush: 'post' }
 )
 
-// CORRECT: watchPostEffect shorthand
+// 正确：watchPostEffect 简写
 watchPostEffect(() => {
   console.log('Items:', listItems.value.length)
   const items = document.querySelectorAll('.list-item')
-  console.log('DOM items:', items.length)  // Matches listItems.length!
+  console.log('DOM items:', items.length)  // 与 listItems.length 匹配！
 })
 
-// CORRECT: Using watchEffect with flush option
+// 正确：使用 flush 选项的 watchEffect
 watchEffect(
   () => {
-    // Access reactive state and DOM together
+    // 一起访问响应式状态和 DOM
     const expectedCount = listItems.value.length
     const actualCount = document.querySelectorAll('.list-item').length
     console.log(`Expected: ${expectedCount}, Actual: ${actualCount}`)
@@ -98,60 +98,60 @@ watchEffect(
 </template>
 ```
 
-## Flush Timing Options
+## 刷新时机选项
 
 ```javascript
 import { watch, watchEffect, watchPostEffect, watchSyncEffect } from 'vue'
 
-// Default: 'pre' - runs before component DOM update
-watch(source, callback)  // Same as { flush: 'pre' }
+// 默认：'pre' - 在组件 DOM 更新前运行
+watch(source, callback)  // 同 { flush: 'pre' }
 
-// Post: runs after component DOM update
+// Post：在组件 DOM 更新后运行
 watch(source, callback, { flush: 'post' })
-watchPostEffect(callback)  // Shorthand
+watchPostEffect(callback)  // 简写
 
-// Sync: runs immediately when reactive value changes
-// USE WITH CAUTION - no batching, fires on every mutation
+// Sync：在响应式值改变时立即运行
+// 谨慎使用 - 无批处理，每次变更触发
 watch(source, callback, { flush: 'sync' })
-watchSyncEffect(callback)  // Shorthand
+watchSyncEffect(callback)  // 简写
 ```
 
-## When to Use Each Flush Timing
+## 何时使用每种刷新时机
 
-| Timing | Use Case |
-|--------|----------|
-| `'pre'` (default) | Logic that doesn't need DOM access |
-| `'post'` | Reading or measuring updated DOM |
-| `'sync'` | Debug logging, simple boolean flags only |
+| 时机 | 用例 |
+|------|------|
+| `'pre'`（默认） | 不需要 DOM 访问的逻辑 |
+| `'post'` | 读取或测量更新的 DOM |
+| `'sync'` | 仅用于调试日志、简单布尔标志 |
 
-## Sync Watcher Warning
+## Sync 监听器警告
 
 ```javascript
 import { ref, watch } from 'vue'
 
 const items = ref([1, 2, 3])
 
-// DANGEROUS: Fires for EVERY array mutation
+// 危险：每次数组变更都触发
 watch(
   items,
   () => {
-    console.log('Changed!')  // Called 3 times for push, push, push
+    console.log('Changed!')  // push, push, push 调用 3 次
   },
   { flush: 'sync' }
 )
 
-// This triggers the watcher 3 times synchronously
+// 这同步触发监听器 3 次
 items.value.push(4)
 items.value.push(5)
 items.value.push(6)
 
-// Better: Use default flush which batches updates
+// 更好：使用默认刷新，批量更新
 watch(items, () => {
-  console.log('Changed!')  // Called once after all mutations
+  console.log('Changed!')  // 所有变更后调用一次
 }, { deep: true })
 ```
 
-## Practical Example: Auto-scroll
+## 实用示例：自动滚动
 
 ```vue
 <script setup>
@@ -160,12 +160,12 @@ import { ref, watchPostEffect } from 'vue'
 const messages = ref([])
 const containerRef = ref(null)
 
-// Auto-scroll to bottom when new messages arrive
+// 新消息到达时自动滚动到底部
 watchPostEffect(() => {
-  // Access messages.value to track it
+  // 访问 messages.value 以跟踪它
   const msgCount = messages.value.length
 
-  // DOM is updated, safe to scroll
+  // DOM 已更新，可以安全滚动
   if (containerRef.value && msgCount > 0) {
     containerRef.value.scrollTop = containerRef.value.scrollHeight
   }
@@ -185,5 +185,6 @@ function addMessage(text) {
 </template>
 ```
 
-## Reference
-- [Vue.js Watchers - Callback Flush Timing](https://vuejs.org/guide/essentials/watchers.html#callback-flush-timing)
+## 参考
+
+- [Vue.js 监听器 - 回调刷新时机](https://vuejs.org/guide/essentials/watchers.html#callback-flush-timing)

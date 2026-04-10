@@ -1,124 +1,124 @@
 ---
-title: v-show Does Not Work on template or With v-else
+title: v-show 不能用于 template 或 v-else
 impact: MEDIUM
-impactDescription: Using v-show on template silently fails, element is always rendered
+impactDescription: 在 template 上使用 v-show 会静默失效，元素始终被渲染
 type: capability
 tags: [vue3, conditional-rendering, v-show, template, limitations]
 ---
 
-# v-show Does Not Work on template or With v-else
+# v-show 不能用于 template 或 v-else
 
-**Impact: MEDIUM** - `v-show` cannot be used on `<template>` elements because templates don't render to the DOM (so there's nothing to apply `display: none` to). Additionally, `v-show` does not support `v-else`. Using these incorrectly results in elements that are always visible or else branches that never work.
+**影响程度：中等** - `v-show` 不能用于 `<template>` 元素，因为模板不会渲染到 DOM（所以没有东西可以应用 `display: none`）。此外，`v-show` 不支持 `v-else`。不正确使用这些会导致元素始终可见或 else 分支永远不会工作。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Never use v-show on `<template>` elements - use v-if instead
-- [ ] Never use v-else with v-show - use separate v-show with negated condition
-- [ ] Remember v-show only works on actual DOM elements
-- [ ] If you need to toggle multiple elements frequently, wrap in a real element (div, span)
+- [ ] 永远不要在 `<template>` 元素上使用 v-show - 使用 v-if 代替
+- [ ] 永远不要将 v-else 与 v-show 一起使用 - 使用取反条件的独立 v-show
+- [ ] 记住 v-show 仅适用于实际 DOM 元素
+- [ ] 如果需要频繁切换多个元素，包装在一个真实元素中（div、span）
 
-**Incorrect:**
+**错误：**
 ```html
-<!-- WRONG: v-show on <template> - silently does nothing -->
+<!-- 错误：v-show 在 <template> 上 - 静默什么都不做 -->
 <template>
   <template v-show="isVisible">
-    <h1>Title</h1>
-    <p>Content</p>
+    <h1>标题</h1>
+    <p>内容</p>
   </template>
-  <!-- These elements will ALWAYS be visible -->
+  <!-- 这些元素将始终可见 -->
 </template>
 ```
 
 ```html
-<!-- WRONG: v-else with v-show - v-else is not supported -->
+<!-- 错误：v-show 配合 v-else - v-else 不被支持 -->
 <template>
-  <div v-show="isLoggedIn">Welcome!</div>
-  <div v-else>Please log in</div>  <!-- This v-else won't work -->
+  <div v-show="isLoggedIn">欢迎！</div>
+  <div v-else>请登录</div>  <!-- 这个 v-else 不起作用 -->
 </template>
 ```
 
 ```html
-<!-- WRONG: Mixing v-show and v-else expectations -->
+<!-- 错误：混用 v-show 和 v-else 期望 -->
 <template>
-  <span v-show="status === 'success'">Success!</span>
-  <span v-else-if="status === 'error'">Error</span>  <!-- Not supported -->
+  <span v-show="status === 'success'">成功！</span>
+  <span v-else-if="status === 'error'">错误</span>  <!-- 不支持 -->
 </template>
 ```
 
-**Correct:**
+**正确：**
 ```html
-<!-- CORRECT: Use v-if on <template> for multiple elements -->
+<!-- 正确：对多个元素在 <template> 上使用 v-if -->
 <template>
   <template v-if="isVisible">
-    <h1>Title</h1>
-    <p>Content</p>
+    <h1>标题</h1>
+    <p>内容</p>
   </template>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Use negated v-show for "else" behavior -->
+<!-- 正确：使用取反的 v-show 实现"else"行为 -->
 <template>
-  <div v-show="isLoggedIn">Welcome!</div>
-  <div v-show="!isLoggedIn">Please log in</div>
+  <div v-show="isLoggedIn">欢迎！</div>
+  <div v-show="!isLoggedIn">请登录</div>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Wrap in a real element if you need v-show for multiple elements -->
+<!-- 正确：如果需要 v-show 作用于多个元素，包装在真实元素中 -->
 <template>
   <div v-show="isVisible">
-    <h1>Title</h1>
-    <p>Content</p>
+    <h1>标题</h1>
+    <p>内容</p>
   </div>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Use v-if/v-else when you need else branches -->
+<!-- 正确：当需要 else 分支时使用 v-if/v-else -->
 <template>
-  <div v-if="status === 'success'">Success!</div>
-  <div v-else-if="status === 'error'">Error</div>
-  <div v-else>Loading...</div>
+  <div v-if="status === 'success'">成功！</div>
+  <div v-else-if="status === 'error'">错误</div>
+  <div v-else>加载中...</div>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Multiple v-show conditions -->
+<!-- 正确：多个 v-show 条件 -->
 <template>
-  <span v-show="status === 'success'">Success!</span>
-  <span v-show="status === 'error'">Error</span>
-  <span v-show="status === 'loading'">Loading...</span>
+  <span v-show="status === 'success'">成功！</span>
+  <span v-show="status === 'error'">错误</span>
+  <span v-show="status === 'loading'">加载中...</span>
 </template>
 ```
 
-## Why This Limitation Exists
+## 为什么存在此限制
 
 ```javascript
-// v-show works by toggling the CSS display property
-// This requires an actual DOM element
+// v-show 通过切换 CSS display 属性工作
+// 这需要一个实际的 DOM 元素
 
-// <template> is a virtual element - it doesn't render to DOM
-// It's just a wrapper for Vue's rendering logic
+// <template> 是一个虚拟元素 - 它不渲染到 DOM
+// 它只是 Vue 渲染逻辑的包装器
 
-// After compilation:
-// <template v-if="show"><p>Hi</p></template>
-// Renders as: <p>Hi</p> (when show is true)
-// Template itself is gone
+// 编译后：
+// <template v-if="show"><p>你好</p></template>
+// 渲染为：<p>你好</p>（当 show 为 true 时）
+// 模板本身消失
 
-// v-show needs a real element to set display: none on
-// Since <template> doesn't exist in DOM, v-show has nothing to work with
+// v-show 需要一个真实元素来设置 display: none
+// 由于 <template> 在 DOM 中不存在，v-show 没有东西可以操作
 ```
 
-## When to Choose Each
+## 何时选择哪种
 
-| Need | Use |
-|------|-----|
-| Toggle multiple elements with CSS | Wrap in real element + `v-show` |
-| Toggle multiple elements without wrapper | `<template v-if>` |
-| Need v-else branches | `v-if`/`v-else` |
-| Frequent toggle, single element | `v-show` |
-| Frequent toggle, need "else" | Two `v-show` with negated conditions |
+| 需求 | 使用 | 说明 |
+|------|------|------|
+| 用 CSS 切换多个元素 | 包装在真实元素中 + `v-show` | 需要额外 DOM 节点 |
+| 无包装切换多个元素 | `<template v-if>` | 模板不产生 DOM 节点 |
+| 需要 v-else 分支 | `v-if`/`v-else` | 支持条件链 |
+| 频繁切换，单个元素 | `v-show` | 保留 DOM，仅切换样式 |
+| 频繁切换，需要"else" | 两个取反条件的 `v-show` | 实现 else 效果 |
 
-## Reference
-- [Vue.js Conditional Rendering - v-show](https://vuejs.org/guide/essentials/conditional.html#v-show)
+## 参考资料
+- [Vue.js 条件渲染 - v-show](https://vuejs.org/guide/essentials/conditional.html#v-show)

@@ -1,23 +1,23 @@
 ---
-title: Imported Types Have Limitations in defineProps
+title: defineProps 中导入类型的局限性
 impact: MEDIUM
-impactDescription: Complex imported types like conditional types can cause compiler errors in defineProps
+impactDescription: 复杂的导入类型（如条件类型）可能在 defineProps 中导致编译器错误
 type: gotcha
 tags: [vue3, typescript, defineProps, imported-types, vue3.3]
 ---
 
-# Imported Types Have Limitations in defineProps
+# defineProps 中导入类型的局限性
 
-**Impact: MEDIUM** - While Vue 3.3+ supports imported types in `defineProps<>()`, certain complex types are not fully supported. Conditional types, mapped types that require full type analysis, and global ambient types can cause "Unresolvable type reference" errors.
+**影响程度：中等** - 虽然 Vue 3.3+ 支持在 `defineProps<>()` 中使用导入类型，但某些复杂类型并不完全支持。条件类型、需要完整类型分析的映射类型以及全局环境类型可能导致"无法解析的类型引用"错误。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Understand which type patterns are supported vs unsupported
-- [ ] Keep prop type definitions simple and explicit
-- [ ] Move complex type logic outside of defineProps
-- [ ] Export interfaces explicitly rather than using global declarations
+- [ ] 了解哪些类型模式受支持，哪些不支持
+- [ ] 保持 prop 类型定义简单且明确
+- [ ] 将复杂类型逻辑移到 defineProps 外部
+- [ ] 显式导出接口而不是使用全局声明
 
-## Supported Patterns (Vue 3.3+)
+## 支持的模式（Vue 3.3+）
 
 ```typescript
 // types/user.ts
@@ -39,24 +39,24 @@ export type Status = 'pending' | 'active' | 'completed'
 <script setup lang="ts">
 import type { User, Status } from '@/types/user'
 
-// WORKS: Simple imported interface
+// 可用：简单的导入接口
 defineProps<{
   user: User
 }>()
 
-// WORKS: Imported union type
+// 可用：导入的联合类型
 defineProps<{
   status: Status
 }>()
 
-// WORKS: Direct imported interface
+// 可用：直接导入接口
 defineProps<User>()
 </script>
 ```
 
-## Unsupported Patterns
+## 不支持的模式
 
-### Conditional Types for Entire Props Object
+### 整个 Props 对象的条件类型
 
 ```typescript
 // types/conditional.ts
@@ -69,15 +69,15 @@ export type ConditionalProps<T> = T extends string
 <script setup lang="ts">
 import type { ConditionalProps } from '@/types/conditional'
 
-// ERROR: Conditional types not supported for entire props object
+// 错误：整个 props 对象的条件类型不支持
 defineProps<ConditionalProps<string>>()
 </script>
 ```
 
-**Workaround:**
+**变通方案：**
 ```vue
 <script setup lang="ts">
-// Define the resolved type directly
+// 直接定义解析后的类型
 interface StringProps {
   value: string
   onChange: (v: string) => void
@@ -87,11 +87,11 @@ defineProps<StringProps>()
 </script>
 ```
 
-### Conditional Types for Individual Props ARE Supported
+### 单个 Props 的条件类型是支持的
 
 ```vue
 <script setup lang="ts">
-// This WORKS - conditional type on individual prop
+// 这可用 - 单个 prop 上的条件类型
 interface Props {
   value: SomeType extends string ? string : number  // OK
 }
@@ -100,30 +100,30 @@ defineProps<Props>()
 </script>
 ```
 
-### Global Ambient Types
+### 全局环境类型
 
 ```typescript
-// global.d.ts (ambient declaration without export)
+// global.d.ts（没有 export 的环境声明）
 interface GlobalUser {
   id: string
   name: string
 }
 
-// No export statement - this is an ambient declaration
+// 没有 export 语句 - 这是环境声明
 ```
 
 ```vue
 <script setup lang="ts">
-// ERROR: "Unresolvable type reference"
+// 错误："无法解析的类型引用"
 defineProps<{
-  user: GlobalUser  // Can't resolve ambient global type
+  user: GlobalUser  // 无法解析环境全局类型
 }>()
 </script>
 ```
 
-**Workaround:**
+**变通方案：**
 ```typescript
-// types/user.ts - Use explicit export
+// types/user.ts - 使用显式导出
 export interface GlobalUser {
   id: string
   name: string
@@ -134,14 +134,14 @@ export interface GlobalUser {
 <script setup lang="ts">
 import type { GlobalUser } from '@/types/user'
 
-// WORKS: Explicitly imported
+// 可用：显式导入
 defineProps<{
   user: GlobalUser
 }>()
 </script>
 ```
 
-### Complex Mapped Types
+### 复杂的映射类型
 
 ```typescript
 // types/complex.ts
@@ -159,23 +159,23 @@ export interface User {
 <script setup lang="ts">
 import type { DeepReadonly, User } from '@/types/complex'
 
-// May fail or produce incorrect types
+// 可能会失败或产生不正确的类型
 defineProps<{
   user: DeepReadonly<User>
 }>()
 </script>
 ```
 
-**Workaround:**
+**变通方案：**
 ```typescript
-// Resolve the type explicitly
+// 显式解析类型
 export interface ReadonlyUser {
   readonly id: string
   readonly profile: { readonly name: string }
 }
 ```
 
-### Union of Imported Interfaces
+### 导入接口的联合类型
 
 ```typescript
 // types/forms.ts
@@ -187,16 +187,16 @@ export interface NumberInput { type: 'number'; value: number }
 <script setup lang="ts">
 import type { TextInput, NumberInput } from '@/types/forms'
 
-// Can cause issues in some Vue versions
+// 在某些 Vue 版本中可能有问题
 defineProps<{
   input: TextInput | NumberInput
 }>()
 </script>
 ```
 
-**Workaround:**
+**变通方案：**
 ```typescript
-// Define the union in the types file
+// 在类型文件中定义联合类型
 export type AnyInput = TextInput | NumberInput
 ```
 
@@ -210,12 +210,12 @@ defineProps<{
 </script>
 ```
 
-## Best Practices
+## 最佳实践
 
-### Keep Props Types Simple
+### 保持 Props 类型简单
 
 ```typescript
-// GOOD: Simple, explicit interface
+// 好：简单、明确的接口
 export interface ButtonProps {
   variant: 'primary' | 'secondary' | 'danger'
   size: 'sm' | 'md' | 'lg'
@@ -223,59 +223,59 @@ export interface ButtonProps {
   loading?: boolean
 }
 
-// AVOID: Over-engineered generic types
+// 避免：过度设计的泛型类型
 export type ButtonProps<V extends string, S extends string> = {
   variant: V
   size: S
-  // ...complex type gymnastics
+  // ...复杂的类型技巧
 }
 ```
 
-### Resolve Types Before Export
+### 导出前解析类型
 
 ```typescript
-// Instead of exporting generic utilities
+// 不要导出泛型工具类型
 // export type PartialBy<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>
 
-// Export the resolved type
+// 导出已解析的类型
 export interface CreateUserProps {
   name: string
   email: string
-  age?: number  // Made optional
-  role?: 'admin' | 'user'  // Made optional
+  age?: number  // 设为可选
+  role?: 'admin' | 'user'  // 设为可选
 }
 ```
 
-### Use Dual Script Blocks for Complex Cases
+### 复杂情况使用双 Script 块
 
 ```vue
 <script lang="ts">
-// Regular script block for complex type definitions
+// 普通 script 块用于复杂类型定义
 import type { ComplexType } from '@/types'
 
-// Resolve the type here
+// 在此处解析类型
 type ResolvedProps = ComplexType extends SomeCondition
   ? { a: string }
   : { b: number }
 </script>
 
 <script setup lang="ts">
-// Use the resolved type
+// 使用已解析的类型
 defineProps<ResolvedProps>()
 </script>
 ```
 
-## Version-Specific Behavior
+## 版本特定行为
 
-| Vue Version | Imported Types | Complex Types |
-|-------------|---------------|---------------|
-| 3.2 | Not supported | Not supported |
-| 3.3 | Supported | Limited |
-| 3.4+ | Supported | Better support |
+| Vue 版本 | 导入类型 | 复杂类型 |
+|----------|----------|----------|
+| 3.2 | 不支持 | 不支持 |
+| 3.3 | 支持 | 有限支持 |
+| 3.4+ | 支持 | 更好的支持 |
 
-Always check the Vue changelog for updates to type support in defineProps.
+始终查看 Vue 更新日志以获取 defineProps 中类型支持的更新。
 
-## Reference
-- [Vue.js TypeScript with Composition API](https://vuejs.org/guide/typescript/composition-api.html)
-- [GitHub Issue: defineProps with imported interfaces](https://github.com/vuejs/core/issues/8612)
-- [GitHub Issue: Union types in defineProps](https://github.com/vuejs/core/issues/5804)
+## 参考资料
+- [Vue.js TypeScript 与组合式 API](https://vuejs.org/guide/typescript/composition-api.html)
+- [GitHub Issue: defineProps 与导入接口](https://github.com/vuejs/core/issues/8612)
+- [GitHub Issue: defineProps 中的联合类型](https://github.com/vuejs/core/issues/5804)

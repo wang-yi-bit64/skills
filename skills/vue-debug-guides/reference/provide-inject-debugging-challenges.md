@@ -1,76 +1,76 @@
 ---
-title: Provide/Inject Has Limited DevTools Support - Plan for Debugging
+title: Provide/Inject 的 DevTools 支持有限 - 为调试做准备
 impact: LOW
-impactDescription: Unlike props and state, provided values are harder to trace in Vue DevTools, making debugging more challenging
+impactDescription: 与 props 和 state 不同，提供的值在 Vue DevTools 中更难追踪，使调试更具挑战性
 type: gotcha
 tags: [vue3, provide-inject, debugging, devtools, architecture]
 ---
 
-# Provide/Inject Has Limited DevTools Support - Plan for Debugging
+# Provide/Inject 的 DevTools 支持有限 - 为调试做准备
 
-**Impact: LOW** - While provide/inject is powerful for avoiding prop drilling, it creates less visible data flow than props. Provided values are not as easily inspectable in Vue DevTools, and tracing where a value comes from requires navigating the component tree manually.
+**影响等级：低** - 虽然 provide/inject 对于避免 prop 钻取很强大，但它创建的数据流不如 props 可见。提供的值在 Vue DevTools 中不容易检查，追踪值的来源需要手动导航组件树。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Document provided values at the provider component level
-- [ ] Use descriptive Symbol descriptions for easier identification
-- [ ] Consider adding development-only logging for provided state changes
-- [ ] Keep provide/inject chains shallow when possible
-- [ ] Prefer Pinia for complex state that needs DevTools integration
+- [ ] 在提供组件级别记录提供的值
+- [ ] 使用描述性 Symbol 描述以便于识别
+- [ ] 考虑为提供的状态变化添加仅开发日志
+- [ ] 尽可能保持 provide/inject 链浅
+- [ ] 对于需要 DevTools 集成的复杂状态，优先使用 Pinia
 
-## The Challenge
+## 挑战
 
-Unlike props which are clearly visible in Vue DevTools for each component, provided values:
+与 props 在 Vue DevTools 中对每个组件都清晰可见不同，提供的值：
 
-1. Don't show which ancestor provided them
-2. Require manual navigation to find the provider
-3. Don't show in the standard props/data panels
-4. Can be shadowed by closer ancestors using the same key
+1. 不显示哪个祖先提供了它们
+2. 需要手动导航才能找到提供者
+3. 不显示在标准 props/data 面板中
+4. 可能被使用相同键的更近祖先遮蔽
 
-## Strategies for Better Debugging
+## 更好调试的策略
 
-### 1. Use Descriptive Symbol Names
+### 1. 使用描述性 Symbol 名称
 
 ```js
 // injection-keys.js
 
-// BETTER: Descriptive names appear in errors and debugging
+// 更好：描述性名称出现在错误和调试中
 export const UserAuthKey = Symbol('UserAuthenticationState')
 export const ThemeConfigKey = Symbol('ThemeConfiguration')
 export const FormContextKey = Symbol('FormValidationContext')
 
-// WORSE: Generic names are harder to trace
+// 更差：通用名称更难追踪
 export const UserKey = Symbol()
 export const ThemeKey = Symbol('theme')
 ```
 
-### 2. Document Providers Clearly
+### 2. 清楚地记录提供者
 
 ```vue
 <!-- AuthProvider.vue -->
 <script setup>
 /**
- * Authentication Provider
+ * 身份验证提供者
  *
- * Provides:
- * - UserAuthKey: Current user state (Ref<User | null>)
+ * 提供：
+ * - UserAuthKey: 当前用户状态 (Ref<User | null>)
  * - AuthActionsKey: { login, logout, refresh }
  *
- * Must wrap any component that needs authentication state.
+ * 必须包装任何需要身份验证状态的组件。
  */
 import { provide, ref, readonly } from 'vue'
 import { UserAuthKey, AuthActionsKey } from '@/injection-keys'
 
 const user = ref(null)
 
-// ... implementation
+// ... 实现
 
 provide(UserAuthKey, readonly(user))
 provide(AuthActionsKey, { login, logout, refresh })
 </script>
 ```
 
-### 3. Development-Only Logging
+### 3. 仅开发日志
 
 ```js
 // composables/useProvideWithLogging.js
@@ -85,7 +85,7 @@ export function useProvideWithLogging(key, value, name) {
 
     console.log(`[Provide] ${name} provided by <${componentName}>`)
 
-    // Log reactive changes
+    // 记录响应式变化
     if (value && typeof value === 'object' && 'value' in value) {
       watch(value, (newVal) => {
         console.log(`[Provide] ${name} changed:`, newVal)
@@ -103,12 +103,12 @@ import { ThemeKey } from '@/injection-keys'
 
 const theme = ref('dark')
 
-// In development, logs when provided and when changed
+// 在开发中，记录何时提供和何时变化
 useProvideWithLogging(ThemeKey, theme, 'Theme')
 </script>
 ```
 
-### 4. Inject with Missing Provider Warnings
+### 4. 带缺失提供者警告的注入
 
 ```js
 // composables/useSafeInject.js
@@ -141,12 +141,12 @@ export function useSafeInject(key, fallback, keyName) {
 import { useSafeInject } from '@/composables/useSafeInject'
 import { ThemeKey } from '@/injection-keys'
 
-// Warns in dev if no provider found
+// 如果没有找到提供者则在开发中警告
 const theme = useSafeInject(ThemeKey, () => ({ mode: 'light' }), 'ThemeConfig')
 </script>
 ```
 
-### 5. Create Provider Registry for Complex Apps
+### 5. 为复杂应用创建提供者注册表
 
 ```js
 // utils/provider-registry.js
@@ -166,12 +166,11 @@ export function getProviderInfo(key) {
   return providerRegistry.get(key)
 }
 
-// For DevTools custom plugin or debugging
 export function getAllProviders() {
   return Object.fromEntries(providerRegistry)
 }
 
-// Expose to window for console debugging
+// 暴露到 window 用于控制台调试
 if (import.meta.env.DEV) {
   window.__VUE_PROVIDERS__ = {
     getAll: getAllProviders,
@@ -180,24 +179,25 @@ if (import.meta.env.DEV) {
 }
 ```
 
-## When to Use Pinia Instead
+## 何时使用 Pinia 代替
 
-If you find yourself needing extensive debugging for state:
+如果你发现自己需要大量调试状态：
 
-| Use Provide/Inject | Use Pinia |
+| 使用 Provide/Inject | 使用 Pinia |
 |-------------------|-----------|
-| Component library internals | Application-wide state |
-| Theme/locale configuration | User session data |
-| Form context | Shopping cart |
-| Simple parent-child sharing | Complex state with actions |
-| Plugin configuration | State that needs time-travel debugging |
+| 组件库内部 | 应用级状态 |
+| 主题/区域设置配置 | 用户会话数据 |
+| 表单上下文 | 购物车 |
+| 简单的父子共享 | 带操作的复杂状态 |
+| 插件配置 | 需要时间旅行调试的状态 |
 
-Pinia provides excellent DevTools integration with:
-- State inspection
-- Time-travel debugging
-- Action logging
-- Hot module replacement
+Pinia 提供出色的 DevTools 集成，包括：
+- 状态检查
+- 时间旅行调试
+- 操作日志
+- 热模块替换
 
-## Reference
+## 参考
+
 - [Vue DevTools](https://devtools.vuejs.org/)
 - [Pinia DevTools](https://pinia.vuejs.org/core-concepts/index.html#devtools)

@@ -1,122 +1,122 @@
 ---
-title: System Modifier Keys Must Be Held During keyup Events
+title: 系统修饰键必须在 keyup 事件期间按住
 impact: MEDIUM
-impactDescription: Modifier keys (ctrl, alt, shift, meta) behave differently with keyup - they must be held when the key is released
+impactDescription: 修饰键（ctrl、alt、shift、meta）与 keyup 的行为不同 - 它们必须在按键释放时按住
 type: gotcha
 tags: [vue3, events, keyboard, modifiers, keyup, shortcuts]
 ---
 
-# System Modifier Keys Must Be Held During keyup Events
+# 系统修饰键必须在 keyup 事件期间按住
 
-**Impact: MEDIUM** - When using system modifier keys (`.ctrl`, `.alt`, `.shift`, `.meta`) with `keyup` events, the modifier must still be pressed when the other key is released. Releasing the modifier key first will not trigger the event, causing keyboard shortcuts to appear broken.
+**影响等级：中等** - 当使用系统修饰键（`.ctrl`、`.alt`、`.shift`、`.meta`）与 `keyup` 事件一起时，在释放另一个键时必须仍然按着修饰键。先释放修饰键将不会触发事件，导致键盘快捷键看起来是坏的。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Understand that `@keyup.ctrl` requires Ctrl to be held while releasing another key
-- [ ] Consider using `keydown` instead of `keyup` for modifier key combinations
-- [ ] Use `.exact` when you need precise modifier key control
-- [ ] Test keyboard shortcuts with proper key release order
+- [ ] 理解 `@keyup.ctrl` 需要在释放另一个键时按住 Ctrl
+- [ ] 对于修饰键组合，考虑使用 `keydown` 而不是 `keyup`
+- [ ] 当需要精确的修饰键控制时使用 `.exact`
+- [ ] 使用正确的按键释放顺序测试键盘快捷键
 
-**Incorrect:**
+**错误示例：**
 ```html
-<!-- WRONG: Expecting this to fire when Ctrl is released -->
+<!-- 错误：期望在 Ctrl 释放时触发 -->
 <template>
   <input @keyup.ctrl="onCtrlRelease" />
-  <!-- This does NOT fire when you just release Ctrl! -->
-  <!-- It fires when you release ANY key while holding Ctrl -->
+  <!-- 在你只是释放 Ctrl 时这不会触发！ -->
+  <!-- 它在你按住 Ctrl 释放任何键时触发 -->
 </template>
 ```
 
 ```html
-<!-- WRONG: Misunderstanding keyup.ctrl behavior -->
+<!-- 错误：误解 keyup.ctrl 行为 -->
 <template>
   <div @keyup.ctrl="handleShortcut">
-    <!-- User presses Ctrl+S, releases Ctrl first, then S -->
-    <!-- Event does NOT fire because Ctrl wasn't held during S release -->
+    <!-- 用户按下 Ctrl+S，先释放 Ctrl，再释放 S -->
+    <!-- 事件不会触发，因为 S 释放时没有按住 Ctrl -->
   </div>
 </template>
 ```
 
-**Correct:**
+**正确示例：**
 ```html
-<!-- CORRECT: User must hold Ctrl while releasing another key -->
+<!-- 正确：用户必须在按住 Ctrl 的同时释放另一个键 -->
 <template>
   <input @keyup.ctrl.s="saveDocument" />
-  <!-- User presses Ctrl+S, then releases S while holding Ctrl -->
-  <!-- Event fires correctly -->
+  <!-- 用户按下 Ctrl+S，然后在按住 Ctrl 的同时释放 S -->
+  <!-- 事件正确触发 -->
 </template>
 
 <script setup>
 function saveDocument(event) {
   event.preventDefault()
-  // Save logic here
+  // 保存逻辑
 }
 </script>
 ```
 
 ```html
-<!-- CORRECT: Use keydown for more intuitive modifier behavior -->
+<!-- 正确：使用 keydown 以获得更直观的修饰键行为 -->
 <template>
   <div @keydown.ctrl.s="saveDocument">
-    <!-- keydown fires immediately when both keys are pressed -->
-    <!-- More intuitive for keyboard shortcuts -->
+    <!-- keydown 在两个键都按下时立即触发 -->
+    <!-- 对于键盘快捷键更直观 -->
   </div>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Use .exact for precise modifier control -->
+<!-- 正确：使用 .exact 以获得精确的修饰键控制 -->
 <template>
-  <!-- Only fires when ONLY Ctrl is pressed (no Shift, Alt, etc.) -->
-  <button @click.ctrl.exact="onCtrlClick">Ctrl+Click Only</button>
+  <!-- 仅在仅按下 Ctrl 时触发（没有 Shift、Alt 等） -->
+  <button @click.ctrl.exact="onCtrlClick">仅 Ctrl+点击</button>
 
-  <!-- Fires with no system modifiers at all -->
-  <button @click.exact="onPlainClick">Plain Click Only</button>
+  <!-- 在没有任何系统修饰键时触发 -->
+  <button @click.exact="onPlainClick">仅普通点击</button>
 </template>
 ```
 
-## How System Modifiers Work with keyup
+## 系统修饰键与 keyup 如何工作
 
 ```javascript
-// Timeline of Ctrl+S keydown:
-// 1. User presses Ctrl (keydown fires)
-// 2. User presses S while holding Ctrl (keydown fires)
+// Ctrl+S keydown 的时间线：
+// 1. 用户按下 Ctrl（keydown 触发）
+// 2. 用户在按住 Ctrl 的同时按下 S（keydown 触发）
 
-// Timeline of Ctrl+S keyup:
-// 3. User releases S while holding Ctrl (keyup.ctrl.s fires!)
-// 4. User releases Ctrl (keyup fires, but not keyup.ctrl.s)
+// Ctrl+S keyup 的时间线：
+// 3. 用户在按住 Ctrl 的同时释放 S（keyup.ctrl.s 触发！）
+// 4. 用户释放 Ctrl（keyup 触发，但不是 keyup.ctrl.s）
 
-// Common mistake:
-// 3. User releases Ctrl first (nothing fires for our handler)
-// 4. User releases S (keyup.s fires, but not keyup.ctrl.s)
+// 常见错误：
+// 3. 用户先释放 Ctrl（我们的处理器不会有任何触发）
+// 4. 用户释放 S（keyup.s 触发，但不是 keyup.ctrl.s）
 ```
 
-## System Modifier Keys
+## 系统修饰键
 
 ```html
-<!-- Available system modifiers -->
-<input @keyup.ctrl="..." />   <!-- Ctrl key -->
-<input @keyup.alt="..." />    <!-- Alt key (Option on Mac) -->
-<input @keyup.shift="..." />  <!-- Shift key -->
-<input @keyup.meta="..." />   <!-- Cmd on Mac, Windows key on PC -->
+<!-- 可用的系统修饰键 -->
+<input @keyup.ctrl="..." />   <!-- Ctrl 键 -->
+<input @keyup.alt="..." />    <!-- Alt 键（Mac 上为 Option） -->
+<input @keyup.shift="..." />  <!-- Shift 键 -->
+<input @keyup.meta="..." />   <!-- Mac 上为 Cmd，PC 上为 Windows 键 -->
 ```
 
-## The .exact Modifier
+## .exact 修饰符
 
 ```html
-<!-- Different .exact behaviors -->
+<!-- 不同的 .exact 行为 -->
 
-<!-- Fires even if Shift/Alt are also pressed -->
-<button @click.ctrl="onClick">Ctrl + any other modifiers</button>
+<!-- 即使同时按下了 Shift/Alt 也会触发 -->
+<button @click.ctrl="onClick">Ctrl + 任何其他修饰键</button>
 
-<!-- Fires ONLY when Ctrl alone is pressed -->
-<button @click.ctrl.exact="onClick">Ctrl only, no other modifiers</button>
+<!-- 仅在仅按下 Ctrl 时触发 -->
+<button @click.ctrl.exact="onClick">仅 Ctrl，没有其他修饰键</button>
 
-<!-- Fires ONLY when no system modifiers are pressed -->
-<button @click.exact="onClick">No modifiers allowed</button>
+<!-- 仅在没有任何系统修饰键按下时触发 -->
+<button @click.exact="onClick">不允许修饰键</button>
 ```
 
-## Best Practice: Prefer keydown for Shortcuts
+## 最佳实践：快捷键优先使用 keydown
 
 ```html
 <template>
@@ -126,12 +126,13 @@ function saveDocument(event) {
     @keydown.ctrl.z.prevent="undo"
     @keydown.ctrl.shift.z.prevent="redo"
   >
-    <!-- keydown is more reliable for keyboard shortcuts -->
-    <!-- Add .prevent to stop browser default (e.g., save dialog) -->
+    <!-- keydown 对于键盘快捷键更可靠 -->
+    <!-- 添加 .prevent 以阻止浏览器默认行为（例如保存对话框） -->
   </div>
 </template>
 ```
 
-## Reference
-- [Vue.js Event Handling - Key Modifiers](https://vuejs.org/guide/essentials/event-handling.html#key-modifiers)
-- [Vue.js Event Handling - System Modifier Keys](https://vuejs.org/guide/essentials/event-handling.html#system-modifier-keys)
+## 参考
+
+- [Vue.js 事件处理 - 键修饰符](https://vuejs.org/guide/essentials/event-handling.html#key-modifiers)
+- [Vue.js 事件处理 - 系统修饰键](https://vuejs.org/guide/essentials/event-handling.html#system-modifier-keys)

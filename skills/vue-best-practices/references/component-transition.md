@@ -1,27 +1,27 @@
 ---
-title: Transition Component Best Practices
+title: Transition 组件最佳实践
 impact: MEDIUM
-impactDescription: Transition animates a single element or component; incorrect structure or keys prevent animations
+impactDescription: Transition 为单个元素或组件设置动画；错误的结构或 key 阻止动画
 type: best-practice
 tags: [vue3, transition, animation, performance, keys]
 ---
 
-# Transition Component Best Practices
+# Transition 组件最佳实践
 
-**Impact: MEDIUM** - `<Transition>` animates entering/leaving of a single element or component. It is ideal for toggling UI states, swapping views, or animating one component at a time.
+**影响级别：中等** - `<Transition>` 为单个元素或组件的进入/离开设置动画。它是切换 UI 状态、交换视图或一次为一个组件设置动画的理想选择。
 
-## Task List
+## 任务清单
 
-- Wrap a single element or component inside `<Transition>`
-- Provide a `key` when switching between same element types
-- Use `mode="out-in"` when you need sequential swaps
-- Prefer `transform` and `opacity` for smooth animations
+- 在 `<Transition>` 内包装单个元素或组件
+- 在切换相同元素类型时提供 `key`
+- 当需要顺序交换时使用 `mode="out-in"`
+- 优先使用 `transform` 和 `opacity` 以获得平滑动画
 
-## Use Transition for a Single Root Element
+## 为单个根元素使用 Transition
 
-`<Transition>` only supports one direct child. Wrap multiple nodes in a single element or component.
+`<Transition>` 仅支持一个直接子元素。将多个节点包装在单个元素或组件中。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <Transition name="fade">
@@ -31,7 +31,7 @@ tags: [vue3, transition, animation, performance, keys]
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <Transition name="fade">
@@ -43,11 +43,11 @@ tags: [vue3, transition, animation, performance, keys]
 </template>
 ```
 
-## Force Transitions Between Same Element Types
+## 强制相同元素类型之间的过渡
 
-Vue reuses the same DOM element when the tag type does not change. Add `key` so Vue treats it as a new element and triggers enter/leave.
+当标签类型不更改时，Vue 重用相同的 DOM 元素。添加 `key` 以便 Vue 将其视为新元素并触发进入/离开。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <Transition name="fade">
@@ -57,7 +57,7 @@ Vue reuses the same DOM element when the tag type does not change. Add `key` so 
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <Transition name="fade" mode="out-in">
@@ -67,11 +67,11 @@ Vue reuses the same DOM element when the tag type does not change. Add `key` so 
 </template>
 ```
 
-## Use `mode` to Avoid Overlap During Swaps
+## 使用 `mode` 避免交换期间重叠
 
-When swapping components or views, use `mode="out-in"` to prevent both from being visible at the same time.
+交换组件或视图时，使用 `mode="out-in"` 防止两者同时可见。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <Transition name="fade">
@@ -80,7 +80,7 @@ When swapping components or views, use `mode="out-in"` to prevent both from bein
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <Transition name="fade" mode="out-in">
@@ -89,11 +89,11 @@ When swapping components or views, use `mode="out-in"` to prevent both from bein
 </template>
 ```
 
-## Animate `transform` and `opacity` for Performance
+## 为性能使用 `transform` 和 `opacity` 设置动画
 
-Avoid layout-triggering properties such as `height`, `margin`, or `top`. Use `transform` and `opacity` for smooth, GPU-friendly transitions.
+避免触发布局的属性如 `height`、`margin` 或 `top`。使用 `transform` 和 `opacity` 以获得平滑的 GPU 友好过渡。
 
-**BAD:**
+**错误：**
 ```css
 .slide-enter-active,
 .slide-leave-active {
@@ -106,7 +106,7 @@ Avoid layout-triggering properties such as `height`, `margin`, or `top`. Use `tr
 }
 ```
 
-**GOOD:**
+**正确：**
 ```css
 .slide-enter-active,
 .slide-leave-active {

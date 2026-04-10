@@ -1,22 +1,22 @@
 ---
-title: Slot Name is Reserved and Not Included in Slot Props
+title: 插槽名称是保留的，不会包含在插槽属性中
 impact: LOW
-impactDescription: Expecting 'name' in scoped slot props when it's reserved causes confusion
+impactDescription: 当期望在作用域插槽属性中看到 'name' 时，它是保留的，会导致混淆
 type: gotcha
-tags: [vue3, slots, scoped-slots, reserved-props, naming]
+tags: [vue3, 插槽, 作用域插槽, 保留属性, 命名]
 ---
 
-# Slot Name is Reserved and Not Included in Slot Props
+# 插槽名称是保留的，不会包含在插槽属性中
 
-**Impact: LOW** - When using scoped slots, the `name` attribute on the `<slot>` element is reserved for identifying the slot. It is not passed as part of the slot props to the parent component.
+**影响级别: LOW** - 当使用作用域插槽时，`<slot>` 元素上的 `name` 属性是保留的，用于标识插槽。它不会作为插槽属性的一部分传递给父组件。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Don't expect `name` in slot props - it's reserved
-- [ ] Use a different prop name if you need to pass a name value
-- [ ] Remember only explicitly bound attributes become slot props
+- [ ] 不要期望在插槽属性中看到 `name` - 它是保留的
+- [ ] 如果需要传递名称值，使用不同的属性名
+- [ ] 记住只有显式绑定的属性才会成为插槽属性
 
-**Incorrect Expectation:**
+**错误的期望：**
 ```vue
 <!-- ChildComponent.vue -->
 <template>
@@ -31,19 +31,19 @@ tags: [vue3, slots, scoped-slots, reserved-props, naming]
 <ChildComponent>
   <template #header="props">
     <!-- props = { title: "Welcome" } -->
-    <!-- 'name' is NOT included! -->
+    <!-- 'name' 不包含在内！ -->
     {{ props.name }}  <!-- undefined -->
     {{ props.title }} <!-- "Welcome" -->
   </template>
 </ChildComponent>
 ```
 
-**If You Need to Pass a "Name" Value:**
+**如果需要传递"名称"值：**
 ```vue
 <!-- ChildComponent.vue -->
 <template>
   <div>
-    <!-- Use a different prop name like 'slotName' or 'label' -->
+    <!-- 使用不同的属性名，如 'slotName' 或 'label' -->
     <slot name="header" :label="slotLabel" :title="title"></slot>
   </div>
 </template>
@@ -64,17 +64,17 @@ const title = 'Welcome'
 </ChildComponent>
 ```
 
-## What Gets Passed as Slot Props
+## 什么会作为插槽属性传递
 
-| Attribute on `<slot>` | Passed to Parent? |
-|----------------------|-------------------|
-| `name` | No (reserved for slot identification) |
-| `:text="message"` | Yes, as `text` |
-| `:count="5"` | Yes, as `count` |
-| `v-bind="object"` | Yes, spreads object properties |
-| `class="..."` | No (not bound with `:`) |
+| `<slot>` 上的属性 | 传递给父组件？ |
+|------------------|---------------|
+| `name` | 否（保留用于插槽标识） |
+| `:text="message"` | 是，作为 `text` |
+| `:count="5"` | 是，作为 `count` |
+| `v-bind="object"` | 是，展开对象属性 |
+| `class="..."` | 否（没有用 `:` 绑定） |
 
-## Multiple Named Slots Example
+## 多个命名插槽示例
 
 ```vue
 <!-- TabPanel.vue -->
@@ -92,10 +92,10 @@ const activeTab = ref(1)
 ```
 
 ```vue
-<!-- Usage -->
+<!-- 使用方式 -->
 <TabPanel>
   <template #tab1="{ active, label }">
-    <!-- 'name' not available, but 'label' is -->
+    <!-- 'name' 不可用，但 'label' 是可用的 -->
     <button :class="{ active }">{{ label }}</button>
   </template>
 
@@ -105,5 +105,6 @@ const activeTab = ref(1)
 </TabPanel>
 ```
 
-## Reference
-- [Vue.js Slots - Scoped Slots](https://vuejs.org/guide/components/slots.html#scoped-slots)
+## 参考
+
+- [Vue.js 插槽 - 作用域插槽](https://vuejs.org/guide/components/slots.html#scoped-slots)

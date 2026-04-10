@@ -1,25 +1,25 @@
 ---
-title: Use nextTick() to Wait for DOM Updates
+title: 使用 nextTick() 等待 DOM 更新
 impact: MEDIUM
-impactDescription: DOM updates are batched and asynchronous - direct DOM access after state changes sees stale values
+impactDescription: DOM 更新被批处理且是异步的 - 状态变化后直接访问 DOM 看到的是过时值
 type: capability
 tags: [vue3, dom, nextTick, reactivity, async]
 ---
 
-# Use nextTick() to Wait for DOM Updates
+# 使用 nextTick() 等待 DOM 更新
 
-**Impact: MEDIUM** - Vue batches DOM updates asynchronously for performance. If you access the DOM immediately after changing reactive state, you'll see the old values. Use `nextTick()` to wait for the DOM to update.
+**影响级别：中等** - Vue 为了性能将 DOM 更新异步批处理。如果你修改响应式状态后立即访问 DOM，你会看到旧值。使用 `nextTick()` 等待 DOM 更新。
 
-When you modify reactive state, Vue doesn't update the DOM synchronously. Instead, it buffers changes and applies them in the next "tick" of the event loop. This is a performance optimization, but it can cause bugs when you need to read from or manipulate the DOM after state changes.
+当你修改响应式状态时，Vue 不同步更新 DOM。相反，它缓冲更改并在事件循环的下一次"tick"中应用它们。这是一个性能优化，但当你需要在状态变化后读取或操作 DOM 时可能导致错误。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `await nextTick()` when you need to access updated DOM elements after state changes
-- [ ] Use `nextTick()` when measuring DOM elements (heights, widths) after data changes
-- [ ] Use `nextTick()` when focusing inputs or scrolling after content updates
-- [ ] Consider if you really need DOM access - often you can work with reactive data instead
+- [ ] 在状态变化后需要访问更新的 DOM 元素时使用 `await nextTick()`
+- [ ] 在数据变化后测量 DOM 元素（高度、宽度）时使用 `nextTick()`
+- [ ] 在内容更新后聚焦输入或滚动时使用 `nextTick()`
+- [ ] 考虑是否真的需要 DOM 访问 - 通常你可以使用响应式数据代替
 
-**Incorrect:**
+**错误代码：**
 ```javascript
 import { ref } from 'vue'
 
@@ -29,15 +29,15 @@ const messageEl = ref(null)
 function updateMessage() {
   message.value = 'Updated!'
 
-  // WRONG: DOM still shows "Hello" at this point
-  console.log(messageEl.value.textContent) // "Hello" - stale!
+  // 错误：DOM 此时仍显示 "Hello"
+  console.log(messageEl.value.textContent) // "Hello" - 过时！
 
-  // WRONG: Scrolling/focusing may not work correctly
+  // 错误：滚动/聚焦可能无法正确工作
   scrollContainer.value.scrollTop = scrollContainer.value.scrollHeight
 }
 ```
 
-**Correct:**
+**正确代码：**
 ```javascript
 import { ref, nextTick } from 'vue'
 
@@ -47,17 +47,17 @@ const messageEl = ref(null)
 async function updateMessage() {
   message.value = 'Updated!'
 
-  // CORRECT: Wait for DOM to update
+  // 正确：等待 DOM 更新
   await nextTick()
 
-  // Now the DOM is updated
+  // 现在 DOM 已更新
   console.log(messageEl.value.textContent) // "Updated!"
 
-  // Scrolling and focusing now work correctly
+  // 滚动和聚焦现在正确工作
   scrollContainer.value.scrollTop = scrollContainer.value.scrollHeight
 }
 
-// Alternative: callback syntax
+// 替代方案：回调语法
 function updateWithCallback() {
   message.value = 'Updated!'
 
@@ -79,12 +79,12 @@ async function addItem() {
 
   await nextTick()
 
-  // Now we can safely scroll to the new item
+  // 现在可以安全滚动到新项目
   listRef.value.lastElementChild?.scrollIntoView({ behavior: 'smooth' })
 }
 </script>
 ```
 
-## Reference
-- [Vue.js Reactivity Fundamentals - DOM Update Timing](https://vuejs.org/guide/essentials/reactivity-fundamentals.html#dom-update-timing)
+## 参考资料
+- [Vue.js 响应式基础 - DOM 更新时序](https://vuejs.org/guide/essentials/reactivity-fundamentals.html#dom-update-timing)
 - [Vue.js nextTick API](https://vuejs.org/api/general.html#nexttick)

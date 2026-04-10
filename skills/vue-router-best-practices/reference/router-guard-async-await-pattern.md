@@ -1,51 +1,51 @@
 ---
-title: Async Navigation Guards Require Proper Promise Handling
+title: 异步导航守卫需要正确的 Promise 处理
 impact: MEDIUM
-impactDescription: Unawaited promises in guards cause navigation to complete before async checks finish, allowing unauthorized access or missing data
+impactDescription: 守卫中未等待的 Promise 导致导航在异步检查完成之前完成，允许未授权访问或数据缺失
 type: gotcha
 tags: [vue3, vue-router, navigation-guards, async, promises]
 ---
 
-# Async Navigation Guards Require Proper Promise Handling
+# 异步导航守卫需要正确的 Promise 处理
 
-**Impact: MEDIUM** - Navigation guards that perform async operations (API calls, auth checks) must properly handle promises. If you don't await async operations or return the promise, navigation completes before your check finishes, potentially allowing unauthorized access or navigating with incomplete data.
+**影响级别：中等** - 执行异步操作（API 调用、身份验证检查）的导航守卫必须正确处理 Promise。如果不等待异步操作或返回 Promise，导航会在检查完成之前继续，可能导致未授权访问或使用不完整数据进行导航。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use async/await in navigation guards
-- [ ] Return the promise if not using async/await
-- [ ] Add loading states for long async operations
-- [ ] Implement timeouts for slow API calls
-- [ ] Handle errors to prevent navigation hanging
+- [ ] 在导航守卫中使用 async/await
+- [ ] 如果不使用 async/await，则返回 Promise
+- [ ] 为长时间异步操作添加加载状态
+- [ ] 为慢速 API 调用实现超时
+- [ ] 处理错误以防止导航挂起
 
-## The Problem
+## 问题说明
 
 ```javascript
-// WRONG: Not awaiting - navigation proceeds immediately
+// 错误：未等待 - 导航立即继续
 router.beforeEach((to, from) => {
   if (to.meta.requiresAuth) {
-    checkAuth()  // This returns a Promise but we're not waiting!
-    // Navigation continues before checkAuth completes
+    checkAuth()  // 这返回一个 Promise，但我们没有等待！
+    // 导航在 checkAuth 完成之前继续
   }
 })
 
-// WRONG: Async function but forgot return
+// 错误：异步函数但忘记返回
 router.beforeEach(async (to, from) => {
   if (to.meta.requiresAuth) {
     const isValid = await checkAuth()
     if (!isValid) {
-      // This redirect might happen after navigation already completed!
+      // 此重定向可能在导航已经完成后发生！
       return '/login'
     }
   }
-  // Missing return - implicitly returns undefined, allowing navigation
+  // 缺少 return - 隐式返回 undefined，允许导航
 })
 ```
 
-## Solution: Proper Async/Await Pattern
+## 解决方案：正确的 Async/Await 模式
 
 ```javascript
-// CORRECT: Async function with proper returns
+// 正确：异步函数与正确的返回
 router.beforeEach(async (to, from) => {
   if (to.meta.requiresAuth) {
     try {
@@ -55,19 +55,19 @@ router.beforeEach(async (to, from) => {
         return { name: 'Login', query: { redirect: to.fullPath } }
       }
     } catch (error) {
-      console.error('Auth check failed:', error)
-      return { name: 'Error', params: { message: 'Authentication failed' } }
+      console.error('身份验证检查失败：', error)
+      return { name: 'Error', params: { message: '身份验证失败' } }
     }
   }
-  // Explicitly return nothing to proceed
+  // 显式返回 nothing 以继续
   return true
 })
 ```
 
-## Solution: Promise-Based Pattern (Alternative)
+## 解决方案：基于 Promise 的模式（替代方案）
 
 ```javascript
-// CORRECT: Return promise explicitly
+// 正确：显式返回 promise
 router.beforeEach((to, from) => {
   if (to.meta.requiresAuth) {
     return checkAuth()
@@ -77,14 +77,14 @@ router.beforeEach((to, from) => {
         }
       })
       .catch(error => {
-        console.error('Auth check failed:', error)
+        console.error('身份验证检查失败：', error)
         return { name: 'Error' }
       })
   }
 })
 ```
 
-## Loading State During Async Guards
+## 异步守卫期间的加载状态
 
 ```javascript
 // app/composables/useNavigationLoading.js
@@ -125,15 +125,15 @@ const { isNavigating } = useNavigationLoading()
 </template>
 ```
 
-## Timeout Pattern for Slow APIs
+## 慢速 API 的超时模式
 
 ```javascript
-// CORRECT: Add timeout to prevent indefinite waiting
+// 正确：添加超时以防止无限等待
 function withTimeout(promise, ms = 5000) {
   return Promise.race([
     promise,
     new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Request timeout')), ms)
+      setTimeout(() => reject(new Error('请求超时')), ms)
     )
   ])
 }
@@ -146,9 +146,9 @@ router.beforeEach(async (to, from) => {
         return '/login'
       }
     } catch (error) {
-      if (error.message === 'Request timeout') {
-        // Let user through but show warning
-        console.warn('Auth check timed out')
+      if (error.message === '请求超时') {
+        // 让用户通过但显示警告
+        console.warn('身份验证检查超时')
       } else {
         return '/login'
       }
@@ -157,10 +157,10 @@ router.beforeEach(async (to, from) => {
 })
 ```
 
-## Multiple Async Checks
+## 多个异步检查
 
 ```javascript
-// CORRECT: Run independent checks in parallel
+// 正确：并行运行独立的检查
 router.beforeEach(async (to, from) => {
   if (to.meta.requiresAuth && to.meta.requiresSubscription) {
     try {
@@ -183,15 +183,15 @@ router.beforeEach(async (to, from) => {
 })
 ```
 
-## Error Handling Best Practices
+## 错误处理最佳实践
 
 ```javascript
 router.beforeEach(async (to, from) => {
   try {
-    // Your async logic here
+    // 你的异步逻辑在这里
     await performChecks(to)
   } catch (error) {
-    // Always handle errors to prevent navigation from hanging
+    // 始终处理错误以防止导航挂起
 
     if (error.response?.status === 401) {
       return '/login'
@@ -202,26 +202,26 @@ router.beforeEach(async (to, from) => {
     }
 
     if (error.code === 'NETWORK_ERROR') {
-      // Offline - maybe allow navigation but show warning
+      // 离线 - 可能允许导航但显示警告
       return true
     }
 
-    // Unknown error - redirect to error page
-    console.error('Navigation guard error:', error)
+    // 未知错误 - 重定向到错误页面
+    console.error('导航守卫错误：', error)
     return { name: 'Error', state: { error: error.message } }
   }
 })
 ```
 
-## Key Points
+## 关键要点
 
-1. **Always await async operations** - Otherwise navigation proceeds immediately
-2. **Return values matter** - Return route to redirect, false to cancel, true/undefined to proceed
-3. **Handle all error cases** - Uncaught errors can hang navigation
-4. **Add timeouts** - Slow APIs shouldn't block navigation indefinitely
-5. **Show loading state** - Users need feedback during async checks
-6. **Parallelize independent checks** - Use Promise.all for better performance
+1. **始终等待异步操作** - 否则导航立即继续
+2. **返回值很重要** - 返回路由以重定向，返回 false 以取消，返回 true/undefined 以继续
+3. **处理所有错误情况** - 未捕获的错误可能导致导航挂起
+4. **添加超时** - 慢速 API 不应无限阻止导航
+5. **显示加载状态** - 用户在异步检查期间需要反馈
+6. **并行化独立检查** - 使用 Promise.all 以获得更好的性能
 
-## Reference
-- [Vue Router Navigation Guards](https://router.vuejs.org/guide/advanced/navigation-guards.html)
-- [Vue Router Navigation Failures](https://router.vuejs.org/guide/advanced/navigation-failures.html)
+## 参考资料
+- [Vue Router 导航守卫](https://router.vuejs.org/guide/advanced/navigation-guards.html)
+- [Vue Router 导航失败](https://router.vuejs.org/guide/advanced/navigation-failures.html)

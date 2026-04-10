@@ -1,32 +1,32 @@
 ---
-title: TransitionGroup Performance with Large Lists and CSS Frameworks
+title: TransitionGroup 大列表和 CSS 框架的性能问题
 impact: MEDIUM
-impactDescription: TransitionGroup can cause noticeable DOM update lag when animating list changes, especially with CSS frameworks
+impactDescription: TransitionGroup 在动画列表变化时可能导致明显的 DOM 更新延迟，尤其是使用 CSS 框架时
 type: gotcha
 tags: [vue3, transition-group, animation, performance, list, css-framework]
 ---
 
-# TransitionGroup Performance with Large Lists and CSS Frameworks
+# TransitionGroup 大列表和 CSS 框架的性能问题
 
-**Impact: MEDIUM** - Vue's `<TransitionGroup>` can experience significant DOM update lag when animating list changes, particularly when:
-- Using CSS frameworks (Tailwind, Bootstrap, etc.)
-- Performing array operations like `slice()` that change multiple items
-- Working with larger lists
+**影响级别：中等** - Vue 的 `<TransitionGroup>` 在动画列表变化时可能会出现明显的 DOM 更新延迟，特别是在以下情况下：
+- 使用 CSS 框架（Tailwind、Bootstrap 等）
+- 执行如 `slice()` 这样会更改多个项目的数组操作
+- 处理较大的列表
 
-Without TransitionGroup, DOM updates occur instantly. With it, there can be noticeable delay before the UI reflects changes.
+没有 TransitionGroup，DOM 更新会立即发生。有了它，UI 反映变化之前可能会有明显的延迟。
 
-## Task Checklist
+## 任务清单
 
-- [ ] For frequently updated lists, consider if transition animations are necessary
-- [ ] Use CSS `content-visibility: auto` for long lists to reduce render cost
-- [ ] Minimize CSS framework classes on list items during transitions
-- [ ] Consider virtual scrolling for very large animated lists
-- [ ] Profile with Vue DevTools to identify transition bottlenecks
+- [ ] 对于频繁更新的列表，考虑是否真的需要过渡动画
+- [ ] 对长列表使用 CSS `content-visibility: auto` 以减少渲染成本
+- [ ] 在过渡期间最小化列表项上的 CSS 框架类
+- [ ] 对于非常大的动画列表，考虑虚拟滚动
+- [ ] 使用 Vue DevTools 分析以识别过渡瓶颈
 
-**Problematic Pattern:**
+**问题模式：**
 ```vue
 <template>
-  <!-- Potentially slow with large lists or complex CSS -->
+  <!-- 在大列表或复杂 CSS 下可能很慢 -->
   <TransitionGroup name="list" tag="ul">
     <li
       v-for="item in items"
@@ -45,9 +45,9 @@ import { ref } from 'vue'
 
 const items = ref([/* many items */])
 
-// Operations like slice can cause visible lag
+// 像 slice 这样的操作可能导致可见延迟
 function removeItems() {
-  items.value = items.value.slice(5)  // May lag with TransitionGroup
+  items.value = items.value.slice(5)  // 使用 TransitionGroup 可能会延迟
 }
 </script>
 
@@ -60,10 +60,10 @@ function removeItems() {
 </style>
 ```
 
-**Optimized Approach:**
+**优化方案：**
 ```vue
 <template>
-  <!-- Simpler classes, shorter transitions -->
+  <!-- 更简单的类，更短的过渡 -->
   <TransitionGroup name="list" tag="ul" class="relative">
     <li
       v-for="item in items"
@@ -80,19 +80,19 @@ import { ref, computed } from 'vue'
 
 const items = ref([/* items */])
 
-// For large batch operations, consider disabling animations temporarily
+// 对于大批量操作，考虑临时禁用动画
 const isAnimating = ref(true)
 </script>
 
 <style>
-/* Keep transition CSS simple and specific */
+/* 保持过渡 CSS 简单且有针对性 */
 .list-item {
-  /* Minimal styles during animation */
+  /* 动画期间最小样式 */
   padding: 1rem;
 }
 
 .list-move {
-  transition: transform 0.3s ease;  /* Shorter duration */
+  transition: transform 0.3s ease;  /* 更短的持续时间 */
 }
 
 .list-enter-active,
@@ -106,12 +106,12 @@ const isAnimating = ref(true)
   transform: translateX(-20px);
 }
 
-/* Use will-change sparingly */
+/* 谨慎使用 will-change */
 .list-enter-active {
   will-change: opacity, transform;
 }
 
-/* Absolute positioning for leaving elements prevents layout thrashing */
+/* 离开元素使用绝对定位以防止布局抖动 */
 .list-leave-active {
   position: absolute;
   width: 100%;
@@ -119,9 +119,9 @@ const isAnimating = ref(true)
 </style>
 ```
 
-## Performance Optimization Strategies
+## 性能优化策略
 
-### 1. Skip Animations for Bulk Operations
+### 1. 跳过批量操作的动画
 
 ```vue
 <template>
@@ -129,7 +129,7 @@ const isAnimating = ref(true)
     <li v-for="item in items" :key="item.id">{{ item.name }}</li>
   </TransitionGroup>
 
-  <!-- Instant update without animations -->
+  <!-- 没有动画的即时更新 -->
   <ul v-else>
     <li v-for="item in items" :key="item.id">{{ item.name }}</li>
   </ul>
@@ -141,7 +141,7 @@ import { ref, nextTick } from 'vue'
 const animationsEnabled = ref(true)
 
 async function bulkUpdate(newItems) {
-  // Disable animations for bulk operations
+  // 批量操作时禁用动画
   animationsEnabled.value = false
   items.value = newItems
   await nextTick()
@@ -150,11 +150,11 @@ async function bulkUpdate(newItems) {
 </script>
 ```
 
-### 2. Virtual Scrolling for Large Lists
+### 2. 大列表使用虚拟滚动
 
 ```vue
 <template>
-  <!-- Use a virtual list library for large datasets -->
+  <!-- 对大数据集使用虚拟列表库 -->
   <RecycleScroller
     :items="items"
     :item-size="50"
@@ -170,49 +170,49 @@ import { RecycleScroller } from 'vue-virtual-scroller'
 </script>
 ```
 
-### 3. Reduce CSS Complexity During Transitions
+### 3. 减少过渡期间的 CSS 复杂度
 
 ```vue
 <style>
-/* Move complex styles to a stable wrapper */
+/* 将复杂样式移到稳定的包装器上 */
 .list-item-wrapper {
   @apply p-4 m-2 rounded-lg shadow-md bg-gradient-to-r from-blue-500 to-purple-600;
 }
 
-/* Keep animated element styles minimal */
+/* 保持动画元素样式最小化 */
 .list-item {
-  /* Only essential layout styles */
+  /* 只有基本的布局样式 */
 }
 
 .list-move,
 .list-enter-active,
 .list-leave-active {
-  /* Only animate transform/opacity - GPU accelerated */
+  /* 只动画 transform/opacity - GPU 加速 */
   transition: transform 0.3s ease, opacity 0.3s ease;
 }
 </style>
 ```
 
-### 4. Use CSS content-visibility
+### 4. 使用 CSS content-visibility
 
 ```css
-/* For very long lists, defer rendering of off-screen items */
+/* 对于非常长的列表，延迟渲染屏幕外的项目 */
 .list-item {
   content-visibility: auto;
-  contain-intrinsic-size: 0 50px; /* Estimated height */
+  contain-intrinsic-size: 0 50px; /* 估计高度 */
 }
 ```
 
-## When to Avoid TransitionGroup
+## 何时避免使用 TransitionGroup
 
-Consider alternatives when:
-- List updates are frequent (real-time data)
-- List contains 100+ items
-- Items have complex CSS or nested components
-- Performance is critical (mobile, low-end devices)
+在以下情况下考虑替代方案：
+- 列表更新频繁（实时数据）
+- 列表包含 100+ 项
+- 项目有复杂 CSS 或嵌套组件
+- 性能关键（移动端、低端设备）
 
 ```vue
-<!-- Simple alternative: CSS-only animations on individual items -->
+<!-- 简单替代方案：单个项目上仅 CSS 动画 -->
 <ul>
   <li
     v-for="item in items"
@@ -235,7 +235,7 @@ Consider alternatives when:
 </style>
 ```
 
-## Reference
+## 参考资料
 - [Vue.js TransitionGroup](https://vuejs.org/guide/built-ins/transition-group.html)
-- [GitHub Issue: transition-group DOM update lag](https://github.com/vuejs/vue/issues/5845)
+- [GitHub Issue: transition-group DOM 更新延迟](https://github.com/vuejs/vue/issues/5845)
 - [Vue Virtual Scroller](https://github.com/Akryum/vue-virtual-scroller)

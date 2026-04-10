@@ -1,30 +1,30 @@
 ---
-title: Suspense Component Best Practices
+title: Suspense 组件最佳实践
 impact: MEDIUM
-impactDescription: Suspense coordinates async dependencies with fallback UI; misconfiguration leads to missing loading states or confusing UX
+impactDescription: Suspense 协调异步依赖与回退 UI；配置错误导致缺少加载状态或混乱的 UX
 type: best-practice
 tags: [vue3, suspense, async-components, async-setup, loading, fallback, router, transition, keepalive]
 ---
 
-# Suspense Component Best Practices
+# Suspense 组件最佳实践
 
-**Impact: MEDIUM** - `<Suspense>` coordinates async dependencies (async components or async setup) and renders a fallback while they resolve. Misconfiguration leads to missing loading states, empty renders, or subtle UX bugs.
+**影响级别：中等** - `<Suspense>` 协调异步依赖（异步组件或异步 setup）并在它们解析时渲染回退。配置错误导致缺少加载状态、空渲染或微妙的 UX bug。
 
-## Task List
+## 任务清单
 
-- Wrap default and fallback slot content in a single root node
-- Use `timeout` when you need the fallback to appear on reverts
-- Force root replacement with `:key` when you need Suspense to re-trigger
-- Add `suspensible` to nested Suspense boundaries (Vue 3.3+)
-- Use `@pending`, `@resolve`, and `@fallback` for programmatic loading state
-- Nest `RouterView` -> `Transition` -> `KeepAlive` -> `Suspense` in that order
-- Keep Suspense usage centralized and documented in production
+- 将默认和回退插槽内容包装在单个根节点中
+- 当需要回退出现在回退时使用 `timeout`
+- 当需要 Suspense 重新触发时使用 `:key` 强制根替换
+- 在嵌套 Suspense 边界上添加 `suspensible`（Vue 3.3+）
+- 使用 `@pending`、`@resolve` 和 `@fallback` 进行程序化加载状态
+- 按此顺序嵌套 `RouterView` -> `Transition` -> `KeepAlive` -> `Suspense`
+- 在生产环境中保持 Suspense 使用集中化和文档化
 
-## Single Root in Default and Fallback Slots
+## 默认和回退插槽中的单个根
 
-Suspense tracks a single immediate child in both slots. Wrap multiple elements in a single element or component.
+Suspense 在两个插槽中都追踪单个直接子元素。将多个元素包装在单个元素或组件中。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <Suspense>
@@ -39,7 +39,7 @@ Suspense tracks a single immediate child in both slots. Wrap multiple elements i
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <Suspense>
@@ -58,11 +58,11 @@ Suspense tracks a single immediate child in both slots. Wrap multiple elements i
 </template>
 ```
 
-## Fallback Timing on Reverts (`timeout`)
+## 回退时序（`timeout`）
 
-When Suspense is already resolved and new async work starts, the previous content remains visible until the timeout elapses. Use `timeout="0"` for immediate fallback or a short delay to avoid flicker.
+当 Suspense 已解析且新的异步工作开始时，之前的内容保持可见直到超时过期。使用 `timeout="0"` 进行即时回退或使用短延迟避免闪烁。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <Suspense>
@@ -75,7 +75,7 @@ When Suspense is already resolved and new async work starts, the previous conten
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <Suspense :timeout="200">
@@ -88,11 +88,11 @@ When Suspense is already resolved and new async work starts, the previous conten
 </template>
 ```
 
-## Pending State Only Re-triggers on Root Replacement
+## 待处理状态仅在根替换时重新触发
 
-Once resolved, Suspense only re-enters pending when the root node of the default slot changes. If async work happens deeper in the tree, no fallback appears.
+一旦解析，Suspense 仅在默认插槽的根节点更改时重新进入待处理。如果异步工作在树深处发生，则不会出现回退。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <Suspense>
@@ -108,7 +108,7 @@ Once resolved, Suspense only re-enters pending when the root node of the default
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <Suspense>
@@ -121,11 +121,11 @@ Once resolved, Suspense only re-enters pending when the root node of the default
 </template>
 ```
 
-## Use `suspensible` for Nested Suspense (Vue 3.3+)
+## 为嵌套 Suspense 使用 `suspensible`（Vue 3.3+）
 
-Nested Suspense boundaries need `suspensible` on the inner boundary so the parent can coordinate loading state. Without it, inner async content may render empty nodes until resolved.
+嵌套 Suspense 边界需要在内部边界上使用 `suspensible`，以便父组件可以协调加载状态。没有它，内部异步内容可能渲染空节点直到解析。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <Suspense>
@@ -141,7 +141,7 @@ Nested Suspense boundaries need `suspensible` on the inner boundary so the paren
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <Suspense>
@@ -157,9 +157,9 @@ Nested Suspense boundaries need `suspensible` on the inner boundary so the paren
 </template>
 ```
 
-## Track Loading with Suspense Events
+## 使用 Suspense 事件追踪加载
 
-Use `@pending`, `@resolve`, and `@fallback` for analytics, global loading indicators, or coordinating UI outside the Suspense boundary.
+使用 `@pending`、`@resolve` 和 `@fallback` 进行分析、全局加载指示器或在 Suspense 边界外协调 UI。
 
 ```vue
 <script setup>
@@ -188,11 +188,11 @@ const onResolve = () => {
 </template>
 ```
 
-## Recommended Nesting with RouterView, Transition, KeepAlive
+## 与 RouterView、Transition、KeepAlive 一起使用的推荐嵌套顺序
 
-When combining these components, the nesting order should be `RouterView` -> `Transition` -> `KeepAlive` -> `Suspense` so each wrapper works correctly.
+当组合这些组件时，嵌套顺序应该是 `RouterView` -> `Transition` -> `KeepAlive` -> `Suspense`，以便每个包装器正确工作。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <RouterView v-slot="{ Component }">
@@ -207,7 +207,7 @@ When combining these components, the nesting order should be `RouterView` -> `Tr
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <RouterView v-slot="{ Component }">
@@ -223,6 +223,6 @@ When combining these components, the nesting order should be `RouterView` -> `Tr
 </template>
 ```
 
-## Treat Suspense Cautiously in Production
+## 在生产环境中谨慎使用 Suspense
 
-In production code, keep Suspense boundaries minimal, document where they are used, and have a fallback loading strategy if you ever need to replace or refactor them.
+在生产代码中，保持 Suspense 边界最少，记录使用位置，并制定回退加载策略以防需要替换或重构。

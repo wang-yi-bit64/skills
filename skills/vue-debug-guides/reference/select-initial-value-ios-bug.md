@@ -1,56 +1,56 @@
 ---
-title: Select Element iOS Bug - Always Include Disabled Placeholder Option
+title: Select 元素 iOS Bug - 始终包含禁用占位符选项
 impact: HIGH
-impactDescription: On iOS, users cannot select the first option if v-model initial value doesn't match any option
+impactDescription: 在 iOS 上，如果 v-model 初始值与任何选项都不匹配，用户将无法选择第一个选项
 type: capability
-tags: [vue3, v-model, forms, select, ios, mobile, accessibility]
+tags: [vue3, v-model, 表单, select, ios, 移动端, 无障碍]
 ---
 
-# Select Element iOS Bug - Always Include Disabled Placeholder Option
+# Select 元素 iOS Bug - 始终包含禁用占位符选项
 
-**Impact: HIGH** - When a `<select>` element's v-model initial value doesn't match any option, iOS renders it as "unselected" and users CANNOT select the first item. iOS doesn't fire a change event when selecting an already-visually-selected option, leaving users stuck.
+**影响级别: HIGH** - 当 `<select>` 元素的 v-model 初始值与任何选项都不匹配时，iOS 会将其渲染为"未选中"状态，用户无法选择第一个选项。当选择一个已经视觉上选中的选项时，iOS 不会触发 change 事件，导致用户被卡住。
 
-This is a platform-specific bug that only manifests on iOS Safari. Desktop browsers and Android handle this gracefully, making it easy to miss during development. The fix is simple: always include a disabled placeholder option.
+这是仅在 iOS Safari 上出现的平台特定 bug。桌面浏览器和 Android 会优雅地处理这种情况，使其在开发过程中容易被忽略。修复方法很简单：始终包含一个禁用的占位符选项。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always add a disabled placeholder option with empty value to select elements
-- [ ] Ensure v-model initial value is empty string to match the placeholder
-- [ ] Test select inputs on iOS devices or simulators
-- [ ] Consider this for any user-facing forms, especially on mobile-first apps
+- [ ] 始终为 select 元素添加一个空值的禁用占位符选项
+- [ ] 确保 v-model 初始值为空字符串以匹配占位符
+- [ ] 在 iOS 设备或模拟器上测试 select 输入
+- [ ] 对于任何面向用户的表单都要考虑这一点，特别是移动优先的应用
 
-**Problem - iOS users cannot select first option:**
+**问题 - iOS 用户无法选择第一个选项：**
 ```html
 <script setup>
 import { ref } from 'vue'
 
-// Initial value is empty string, doesn't match any option
+// 初始值为空字符串，与任何选项都不匹配
 const selected = ref('')
 </script>
 
 <template>
-  <!-- PROBLEM: On iOS, "Apple" appears selected but user cannot actually select it -->
-  <!-- Tapping "Apple" does nothing because iOS doesn't fire change event -->
+  <!-- 问题：在 iOS 上，"Apple" 显示为已选中但用户实际上无法选择它 -->
+  <!-- 点击 "Apple" 没有任何反应，因为 iOS 不会触发 change 事件 -->
   <select v-model="selected">
     <option value="apple">Apple</option>
     <option value="banana">Banana</option>
     <option value="orange">Orange</option>
   </select>
 
-  <!-- selected remains '' even though "Apple" appears highlighted -->
+  <!-- selected 仍然是 ''，尽管 "Apple" 显示为高亮 -->
 </template>
 ```
 
-**Solution - Add disabled placeholder option:**
+**解决方案 - 添加禁用占位符选项：**
 ```html
 <script setup>
 import { ref } from 'vue'
 
-const selected = ref('')  // Matches the placeholder option
+const selected = ref('')  // 与占位符选项的值匹配
 </script>
 
 <template>
-  <!-- CORRECT: Disabled placeholder ensures user must actively select -->
+  <!-- 正确：禁用占位符确保用户必须主动选择 -->
   <select v-model="selected">
     <option disabled value="">Please select a fruit</option>
     <option value="apple">Apple</option>
@@ -61,7 +61,7 @@ const selected = ref('')  // Matches the placeholder option
 ```
 
 ```html
-<!-- Variant with required attribute for form validation -->
+<!-- 结合 required 属性的变体，用于表单验证 -->
 <select v-model="selected" required>
   <option disabled value="">-- Select an option --</option>
   <option value="a">Option A</option>
@@ -70,12 +70,12 @@ const selected = ref('')  // Matches the placeholder option
 ```
 
 ```html
-<!-- If you MUST have a pre-selected default, set the initial value to match -->
+<!-- 如果必须有预选的默认值，请设置初始值以匹配 -->
 <script setup>
 import { ref } from 'vue'
 
-// Set initial value to match an actual option
-const country = ref('us')  // Pre-selects "United States"
+// 设置初始值以匹配实际选项
+const country = ref('us')  // 预选 "United States"
 </script>
 
 <template>
@@ -87,5 +87,6 @@ const country = ref('us')  // Pre-selects "United States"
 </template>
 ```
 
-## Reference
-- [Vue.js Form Input Bindings - Select](https://vuejs.org/guide/essentials/forms.html#select)
+## 参考
+
+- [Vue.js 表单输入绑定 - Select](https://vuejs.org/guide/essentials/forms.html#select)

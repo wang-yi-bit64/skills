@@ -1,36 +1,36 @@
 ---
-title: Undeclared Emits Cause Double Event Firing
+title: 未声明的 Emits 会导致事件触发两次
 impact: HIGH
-impactDescription: Native events re-emitted without declaration fire twice - once from emit() and once from native listener on root element
+impactDescription: 未声明就重新触发的原生事件会触发两次 - 一次来自 emit()，一次来自根元素上的原生监听器
 type: gotcha
 tags: [vue3, emits, defineEmits, events, native-events, fallthrough]
 ---
 
-# Undeclared Emits Cause Double Event Firing
+# 未声明的 Emits 会导致事件触发两次
 
-**Impact: HIGH** - When a component re-emits a native DOM event (like `click`) without declaring it in `emits`, the event can fire twice. This happens because undeclared event listeners become part of `$attrs` and fall through to the root element, where they listen for native events while your `emit()` call also fires.
+**影响程度：高** - 当组件重新触发原生 DOM 事件（如 `click`）而未在 `emits` 中声明时，事件可能触发两次。这是因为未声明的事件监听器成为 `$attrs` 的一部分，并穿透到根元素，在那里监听原生事件，而你的 `emit()` 调用也会触发。
 
-This is a common bug when wrapping native elements or migrating from Vue 2 to Vue 3.
+这是在包装原生元素或从 Vue 2 迁移到 Vue 3 时的常见 bug。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Declare all emitted events in `defineEmits()` or `emits` option
-- [ ] Pay special attention when re-emitting native events (click, input, change, etc.)
-- [ ] Check for double firing if component wraps native elements
-- [ ] Understand that undeclared listeners fall through to `$attrs`
+- [ ] 在 `defineEmits()` 或 `emits` 选项中声明所有发出的事件
+- [ ] 重新触发原生事件时（click、input、change 等）要特别注意
+- [ ] 如果组件包装原生元素，检查是否触发两次
+- [ ] 理解未声明的监听器会穿透到 `$attrs`
 
-## The Problem
+## 问题
 
-**Incorrect - Undeclared emit causes double firing:**
+**错误 - 未声明 emit 导致触发两次：**
 ```vue
 <!-- MyButton.vue -->
 <script setup>
-// NO defineEmits declaration!
+// 没有 defineEmits 声明！
 </script>
 
 <template>
-  <!-- Native click listener from parent falls through to button -->
-  <!-- PLUS we re-emit click -->
+  <!-- 来自父组件的原生 click 监听器穿透到 button -->
+  <!-- 加之我们重新触发了 click -->
   <button @click="$emit('click', $event)">
     <slot></slot>
   </button>
@@ -40,36 +40,36 @@ This is a common bug when wrapping native elements or migrating from Vue 2 to Vu
 ```vue
 <!-- Parent.vue -->
 <template>
-  <!-- This handler fires TWICE on each click! -->
-  <MyButton @click="handleClick">Click me</MyButton>
+  <!-- 这个处理器每次点击触发两次！ -->
+  <MyButton @click="handleClick">点击我</MyButton>
 </template>
 
 <script setup>
 function handleClick() {
-  console.log('clicked') // Logs twice!
+  console.log('点击了') // 输出两次！
 }
 </script>
 ```
 
-**What happens:**
-1. User clicks the button
-2. Native click event fires on the button element
-3. `@click` falls through to button (because 'click' isn't in emits), triggering `handleClick`
-4. The button's `@click="$emit('click', $event)"` also fires, emitting a component event
-5. Parent's `@click="handleClick"` receives the emitted event, triggering `handleClick` again
+**发生了什么：**
+1. 用户点击按钮
+2. 原生 click 事件在 button 元素上触发
+3. `@click` 穿透到 button（因为 'click' 不在 emits 中），触发 `handleClick`
+4. 按钮的 `@click="$emit('click', $event)"` 也触发，发射组件事件
+5. 父组件的 `@click="handleClick"` 收到发射的事件，再次触发 `handleClick`
 
-## The Solution
+## 解决方案
 
-**Correct - Declare the emit:**
+**正确 - 声明 emit：**
 ```vue
 <!-- MyButton.vue -->
 <script setup>
-// Declare 'click' as a component event
+// 声明 'click' 为组件事件
 const emit = defineEmits(['click'])
 </script>
 
 <template>
-  <!-- Now @click="handleClick" in parent only listens to emit() -->
+  <!-- 现在父组件中的 @click="handleClick" 只监听 emit() -->
   <button @click="emit('click', $event)">
     <slot></slot>
   </button>
@@ -79,19 +79,19 @@ const emit = defineEmits(['click'])
 ```vue
 <!-- Parent.vue -->
 <template>
-  <!-- Now fires only once -->
-  <MyButton @click="handleClick">Click me</MyButton>
+  <!-- 现在只触发一次 -->
+  <MyButton @click="handleClick">点击我</MyButton>
 </template>
 ```
 
-When you declare `click` in `emits`:
-- Vue knows `@click` on the component is listening for a component event
-- The listener does NOT fall through to the root element
-- Only your explicit `emit('click')` triggers the parent's handler
+当你在 `emits` 中声明 `click` 时：
+- Vue 知道组件上的 `@click` 是监听组件事件
+- 监听器**不会**穿透到根元素
+- 只有你显式的 `emit('click')` 触发父组件的处理程序
 
-## Options API Version
+## 选项式 API 版本
 
-**Correct - Using emits option:**
+**正确 - 使用 emits 选项：**
 ```vue
 <script>
 export default {
@@ -106,14 +106,14 @@ export default {
 </script>
 ```
 
-## Common Scenarios
+## 常见场景
 
-### Wrapping Form Inputs
+### 包装表单输入
 
 ```vue
 <!-- CustomInput.vue -->
 <script setup>
-// Declare all events you re-emit
+// 声明你重新触发的所有事件
 const emit = defineEmits(['input', 'change', 'focus', 'blur'])
 </script>
 
@@ -127,7 +127,7 @@ const emit = defineEmits(['input', 'change', 'focus', 'blur'])
 </template>
 ```
 
-### Wrapper Components
+### 包装器组件
 
 ```vue
 <!-- IconButton.vue -->
@@ -143,19 +143,19 @@ const emit = defineEmits(['click'])
 </template>
 ```
 
-## Alternative: Don't Re-emit, Let It Fall Through
+## 替代方案：不重新触发，让它穿透
 
-If your component has a single root element and you want native event behavior:
+如果你的组件有单个根元素且你需要原生事件行为：
 
 ```vue
 <!-- MyButton.vue -->
 <script setup>
-// Don't declare 'click' - let it fall through naturally
+// 不声明 'click' - 让它自然穿透
 const emit = defineEmits(['custom-action'])
 </script>
 
 <template>
-  <!-- Native @click from parent falls through to this button -->
+  <!-- 来自父组件的原生 @click 穿透到这个 button -->
   <button>
     <slot></slot>
   </button>
@@ -165,31 +165,31 @@ const emit = defineEmits(['custom-action'])
 ```vue
 <!-- Parent.vue -->
 <template>
-  <!-- This native click falls through to the button -->
-  <MyButton @click="handleClick">Click me</MyButton>
+  <!-- 这个原生 click 穿透到 button -->
+  <MyButton @click="handleClick">点击我</MyButton>
 </template>
 ```
 
-This works because:
-- You don't re-emit 'click' explicitly
-- The native click listener falls through to the single root button
-- Native click fires once when button is clicked
+这样可以工作是因为：
+- 你没有显式重新触发 'click'
+- 原生 click 监听器穿透到单个根 button
+- 点击按钮时原生 click 触发一次
 
-## Debugging Double Firing
+## 调试触发两次
 
 ```vue
 <script setup>
 function handleClick(event) {
-  console.log('Event type:', event?.type)
-  console.log('Is native:', event instanceof Event)
-  console.trace('Click handler called')
+  console.log('事件类型:', event?.type)
+  console.log('是原生的:', event instanceof Event)
+  console.trace('点击处理器被调用')
 }
 </script>
 ```
 
-If you see two stack traces with different origins, you have the double-firing issue.
+如果你看到两个来自不同来源的堆栈跟踪，就说明有触发两次的问题。
 
-## Reference
-- [Vue 3 Migration - emits Option](https://v3-migration.vuejs.org/breaking-changes/emits-option)
-- [Vue.js Component Events](https://vuejs.org/guide/components/events.html)
-- [Vue.js Fallthrough Attributes](https://vuejs.org/guide/components/attrs.html)
+## 参考资料
+- [Vue 3 迁移 - emits 选项](https://v3-migration.vuejs.org/breaking-changes/emits-option)
+- [Vue.js 组件事件](https://vuejs.org/guide/components/events.html)
+- [Vue.js 穿透属性](https://vuejs.org/guide/components/attrs.html)

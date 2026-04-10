@@ -1,102 +1,102 @@
 ---
-title: Dynamic Directive Arguments Have Syntax Constraints
+title: 动态指令参数具有语法约束
 impact: MEDIUM
-impactDescription: Invalid dynamic arguments cause silent failures or browser compatibility issues
+impactDescription: 无效的动态参数会导致静默失败或浏览器兼容性问题
 type: capability
 tags: [vue3, template, directives, v-bind, v-on, dynamic-arguments]
 ---
 
-# Dynamic Directive Arguments Have Syntax Constraints
+# 动态指令参数具有语法约束
 
-**Impact: MEDIUM** - Dynamic directive arguments (e.g., `:[attributeName]`, `@[eventName]`) have value and syntax constraints that can cause silent failures. In-DOM templates also have case sensitivity issues with browsers lowercasing attribute names.
+**影响等级：中等** - 动态指令参数（如 `:[attributeName]`、`@[eventName]`）具有值和语法约束，可能导致静默失败。DOM 内模板还具有大小写敏感性问题，因为浏览器会将属性名转换为小写。
 
-Dynamic arguments allow runtime determination of which attribute or event to bind, but they have restrictions that differ from static arguments.
+动态参数允许在运行时决定绑定哪个属性或事件，但它们具有与静态参数不同的限制。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Ensure dynamic arguments evaluate to strings or `null`
-- [ ] Avoid spaces and quotes inside dynamic argument brackets
-- [ ] Use computed properties for complex dynamic argument expressions
-- [ ] In in-DOM templates, use lowercase attribute names or switch to SFCs
-- [ ] Use `null` to explicitly remove a binding
+- [ ] 确保动态参数求值为字符串或 `null`
+- [ ] 避免在动态参数括号内使用空格和引号
+- [ ] 对复杂的动态参数表达式使用计算属性
+- [ ] 在 DOM 内模板中，使用小写属性名或切换到 SFC
+- [ ] 使用 `null` 显式移除绑定
 
-**Incorrect:**
+**错误示例：**
 ```vue
 <template>
-  <!-- ERROR: Spaces and quotes not allowed in dynamic arguments -->
-  <a :[' foo' + bar]="value">Link</a>
-  <a :["data-" + name]="value">Link</a>
+  <!-- 错误：动态参数中不允许使用空格和引号 -->
+  <a :[' foo' + bar]="value">链接</a>
+  <a :["data-" + name]="value">链接</a>
 
-  <!-- WARNING: Non-string values (except null) trigger warnings -->
-  <a :[123]="value">Link</a>
-  <a :[someObject]="value">Link</a>
+  <!-- 警告：非字符串值（null 除外）会触发警告 -->
+  <a :[123]="value">链接</a>
+  <a :[someObject]="value">链接</a>
 
-  <!-- BUG in in-DOM templates: Browsers lowercase attribute names -->
-  <!-- This becomes :[someattr] which won't match someAttr -->
-  <a :[someAttr]="url">Link</a>
+  <!-- DOM 内模板中的 bug：浏览器会将属性名转换为小写 -->
+  <!-- 这会变成 :[someattr]，无法匹配 someAttr -->
+  <a :[someAttr]="url">链接</a>
 </template>
 
 <script setup>
-// If component expects someAttr but browser lowercases to someattr
-// the binding silently fails
+// 如果组件期望 someAttr，但浏览器会转换为 someattr
+// 绑定会静默失败
 const someAttr = 'href'
 </script>
 ```
 
-**Correct:**
+**正确示例：**
 ```vue
 <template>
-  <!-- OK: Simple variable reference -->
-  <a :[attributeName]="url">Link</a>
+  <!-- 正确：简单变量引用 -->
+  <a :[attributeName]="url">链接</a>
 
-  <!-- OK: Use computed property for complex expressions -->
-  <a :[dynamicAttr]="value">Link</a>
+  <!-- 正确：使用计算属性处理复杂表达式 -->
+  <a :[dynamicAttr]="value">链接</a>
 
-  <!-- OK: null removes the binding -->
-  <button :[disabledAttr]="isDisabled">Submit</button>
+  <!-- 正确：null 移除绑定 -->
+  <button :[disabledAttr]="isDisabled">提交</button>
 
-  <!-- OK: Dynamic event names -->
-  <button @[eventName]="handler">Click</button>
+  <!-- 正确：动态事件名 -->
+  <button @[eventName]="handler">点击</button>
 
-  <!-- OK: In SFCs, case is preserved -->
-  <a :[someAttr]="url">Link</a>
+  <!-- 正确：在 SFC 中，大小写会被保留 -->
+  <a :[someAttr]="url">链接</a>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 
-// Simple string variable
+// 简单的字符串变量
 const attributeName = ref('href')
 const url = ref('https://vuejs.org')
 
-// Complex expression via computed property
+// 通过计算属性处理复杂表达式
 const prefix = ref('data')
 const name = ref('id')
 const dynamicAttr = computed(() => `${prefix.value}-${name.value}`)
 
-// Conditional binding with null
+// 使用 null 实现条件绑定
 const isDisabled = ref(false)
 const disabledAttr = computed(() => isDisabled.value ? 'disabled' : null)
 
-// Dynamic events
+// 动态事件
 const useTouch = ref(false)
 const eventName = computed(() => useTouch.value ? 'touchstart' : 'click')
 
 function handler() {
-  console.log('Event triggered')
+  console.log('事件触发')
 }
 </script>
 ```
 
-## In-DOM Template Workaround
+## DOM 内模板的解决方案
 
-When writing templates directly in HTML (not SFCs), use lowercase:
+直接在 HTML 中编写模板（非 SFC）时，使用小写：
 
 ```html
-<!-- In-DOM template (index.html) -->
+<!-- DOM 内模板 (index.html) -->
 <div id="app">
-  <!-- Use lowercase to avoid browser issues -->
-  <a :[attrname]="url">Link</a>
+  <!-- 使用小写以避免浏览器问题 -->
+  <a :[attrname]="url">链接</a>
 </div>
 
 <script type="module">
@@ -104,7 +104,7 @@ import { createApp, ref } from 'vue'
 
 createApp({
   setup() {
-    // Match the lowercase used in template
+    // 与模板中使用的小写保持一致
     const attrname = ref('href')
     const url = ref('https://vuejs.org')
     return { attrname, url }
@@ -113,34 +113,35 @@ createApp({
 </script>
 ```
 
-## SFC vs In-DOM Templates
+## SFC 与 DOM 内模板的对比
 
-| Feature | SFC (.vue files) | In-DOM (HTML) |
-|---------|------------------|---------------|
-| Case sensitivity | Preserved | Lowercased by browser |
-| Dynamic arguments | Full support | Lowercase only |
-| Recommendation | Preferred | Use for progressive enhancement |
+| 特性 | SFC (.vue 文件) | DOM 内模板 (HTML) |
+|---------|------------------|-------------------|
+| 大小写敏感性 | 保留 | 被浏览器转换为小写 |
+| 动态参数 | 完全支持 | 仅支持小写 |
+| 建议 | 首选 | 仅用于渐进增强 |
 
-## Valid Dynamic Argument Values
+## 有效的动态参数值
 
 ```vue
 <script setup>
-// String values - OK
+// 字符串值 - 正确
 const attr1 = 'href'
 const attr2 = 'data-custom'
 
-// null - OK (removes binding)
+// null - 正确（移除绑定）
 const attr3 = null
 
-// undefined - OK (removes binding)
+// undefined - 正确（移除绑定）
 const attr4 = undefined
 
-// Numbers, objects, arrays - WARNING
-const attr5 = 123        // Warning: should be string
-const attr6 = { foo: 1 } // Warning: should be string
+// 数字、对象、数组 - 警告
+const attr5 = 123        // 警告：应为字符串
+const attr6 = { foo: 1 } // 警告：应为字符串
 </script>
 ```
 
-## Reference
-- [Vue.js Template Syntax - Dynamic Arguments](https://vuejs.org/guide/essentials/template-syntax.html#dynamic-arguments)
-- [Vue.js Template Syntax - Dynamic Argument Value Constraints](https://vuejs.org/guide/essentials/template-syntax.html#dynamic-argument-value-constraints)
+## 参考
+
+- [Vue.js 模板语法 - 动态参数](https://vuejs.org/guide/essentials/template-syntax.html#dynamic-arguments)
+- [Vue.js 模板语法 - 动态参数值约束](https://vuejs.org/guide/essentials/template-syntax.html#dynamic-argument-value-constraints)

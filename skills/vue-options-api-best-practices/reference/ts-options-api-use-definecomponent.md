@@ -1,48 +1,48 @@
 ---
-title: Always Use defineComponent for TypeScript Type Inference
+title: 始终使用 defineComponent 进行 TypeScript 类型推断
 impact: HIGH
-impactDescription: Without defineComponent, TypeScript cannot infer types for props, computed properties, methods, or the 'this' context in Options API components
+impactDescription: 没有 defineComponent，TypeScript 无法为 props、计算属性、方法或选项式 API 组件中的 'this' 上下文推断类型
 type: best-practice
 tags: [vue3, typescript, options-api, defineComponent, type-inference]
 ---
 
-# Always Use defineComponent for TypeScript Type Inference
+# 始终使用 defineComponent 进行 TypeScript 类型推断
 
-**Impact: HIGH** - When using TypeScript with Vue's Options API, you MUST wrap your component definition with `defineComponent()` to enable proper type inference. Without it, `this` is typed as `any`, losing all TypeScript benefits.
+**影响级别：高** - 当使用 TypeScript 与 Vue 的选项式 API 时，你**必须**用 `defineComponent()` 包装组件定义以启用正确的类型推断。没有它，`this` 被类型化为 `any`，失去所有 TypeScript 好处。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always import and use `defineComponent` from 'vue' for Options API components
-- [ ] Enable `strict: true` (or at minimum `noImplicitThis: true`) in tsconfig.json
-- [ ] Consider migrating to Composition API with `<script setup>` for better type inference
+- [ ] 始终从 'vue' 导入并为选项式 API 组件使用 `defineComponent`
+- [ ] 在 tsconfig.json 中启用 `strict: true`（或至少 `noImplicitThis: true`）
+- [ ] 考虑迁移到带有 `<script setup>` 的组合式 API 以获得更好的类型推断
 
-## The Problem
+## 问题说明
 
-Vue's Options API relies heavily on the `this` context, which TypeScript cannot automatically type without `defineComponent`:
+Vue 的选项式 API 严重依赖 `this` 上下文，没有 `defineComponent`，TypeScript 无法自动为其添加类型：
 
-**BAD - No type inference:**
+**错误示例 - 没有类型推断：**
 ```typescript
-// No defineComponent - 'this' is typed as 'any'
+// 没有 defineComponent - 'this' 类型化为 'any'
 export default {
   props: {
     message: String
   },
   computed: {
-    // 'this' is 'any' - no type checking!
+    // 'this' 是 'any' - 没有类型检查！
     greeting() {
-      return this.message + '!'  // No type inference
+      return this.message + '!'  // 没有类型推断
     }
   },
   methods: {
-    // 'this' is 'any' - mistakes won't be caught
+    // 'this' 是 'any' - 错误不会被捕获
     handleClick() {
-      console.log(this.mesage)  // Typo not caught!
+      console.log(this.mesage)  // 拼写错误不会被捕获！
     }
   }
 }
 ```
 
-**GOOD - Full type inference:**
+**正确示例 - 完整类型推断：**
 ```typescript
 import { defineComponent } from 'vue'
 
@@ -63,69 +63,69 @@ export default defineComponent({
     }
   },
   computed: {
-    // 'this.message' is typed as string
-    // 'this.count' is typed as number
+    // 'this.message' 类型化为 string
+    // 'this.count' 类型化为 number
     greeting(): string {
       return this.message + '!'
     }
   },
   methods: {
     handleClick() {
-      console.log(this.mesage)  // Error: Property 'mesage' does not exist
-      console.log(this.message)  // OK: string
+      console.log(this.mesage)  // 错误：属性 'mesage' 不存在
+      console.log(this.message)  // OK：string
     }
   }
 })
 ```
 
-## What defineComponent Enables
+## defineComponent 启用的功能
 
-1. **Props type inference**: Vue infers types from `type`, `required`, and `default`
-2. **`this` context typing**: All options (data, computed, methods) are properly typed
-3. **Cross-option references**: Access data in methods, computed properties, etc. with full types
-4. **IDE autocompletion**: Get suggestions for all component properties and methods
+1. **Props 类型推断**：Vue 从 `type`、`required` 和 `default` 推断类型
+2. **`this` 上下文类型化**：所有选项（data、computed、methods）都正确类型化
+3. **跨选项引用**：在方法、计算属性等中访问 data 时具有完整类型
+4. **IDE 自动完成**：获取所有组件属性和方法的建议
 
-## TypeScript Configuration Required
+## 所需的 TypeScript 配置
 
-For proper `this` type checking, enable strict mode or at minimum `noImplicitThis`:
+为了正确的 `this` 类型检查，启用严格模式或至少 `noImplicitThis`：
 
 ```json
 // tsconfig.json
 {
   "compilerOptions": {
     "strict": true,
-    // Or at minimum:
+    // 或至少：
     "noImplicitThis": true
   }
 }
 ```
 
-Without this, TypeScript allows implicit `any` for `this`, defeating the purpose of using `defineComponent`.
+没有这个，TypeScript 允许 `this` 的隐式 `any`，违背了使用 `defineComponent` 的目的。
 
-## defineComponent is a No-Op at Runtime
+## defineComponent 在运行时是 No-Op
 
-`defineComponent` does nothing at runtime - it simply returns the object you pass to it. Its only purpose is to help TypeScript infer types:
+`defineComponent` 在运行时什么都不做——它只是返回你传给它的对象。它的唯一目的是帮助 TypeScript 推断类型：
 
 ```typescript
-// At runtime, this is equivalent to:
+// 在运行时，这等同于：
 // export default { props: { ... }, ... }
 export default defineComponent({
   props: { /* ... */ }
 })
 ```
 
-This means there's zero runtime cost to using `defineComponent`.
+这意味着使用 `defineComponent` 零运行时成本。
 
-## When to Use defineComponent vs script setup
+## 何时使用 defineComponent vs script setup
 
-| Approach | Use Case |
+| 方法 | 使用场景 |
 |----------|----------|
-| `defineComponent` | Options API, Class-based migration, JSX/TSX components |
-| `<script setup>` | New components, better type inference, less boilerplate |
+| `defineComponent` | 选项式 API、基于类的迁移、JSX/TSX 组件 |
+| `<script setup>` | 新组件、更好的类型推断、更少的样板 |
 
-**Official recommendation**: "While Vue does support TypeScript usage with Options API, it is recommended to use Vue with TypeScript via Composition API as it offers simpler, more efficient and more robust type inference."
+**官方建议**："虽然 Vue 支持使用选项式 API 的 TypeScript，但推荐通过组合式 API 使用 TypeScript，因为它提供更简单、更高效、更健壮的类型推断。"
 
-## With Vue Single-File Components
+## 与 Vue 单文件组件一起使用
 
 ```vue
 <script lang="ts">
@@ -152,21 +152,21 @@ export default defineComponent({
 </template>
 ```
 
-## Common Mistake: Missing defineComponent
+## 常见错误：缺少 defineComponent
 
-This often happens when copying JavaScript components to TypeScript:
+这在将 JavaScript 组件复制到 TypeScript 时经常发生：
 
 ```typescript
-// Copied from JS - MISSING defineComponent!
+// 从 JS 复制 - 缺少 defineComponent！
 export default {
   name: 'MyComponent',
-  // ... entire component without type inference
+  // ... 整个组件没有类型推断
 }
 ```
 
-Always add `defineComponent` when converting to TypeScript.
+转换为 TypeScript 时始终添加 `defineComponent`。
 
-## Reference
+## 参考资料
 
-- [Vue.js TypeScript with Options API](https://vuejs.org/guide/typescript/options-api.html)
-- [Vue.js Using Vue with TypeScript](https://vuejs.org/guide/typescript/overview.html)
+- [Vue.js TypeScript 与选项式 API](https://vuejs.org/guide/typescript/options-api.html)
+- [Vue.js 使用 TypeScript](https://vuejs.org/guide/typescript/overview.html)

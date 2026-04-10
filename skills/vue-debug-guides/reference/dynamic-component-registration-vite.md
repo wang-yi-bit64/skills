@@ -1,31 +1,31 @@
 ---
-title: Use import.meta.glob for Dynamic Component Registration in Vite
+title: 在 Vite 中使用 import.meta.glob 进行动态组件注册
 impact: MEDIUM
-impactDescription: require.context from Webpack doesn't work in Vite projects
+impactDescription: Webpack 的 require.context 在 Vite 项目中不工作
 type: gotcha
 tags: [vue3, component-registration, vite, dynamic-import, migration, webpack]
 ---
 
-# Use import.meta.glob for Dynamic Component Registration in Vite
+# 在 Vite 中使用 import.meta.glob 进行动态组件注册
 
-**Impact: MEDIUM** - When migrating from Webpack to Vite or starting a new Vite project, the `require.context` pattern for dynamically registering components won't work. Vite uses `import.meta.glob` instead. Using the wrong approach will cause build errors or runtime failures.
+**影响等级：中等** - 当从 Webpack 迁移到 Vite 或启动新的 Vite 项目时，用于动态注册组件的 `require.context` 模式将无法工作。Vite 使用 `import.meta.glob` 替代。使用错误的方法会导致构建错误或运行时失败。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Replace `require.context` with `import.meta.glob` in Vite projects
-- [ ] Update component registration patterns when migrating from Vue CLI to Vite
-- [ ] Use `{ eager: true }` for synchronous loading when needed
-- [ ] Handle async components appropriately with `defineAsyncComponent`
+- [ ] 在 Vite 项目中将 `require.context` 替换为 `import.meta.glob`
+- [ ] 从 Vue CLI 迁移到 Vite 时更新组件注册模式
+- [ ] 需要同步加载时使用 `{ eager: true }`
+- [ ] 使用 `defineAsyncComponent` 适当处理异步组件
 
-**Incorrect (Webpack pattern - doesn't work in Vite):**
+**错误示例（Webpack 模式 - 在 Vite 中不工作）：**
 ```javascript
-// main.js - WRONG for Vite
+// main.js - 在 Vite 中错误
 import { createApp } from 'vue'
 import App from './App.vue'
 
 const app = createApp(App)
 
-// This Webpack-specific API doesn't exist in Vite
+// 这个 Webpack 特有的 API 在 Vite 中不存在
 const requireComponent = require.context(
   './components/base',
   false,
@@ -45,19 +45,19 @@ requireComponent.keys().forEach(fileName => {
 app.mount('#app')
 ```
 
-**Correct (Vite pattern):**
+**正确示例（Vite 模式）：**
 ```javascript
-// main.js - Correct for Vite
+// main.js - Vite 正确写法
 import { createApp } from 'vue'
 import App from './App.vue'
 
 const app = createApp(App)
 
-// Vite's glob import - eager loading for synchronous registration
+// Vite 的 glob 导入 - 急切加载以实现同步注册
 const modules = import.meta.glob('./components/base/Base*.vue', { eager: true })
 
 for (const path in modules) {
-  // Extract component name from path: './components/base/BaseButton.vue' -> 'BaseButton'
+  // 从路径中提取组件名: './components/base/BaseButton.vue' -> 'BaseButton'
   const componentName = path.split('/').pop().replace('.vue', '')
   app.component(componentName, modules[path].default)
 }
@@ -65,56 +65,56 @@ for (const path in modules) {
 app.mount('#app')
 ```
 
-## Lazy Loading with Async Components
+## 使用异步组件实现懒加载
 
 ```javascript
-// main.js - Lazy loading variant
+// main.js - 懒加载变体
 import { createApp, defineAsyncComponent } from 'vue'
 import App from './App.vue'
 
 const app = createApp(App)
 
-// Without { eager: true }, returns functions that return Promises
+// 没有 { eager: true } 时，返回返回 Promise 的函数
 const modules = import.meta.glob('./components/base/Base*.vue')
 
 for (const path in modules) {
   const componentName = path.split('/').pop().replace('.vue', '')
-  // Wrap in defineAsyncComponent for lazy loading
+  // 使用 defineAsyncComponent 包装以实现懒加载
   app.component(componentName, defineAsyncComponent(modules[path]))
 }
 
 app.mount('#app')
 ```
 
-## Glob Pattern Examples
+## Glob 模式示例
 
 ```javascript
-// All .vue files in a directory (not recursive)
+// 目录中的所有 .vue 文件（非递归）
 import.meta.glob('./components/*.vue', { eager: true })
 
-// All .vue files recursively
+// 递归获取所有 .vue 文件
 import.meta.glob('./components/**/*.vue', { eager: true })
 
-// Specific naming pattern
+// 特定命名模式
 import.meta.glob('./components/Base*.vue', { eager: true })
 
-// Multiple patterns
+// 多个模式
 import.meta.glob([
   './components/Base*.vue',
   './components/App*.vue'
 ], { eager: true })
 
-// Exclude patterns
+// 排除模式
 import.meta.glob('./components/**/*.vue', {
   eager: true,
   ignore: ['**/*.test.vue', '**/*.spec.vue']
 })
 ```
 
-## TypeScript Support
+## TypeScript 支持
 
 ```typescript
-// main.ts - with proper typing
+// main.ts - 正确的类型定义
 import { createApp, Component } from 'vue'
 import App from './App.vue'
 
@@ -133,15 +133,16 @@ for (const path in modules) {
 app.mount('#app')
 ```
 
-## Migration Checklist (Webpack to Vite)
+## 迁移检查清单（Webpack 到 Vite）
 
 | Webpack | Vite |
 |---------|------|
 | `require.context(dir, recursive, regex)` | `import.meta.glob(pattern, options)` |
-| Synchronous by default | Use `{ eager: true }` for sync |
-| `.keys()` returns array | Returns object with paths as keys |
-| Returns module directly | Access via `.default` for ES modules |
+| 默认同步 | 使用 `{ eager: true }` 实现同步 |
+| `.keys()` 返回数组 | 返回以路径为键的对象 |
+| 直接返回模块 | 通过 `.default` 访问 ES 模块 |
 
-## Reference
-- [Vite - Glob Import](https://vitejs.dev/guide/features.html#glob-import)
-- [Vue.js Component Registration](https://vuejs.org/guide/components/registration.html)
+## 参考
+
+- [Vite - Glob 导入](https://vitejs.dev/guide/features.html#glob-import)
+- [Vue.js 组件注册](https://vuejs.org/guide/components/registration.html)

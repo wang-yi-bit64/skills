@@ -1,25 +1,25 @@
 ---
-title: Textarea Interpolation is One-Way Only - Use v-model for Two-Way Binding
+title: textarea 插值是单向的 - 使用 v-model 实现双向绑定
 impact: HIGH
-impactDescription: Using {{ text }} inside textarea displays initial value but user input does NOT update the ref
+impactDescription: 在 textarea 内使用 {{ text }} 只显示初始值，用户输入不会更新 ref
 type: capability
 tags: [vue3, v-model, forms, textarea, interpolation, template]
 ---
 
-# Textarea Interpolation is One-Way Only - Use v-model for Two-Way Binding
+# textarea 插值是单向的 - 使用 v-model 实现双向绑定
 
-**Impact: HIGH** - Interpolation in textarea (`{{ text }}`) provides one-way binding only - it displays the initial value but user input does NOT update the ref. This creates a confusing disconnect where the textarea shows content but edits are silently lost.
+**影响级别: HIGH** - textarea 中的插值（`{{ text }}`）只提供单向绑定——它显示初始值，但用户输入不会更新 ref。这会造成一种令人困惑的断开连接：textarea 显示内容，但编辑被静默丢失。
 
-Unlike v-model which provides two-way binding, interpolation only renders the initial ref value into the textarea. When users type, the ref remains unchanged, making form submissions return stale data. Always use v-model for two-way binding in textareas.
+与提供双向绑定的 v-model 不同，插值只将初始 ref 值渲染到 textarea。当用户输入时，ref 保持不变，导致表单提交返回陈旧数据。在 textarea 中始终使用 v-model 实现双向绑定。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Never use interpolation inside textarea tags
-- [ ] Always use v-model for textarea two-way binding
-- [ ] Search codebase for `<textarea>{{` patterns that may be silently broken
-- [ ] Add linting rules to catch this pattern if possible
+- [ ] 永远不要在 textarea 标签内使用插值
+- [ ] 始终使用 v-model 实现 textarea 双向绑定
+- [ ] 搜索代码库中可能静默损坏的 `<textarea>{{` 模式
+- [ ] 如果可能，添加 linting 规则来捕获此模式
 
-**Incorrect:**
+**错误示例：**
 ```html
 <script setup>
 import { ref } from 'vue'
@@ -28,17 +28,17 @@ const message = ref('Hello World')
 </script>
 
 <template>
-  <!-- WRONG: One-way binding only! Shows initial value but edits don't update ref -->
+  <!-- 错误: 单向绑定！显示初始值但编辑不会更新 ref -->
   <textarea>{{ message }}</textarea>
 
-  <!-- Also WRONG: User can type but changes are lost -->
+  <!-- 也是错误的: 用户可以输入但更改会丢失 -->
   <textarea>{{ userBio }}</textarea>
 
-  <!-- The textarea displays content but ref never updates -->
+  <!-- textarea 显示内容但 ref 永远不会更新 -->
 </template>
 ```
 
-**Correct:**
+**正确示例：**
 ```html
 <script setup>
 import { ref } from 'vue'
@@ -47,26 +47,26 @@ const message = ref('Hello World')
 </script>
 
 <template>
-  <!-- CORRECT: Use v-model for textarea -->
+  <!-- 正确: 对 textarea 使用 v-model -->
   <textarea v-model="message"></textarea>
 
-  <!-- For read-only display, still use v-model or :value -->
+  <!-- 对于只读显示，仍使用 v-model 或 :value -->
   <textarea v-model="message" readonly></textarea>
 
-  <!-- Or one-way binding with :value -->
+  <!-- 或者使用单向绑定 -->
   <textarea :value="message" readonly></textarea>
 </template>
 ```
 
 ```html
-<!-- With placeholder and other attributes -->
+<!-- 带 placeholder 和其他属性 -->
 <textarea
   v-model="message"
-  placeholder="Enter your message..."
+  placeholder="输入您的消息..."
   rows="5"
   maxlength="500"
 ></textarea>
 ```
 
-## Reference
-- [Vue.js Form Input Bindings - Multiline text](https://vuejs.org/guide/essentials/forms.html#multiline-text)
+## 参考资料
+- [Vue.js 表单输入绑定 - 多行文本](https://vuejs.org/guide/essentials/forms.html#multiline-text)

@@ -1,37 +1,37 @@
 ---
-title: Enable strict Mode for Proper Options API TypeScript Support
+title: 启用严格模式以获得正确的选项式 API TypeScript 支持
 impact: HIGH
-impactDescription: Without strict mode, 'this' in Options API components is typed as 'any', losing all type safety
+impactDescription: 没有严格模式，选项式 API 组件中的 'this' 被类型化为 'any'，失去所有类型安全
 type: gotcha
 tags: [typescript, options-api, tsconfig, this-typing, configuration]
 ---
 
-# Enable strict Mode for Proper Options API TypeScript Support
+# 启用严格模式以获得正确的选项式 API TypeScript 支持
 
-**Impact: HIGH** - Without `strict: true` (or at minimum `noImplicitThis: true`) in your tsconfig.json, the `this` context in Options API components is typed as `any`. This silently disables type checking for all property access on component instances.
+**影响级别：高** - 如果在 tsconfig.json 中没有 `strict: true`（或至少 `noImplicitThis: true`），选项式 API 组件中 `this` 上下文被类型化为 `any`。这会静默禁用组件实例上所有属性访问的类型检查。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Enable `strict: true` in tsconfig.json (recommended)
-- [ ] Or enable `noImplicitThis: true` at minimum
-- [ ] Wrap components with `defineComponent()` for proper inference
-- [ ] Verify type errors appear when accessing non-existent properties
+- [ ] 在 tsconfig.json 中启用 `strict: true`（推荐）
+- [ ] 或至少启用 `noImplicitThis: true`
+- [ ] 用 `defineComponent()` 包装组件以获得正确推断
+- [ ] 验证访问不存在的属性时出现类型错误
 
-## The Problem
+## 问题说明
 
-TypeScript's default behavior without strict mode allows implicit `any` typing, which defeats the purpose of using TypeScript with Vue's Options API.
+TypeScript 默认行为没有严格模式允许隐式 `any` 类型，这违背了将 TypeScript 与 Vue 选项式 API 结合使用的目的。
 
-**tsconfig.json without strict mode:**
+**没有严格模式的 tsconfig.json：**
 ```json
 {
   "compilerOptions": {
     "target": "ES2020"
-    // No strict mode - this is DANGEROUS
+    // 没有严格模式 - 这是危险的
   }
 }
 ```
 
-**Component with hidden type errors:**
+**隐藏类型错误的组件：**
 ```typescript
 import { defineComponent } from 'vue'
 
@@ -44,20 +44,20 @@ export default defineComponent({
   },
   methods: {
     increment() {
-      // Without strict mode, these errors are SILENT:
-      this.cont++          // Typo: should be 'count'
-      this.nonExistent     // Property doesn't exist
-      this.message.toFixed() // Wrong method for string
+      // 没有严格模式，这些错误是无声的：
+      this.cont++          // 拼写错误：应该是 'count'
+      this.nonExistent     // 属性不存在
+      this.message.toFixed() // 字符串调用了错误的方法
     }
   }
 })
 ```
 
-All of the above errors compile successfully without strict mode because `this` is implicitly `any`.
+所有上述错误在没有严格模式的情况下都能成功编译，因为 `this` 隐式为 `any`。
 
-## Correct Configuration
+## 正确配置
 
-**Recommended tsconfig.json:**
+**推荐的 tsconfig.json：**
 ```json
 {
   "compilerOptions": {
@@ -71,7 +71,7 @@ All of the above errors compile successfully without strict mode because `this` 
 }
 ```
 
-**Minimum for Options API type safety:**
+**选项式 API 类型安全的最低要求：**
 ```json
 {
   "compilerOptions": {
@@ -80,21 +80,21 @@ All of the above errors compile successfully without strict mode because `this` 
 }
 ```
 
-## What strict Mode Enables
+## 严格模式启用的功能
 
-The `strict` flag is a shorthand for enabling multiple type-checking options:
+`strict` 标志是启用多个类型检查选项的简写：
 
-| Option | Effect |
+| 选项 | 效果 |
 |--------|--------|
-| `noImplicitThis` | Errors on `this` with implicit `any` type |
-| `noImplicitAny` | Errors on expressions with implicit `any` type |
-| `strictNullChecks` | null and undefined are distinct types |
-| `strictFunctionTypes` | Stricter function parameter checking |
-| `strictPropertyInitialization` | Class properties must be initialized |
-| `strictBindCallApply` | Stricter bind, call, apply typing |
-| `alwaysStrict` | Emits "use strict" in output |
+| `noImplicitThis` | 对隐式 `any` 类型的 `this` 报错 |
+| `noImplicitAny` | 对隐式 `any` 类型的表达式报错 |
+| `strictNullChecks` | null 和 undefined 是不同的类型 |
+| `strictFunctionTypes` | 更严格的函数参数检查 |
+| `strictPropertyInitialization` | 类属性必须初始化 |
+| `strictBindCallApply` | 更严格的 bind、call、apply 类型 |
+| `alwaysStrict` | 在输出中发出 "use strict" |
 
-## Correct Component with Proper Typing
+## 正确类型化的组件
 
 ```typescript
 import { defineComponent } from 'vue'
@@ -108,48 +108,48 @@ export default defineComponent({
   },
   computed: {
     doubleCount(): number {
-      return this.count * 2  // 'this.count' is typed as number
+      return this.count * 2  // 'this.count' 类型化为 number
     }
   },
   methods: {
     increment() {
-      this.count++           // Type-safe: count is number
-      // this.cont++         // ERROR: Property 'cont' does not exist
+      this.count++           // 类型安全：count 是 number
+      // this.cont++         // 错误：属性 'cont' 不存在
     },
     greet(name: string) {
-      return `${this.message}, ${name}!`  // Type-safe
+      return `${this.message}, ${name}!`  // 类型安全
     }
   }
 })
 ```
 
-## Common Errors After Enabling Strict Mode
+## 启用严格模式后的常见错误
 
-### Error: Property 'xxx' does not exist
+### 错误：属性 'xxx' 不存在
 
 ```typescript
-// Before: worked silently
+// 之前：无声工作
 this.unknownProp
 
-// After: TypeScript error
+// 之后：TypeScript 错误
 // Property 'unknownProp' does not exist on type 'ComponentPublicInstance<...>'
 ```
 
-Fix by adding the property to `data()` or declaring it properly.
+通过将属性添加到 `data()` 或正确声明来修复。
 
-### Error: Object is possibly 'undefined'
+### 错误：对象可能是 'undefined'
 
 ```typescript
 methods: {
   getFirst() {
     const items = this.items
-    // Error: Object is possibly 'undefined'
+    // 错误：对象可能是 'undefined'
     return items[0].name
   }
 }
 ```
 
-Fix with proper null checks:
+使用正确的空检查修复：
 ```typescript
 methods: {
   getFirst() {
@@ -158,24 +158,24 @@ methods: {
 }
 ```
 
-## Important: defineComponent is Required
+## 重要：需要 defineComponent
 
-Even with strict mode, you must use `defineComponent()` to enable proper type inference:
+即使有严格模式，你也必须使用 `defineComponent()` 来启用正确的类型推断：
 
 ```typescript
-// BAD - No type inference for 'this'
+// 错误 - 'this' 没有类型推断
 export default {
   data() {
     return { count: 0 }
   },
   methods: {
     increment() {
-      this.count++  // 'this' is any even with strict mode!
+      this.count++  // 'this' 即使有严格模式也是 any！
     }
   }
 }
 
-// GOOD - Full type inference
+// 正确 - 完整类型推断
 import { defineComponent } from 'vue'
 
 export default defineComponent({
@@ -184,14 +184,14 @@ export default defineComponent({
   },
   methods: {
     increment() {
-      this.count++  // 'this.count' is properly typed as number
+      this.count++  // 'this.count' 正确类型化为 number
     }
   }
 })
 ```
 
-## Reference
+## 参考资料
 
-- [Vue.js TypeScript Overview - tsconfig.json](https://vuejs.org/guide/typescript/overview.html#configuring-tsconfig-json)
-- [Vue.js TypeScript with Options API](https://vuejs.org/guide/typescript/options-api.html)
-- [TypeScript strict Mode](https://www.typescriptlang.org/tsconfig#strict)
+- [Vue.js TypeScript 概述 - tsconfig.json](https://vuejs.org/guide/typescript/overview.html#configuring-tsconfig-json)
+- [Vue.js TypeScript 与选项式 API](https://vuejs.org/guide/typescript/options-api.html)
+- [TypeScript 严格模式](https://www.typescriptlang.org/tsconfig#strict)

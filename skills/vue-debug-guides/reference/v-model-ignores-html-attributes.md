@@ -1,73 +1,73 @@
 ---
-title: v-model Ignores Initial HTML Attributes
+title: v-model 忽略初始 HTML 属性
 impact: HIGH
-impactDescription: v-model ignores value, checked, and selected HTML attributes - initial state must be set in JavaScript
+impactDescription: v-model 忽略 value、checked 和 selected HTML 属性 - 初始状态必须在 JavaScript 中设置
 type: capability
 tags: [vue3, v-model, forms, input, checkbox, select, initialization]
 ---
 
-# v-model Ignores Initial HTML Attributes
+# v-model 忽略初始 HTML 属性
 
-**Impact: HIGH** - Setting initial values via HTML `value`, `checked`, or `selected` attributes has no effect when using v-model. The form will appear empty or in an unexpected state, confusing users and potentially causing data loss.
+**影响程度：高** - 通过 HTML `value`、`checked` 或 `selected` 属性设置初始值在使用 v-model 时无效。表单将显示为空或处于意外状态，这会让用户困惑，并可能导致数据丢失。
 
-Vue's v-model always treats the bound JavaScript state as the single source of truth. Any initial attributes in the HTML are completely ignored. This is a common mistake when migrating from plain HTML forms or when copying HTML templates.
+Vue 的 v-model 始终将绑定的 JavaScript 状态作为唯一数据源。HTML 中的任何初始属性都会被完全忽略。这是从普通 HTML 表单迁移或复制 HTML 模板时的常见错误。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Never rely on HTML `value`, `checked`, or `selected` attributes when using v-model
-- [ ] Always declare initial values in JavaScript using `ref()` or `reactive()`
-- [ ] When migrating plain HTML forms to Vue, move all default values to JavaScript state
-- [ ] Audit existing forms for hardcoded HTML default values that may be silently ignored
+- [ ] 使用 v-model 时不要依赖 HTML `value`、`checked` 或 `selected` 属性
+- [ ] 始终使用 `ref()` 或 `reactive()` 在 JavaScript 中声明初始值
+- [ ] 将普通 HTML 表单迁移到 Vue 时，将所有默认值移到 JavaScript 状态
+- [ ] 审查现有表单中可能被静默忽略的硬编码 HTML 默认值
 
-**Incorrect:**
+**错误：**
 ```html
 <script setup>
 import { ref } from 'vue'
 
-const username = ref('')  // Empty!
-const isSubscribed = ref(false)  // Not checked!
-const country = ref('')  // No default selection!
+const username = ref('')  // 空！
+const isSubscribed = ref(false)  // 未选中！
+const country = ref('')  // 没有默认选择！
 </script>
 
 <template>
-  <!-- WRONG: These HTML attributes are completely ignored -->
+  <!-- 错误：这些 HTML 属性被完全忽略 -->
   <input v-model="username" value="default_user">
 
   <input type="checkbox" v-model="isSubscribed" checked>
 
   <select v-model="country">
-    <option value="us" selected>United States</option>
-    <option value="uk">United Kingdom</option>
+    <option value="us" selected>美国</option>
+    <option value="uk">英国</option>
   </select>
 </template>
 ```
 
-**Correct:**
+**正确：**
 ```html
 <script setup>
 import { ref } from 'vue'
 
-// CORRECT: Set initial values in JavaScript
+// 正确：在 JavaScript 中设置初始值
 const username = ref('default_user')
 const isSubscribed = ref(true)
 const country = ref('us')
 </script>
 
 <template>
-  <!-- HTML attributes not needed - JavaScript state controls everything -->
+  <!-- 不需要 HTML 属性 - JavaScript 状态控制一切 -->
   <input v-model="username">
 
   <input type="checkbox" v-model="isSubscribed">
 
   <select v-model="country">
-    <option value="us">United States</option>
-    <option value="uk">United Kingdom</option>
+    <option value="us">美国</option>
+    <option value="uk">英国</option>
   </select>
 </template>
 ```
 
 ```javascript
-// Options API equivalent
+// 选项式 API 等效写法
 export default {
   data() {
     return {
@@ -79,5 +79,5 @@ export default {
 }
 ```
 
-## Reference
-- [Vue.js Form Input Bindings](https://vuejs.org/guide/essentials/forms.html)
+## 参考资料
+- [Vue.js 表单输入绑定](https://vuejs.org/guide/essentials/forms.html)

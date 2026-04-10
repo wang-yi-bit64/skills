@@ -1,29 +1,29 @@
 ---
-title: Vue JSX Uses HTML Attributes Not React Conventions
+title: Vue JSX 使用 HTML 属性而非 React 约定
 impact: MEDIUM
-impactDescription: Using className or htmlFor in Vue JSX causes TypeScript errors and inconsistent code style
+impactDescription: 在 Vue JSX 中使用 className 或 htmlFor 会导致 TypeScript 错误和代码风格不一致
 type: gotcha
 tags: [vue3, jsx, tsx, render-function]
 ---
 
-# Vue JSX Uses HTML Attributes Not React Conventions
+# Vue JSX 使用 HTML 属性而非 React 约定
 
-**Impact: MEDIUM** - Vue's JSX transform uses standard HTML attribute names (`class`, `for`) instead of React's JavaScript-friendly names (`className`, `htmlFor`). With proper TypeScript configuration, using React conventions like `className` or `htmlFor` will produce TypeScript errors, which is good for catching these inconsistencies early. Note that Vue's runtime is lenient and will actually convert these attributes correctly, but using HTML attributes is the recommended practice for consistency with Vue templates and proper type safety.
+**影响级别：中等** - Vue 的 JSX 转换器使用标准 HTML 属性名（`class`、`for`），而不是 React 的 JavaScript 友好名称（`className`、`htmlFor`）。通过适当的 TypeScript 配置，使用 React 约定（如 `className` 或 `htmlFor`）会产生 TypeScript 错误，这有助于尽早发现这些不一致。需要注意 Vue 的运行时比较宽松，实际上会正确转换这些属性，但使用 HTML 属性是与 Vue 模板保持一致并确保类型安全的推荐做法。
 
-When writing JSX in Vue, use the same attribute names you would use in regular HTML templates. This is a fundamental difference from React's JSX where `class` and `for` are reserved JavaScript keywords.
+在 Vue 中编写 JSX 时，应使用与普通 HTML 模板相同的属性名。这是与 React JSX 的根本区别，因为在 React JSX 中 `class` 和 `for` 是保留的 JavaScript 关键字。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `class` instead of `className` in Vue JSX
-- [ ] Use `for` instead of `htmlFor` in Vue JSX
-- [ ] Use standard HTML event names with `on` prefix (onClick, onInput)
-- [ ] When migrating React components to Vue, update all attribute names
-- [ ] Configure TypeScript properly for Vue JSX type inference
+- [ ] 在 Vue JSX 中使用 `class` 而非 `className`
+- [ ] 在 Vue JSX 中使用 `for` 而非 `htmlFor`
+- [ ] 使用带 `on` 前缀的标准 HTML 事件名（onClick、onInput）
+- [ ] 将 React 组件迁移到 Vue 时，更新所有属性名
+- [ ] 为 Vue JSX 类型推断正确配置 TypeScript
 
-**Incorrect (React-style):**
+**错误示例（React 风格）：**
 ```jsx
-// AVOID: React conventions cause TypeScript errors in Vue JSX
-// (Vue runtime is lenient and converts these, but types don't allow them)
+// 避免：React 约定在 Vue JSX 中会导致 TypeScript 错误
+//（Vue 运行时很宽松并会转换这些，但类型不允许）
 export default {
   setup() {
     return () => (
@@ -37,20 +37,20 @@ export default {
 ```
 
 ```tsx
-// AVOID: TypeScript will reject className/htmlFor with Vue's JSX types
+// 避免：TypeScript 会拒绝 Vue JSX 类型中的 className/htmlFor
 const Button = () => (
   <button
-    className="btn btn-primary"  // TS error: Property 'className' does not exist
-    htmlFor="form"               // TS error: Property 'htmlFor' does not exist
+    className="btn btn-primary"  // TS 错误：属性 'className' 不存在
+    htmlFor="form"               // TS 错误：属性 'htmlFor' 不存在
   >
     Submit
   </button>
 )
 ```
 
-**Correct (Vue-style):**
+**正确示例（Vue 风格）：**
 ```jsx
-// CORRECT: Use standard HTML attributes
+// 正确：使用标准 HTML 属性
 export default {
   setup() {
     return () => (
@@ -64,7 +64,7 @@ export default {
 ```
 
 ```tsx
-// CORRECT: Vue TSX with HTML attributes
+// 正确：Vue TSX 使用 HTML 属性
 const Button = () => (
   <button
     class="btn btn-primary"
@@ -74,9 +74,9 @@ const Button = () => (
 )
 ```
 
-## TypeScript Configuration for Vue JSX
+## Vue JSX 的 TypeScript 配置
 
-To enable proper type inference and IntelliSense for Vue JSX/TSX, configure your `tsconfig.json`:
+要为 Vue JSX/TSX 启用正确的类型推断和 IntelliSense，请在 `tsconfig.json` 中进行配置：
 
 ```json
 {
@@ -87,11 +87,11 @@ To enable proper type inference and IntelliSense for Vue JSX/TSX, configure your
 }
 ```
 
-Starting from Vue 3.4, Vue no longer implicitly registers the global JSX namespace, so `jsxImportSource` is required for TypeScript to use Vue's JSX type definitions.
+从 Vue 3.4 开始，Vue 不再隐式注册全局 JSX 命名空间，因此 `jsxImportSource` 是必需的，用于 TypeScript 使用 Vue 的 JSX 类型定义。
 
-## Vite Configuration
+## Vite 配置
 
-For Vite projects, ensure you have the JSX plugin configured in `vite.config.ts`:
+对于 Vite 项目，请确保在 `vite.config.ts` 中配置了 JSX 插件：
 
 ```typescript
 import { defineConfig } from 'vite'
@@ -103,20 +103,20 @@ export default defineConfig({
 })
 ```
 
-## Other Attribute Differences
+## 其他属性差异
 
 | React JSX | Vue JSX | HTML |
 |-----------|---------|------|
 | className | class | class |
 | htmlFor | for | for |
-| onChange | onInput (for live updates) | oninput |
+| onChange | onInput（用于实时更新） | oninput |
 | tabIndex | tabindex | tabindex |
 | readOnly | readonly | readonly |
 
-## Event Handling in Vue JSX
+## Vue JSX 中的事件处理
 
 ```jsx
-// Vue JSX event handling
+// Vue JSX 事件处理
 export default {
   setup() {
     const handleClick = () => console.log('clicked')
@@ -127,7 +127,7 @@ export default {
         <button onClick={handleClick}>Click</button>
         <input onInput={handleInput} />
 
-        {/* Event modifiers via helper */}
+        {/* 通过辅助函数使用事件修饰符 */}
         <div onClick={withModifiers(handleClick, ['self'])}>
           Only triggers on self
         </div>
@@ -137,5 +137,5 @@ export default {
 }
 ```
 
-## Reference
-- [Vue.js JSX and TSX](https://vuejs.org/guide/extras/render-function.html#jsx-tsx)
+## 参考资料
+- [Vue.js JSX 和 TSX](https://vuejs.org/guide/extras/render-function.html#jsx-tsx)

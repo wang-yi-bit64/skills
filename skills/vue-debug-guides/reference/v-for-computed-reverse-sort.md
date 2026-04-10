@@ -1,59 +1,59 @@
 ---
-title: Copy Arrays Before reverse() or sort() in Computed Properties
+title: 在计算属性中使用 reverse() 或 sort() 前先复制数组
 impact: MEDIUM
-impactDescription: reverse() and sort() mutate the original array, causing unintended side effects in computed getters
+impactDescription: reverse() 和 sort() 会改变原始数组，导致计算属性 getter 中意外的副作用
 type: gotcha
-tags: [vue3, v-for, computed, array, mutation, list-rendering]
+tags: [vue3, v-for, computed, 数组, 变更, 列表渲染]
 ---
 
-# Copy Arrays Before reverse() or sort() in Computed Properties
+# 在计算属性中使用 reverse() 或 sort() 前先复制数组
 
-**Impact: MEDIUM** - The `reverse()` and `sort()` methods mutate the original array in-place. When used directly in a computed property getter, this causes the source array to be modified, leading to infinite reactivity loops or incorrect data state.
+**影响级别: MEDIUM** - `reverse()` 和 `sort()` 方法会原地变更原始数组。当直接在计算属性 getter 中使用时，这会导致源数组被修改，导致无限响应式循环或不正确的数据状态。
 
-Computed properties should be pure - they calculate a value without side effects. Mutating the source data inside a computed getter violates this principle and causes unpredictable behavior.
+计算属性应该是纯的 - 它们计算值而没有副作用。在计算属性 getter 内部变更源数据违反了这一原则，导致不可预测的行为。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always create a copy of the array before calling `reverse()` or `sort()` in computed properties
-- [ ] Use spread operator `[...array]` or `Array.from(array)` or `array.slice()` to copy
-- [ ] This applies to any in-place mutation method used in computed getters
-- [ ] Consider using `toSorted()` and `toReversed()` (ES2023) which return new arrays
+- [ ] 在计算属性中对 `reverse()` 或 `sort()` 调用前始终创建数组副本
+- [ ] 使用展开运算符 `[...array]` 或 `Array.from(array)` 或 `array.slice()` 来复制
+- [ ] 这适用于在计算属性 getter 中使用的任何原地变更方法
+- [ ] 考虑使用 `toSorted()` 和 `toReversed()`（ES2023），它们返回新数组
 
-**Incorrect:**
+**错误：**
 ```javascript
 const numbers = ref([1, 2, 3, 4, 5])
 
-// WRONG: Mutates the original array
+// 错误：变更原始数组
 const reversedNumbers = computed(() => {
-  return numbers.value.reverse()  // Modifies numbers.value!
+  return numbers.value.reverse()  // 修改了 numbers.value！
 })
 
-// WRONG: Same issue with sort
+// 错误：sort 有相同问题
 const sortedItems = computed(() => {
   return items.value.sort((a, b) => a.name.localeCompare(b.name))
 })
 ```
 
-**Correct:**
+**正确：**
 ```javascript
 const numbers = ref([1, 2, 3, 4, 5])
 
-// CORRECT: Create a copy first with spread operator
+// 正确：先用展开运算符创建副本
 const reversedNumbers = computed(() => {
   return [...numbers.value].reverse()
 })
 
-// CORRECT: Create a copy before sorting
+// 正确：排序前先复制
 const sortedItems = computed(() => {
   return [...items.value].sort((a, b) => a.name.localeCompare(b.name))
 })
 
-// CORRECT: Using slice() to copy
+// 正确：使用 slice() 复制
 const reversedNumbers = computed(() => {
   return numbers.value.slice().reverse()
 })
 
-// CORRECT: ES2023 non-mutating methods (if supported)
+// 正确：ES2023 非变更方法（如果支持）
 const reversedNumbers = computed(() => {
   return numbers.value.toReversed()
 })
@@ -63,12 +63,12 @@ const sortedItems = computed(() => {
 })
 ```
 
-## Also Applies to Methods Used in Templates
+## 也适用于模板中使用的方法
 
-When using methods to filter/sort in nested v-for loops, the same rule applies:
+当在嵌套 v-for 循环中使用方法过滤/排序时，相同规则适用：
 
 ```javascript
-// CORRECT: Method that doesn't mutate
+// 正确：不变更的方法
 function getSortedChildren(parent) {
   return [...parent.children].sort((a, b) => a.order - b.order)
 }
@@ -82,5 +82,6 @@ function getSortedChildren(parent) {
 </ul>
 ```
 
-## Reference
-- [Vue.js List Rendering - Displaying Filtered/Sorted Results](https://vuejs.org/guide/essentials/list.html#displaying-filtered-sorted-results)
+## 参考
+
+- [Vue.js 列表渲染 - 显示过滤/排序结果](https://vuejs.org/guide/essentials/list.html#displaying-filtered-sorted-results)

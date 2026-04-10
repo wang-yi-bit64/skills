@@ -1,47 +1,47 @@
 ---
-title: Always Declare Emits for Documentation and Validation
+title: 始终声明 Emits 以便文档记录和验证
 impact: MEDIUM
-impactDescription: Undeclared emits cause warnings, break TypeScript inference, and prevent event validation
+impactDescription: 未声明的 emits 导致警告，破坏 TypeScript 类型推断，并阻止事件验证
 type: best-practice
 tags: [vue3, emits, defineEmits, component-events, typescript, documentation]
 ---
 
-# Always Declare Emits for Documentation and Validation
+# 始终声明 Emits 以便文档记录和验证
 
-**Impact: MEDIUM** - Declaring emitted events with `defineEmits()` or the `emits` option is technically optional, but strongly recommended. Without declarations, Vue shows runtime warnings, TypeScript can't infer event types, and you lose the ability to validate event payloads.
+**影响级别：中等** - 用 `defineEmits()` 或 `emits` 选项声明发出的事件在技术上是可选的，但强烈建议使用。没有声明，Vue 显示运行时警告，TypeScript 无法推断事件类型，你失去验证事件负载的能力。
 
-Declared emits also serve as self-documentation, making it immediately clear what events a component can emit.
+声明的 emits 也作为自我文档，使组件可以发出哪些事件立即清晰。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `defineEmits()` in `<script setup>` to declare all events
-- [ ] Use `emits` option when not using `<script setup>`
-- [ ] Add TypeScript types for event payloads
-- [ ] Consider adding validation functions for complex payloads
-- [ ] Document the purpose of each event
+- [ ] 在 `<script setup>` 中使用 `defineEmits()` 声明所有事件
+- [ ] 不使用 `<script setup>` 时使用 `emits` 选项
+- [ ] 为事件负载添加 TypeScript 类型
+- [ ] 考虑为复杂负载添加验证函数
+- [ ] 记录每个事件的用途
 
-## The Warning
+## 警告
 
-When you emit without declaring:
+当你发出而未声明时：
 
 ```vue
 <script setup>
-// No defineEmits declaration
+// 没有 defineEmits 声明
 function handleClick() {
-  emit('select', item) // Vue warns in dev mode
+  emit('select', item) // Vue 在开发模式警告
 }
 </script>
 ```
 
-Vue warns:
+Vue 警告：
 ```
 [Vue warn]: Component emitted event "select" but it is neither declared
 in the emits option nor as an "onSelect" prop.
 ```
 
-## Basic Declaration
+## 基本声明
 
-**Correct - Array syntax:**
+**正确 - 数组语法：**
 ```vue
 <script setup>
 const emit = defineEmits(['submit', 'cancel', 'update'])
@@ -56,7 +56,7 @@ function handleCancel() {
 </script>
 ```
 
-**Correct - Options API:**
+**正确 - 选项式 API：**
 ```js
 export default {
   emits: ['submit', 'cancel', 'update'],
@@ -69,9 +69,9 @@ export default {
 }
 ```
 
-## TypeScript Typed Emits
+## TypeScript 类型化 Emits
 
-**Correct - Type-based declaration (recommended for TypeScript):**
+**正确 - 基于类型的声明（TypeScript 推荐）：**
 ```vue
 <script setup lang="ts">
 interface User {
@@ -86,15 +86,15 @@ const emit = defineEmits<{
   select: [user: User, index: number]
 }>()
 
-// Now TypeScript enforces correct payloads
+// 现在 TypeScript 强制正确的负载
 emit('submit', formData) // OK
-emit('submit') // Error: Expected 1 argument
-emit('select', user) // Error: Expected 2 arguments
-emit('unknown') // Error: Unknown event
+emit('submit') // 错误：期望 1 个参数
+emit('select', user) // 错误：期望 2 个参数
+emit('unknown') // 错误：未知事件
 </script>
 ```
 
-**Alternative syntax (Vue 3.3+):**
+**替代语法（Vue 3.3+）：**
 ```vue
 <script setup lang="ts">
 const emit = defineEmits<{
@@ -105,18 +105,18 @@ const emit = defineEmits<{
 </script>
 ```
 
-## Event Validation
+## 事件验证
 
-You can validate event payloads at runtime:
+你可以在运行时验证事件负载：
 
-**Correct - Validation functions:**
+**正确 - 验证函数：**
 ```vue
 <script setup>
 const emit = defineEmits({
-  // No validation, just declaration
+  // 无验证，只有声明
   cancel: null,
 
-  // Validate payload
+  // 验证负载
   submit: (payload) => {
     if (!payload.email) {
       console.warn('Submit event requires email')
@@ -125,19 +125,19 @@ const emit = defineEmits({
     return true
   },
 
-  // Validate with type checking
+  // 带类型检查的验证
   click: (id) => typeof id === 'number'
 })
 </script>
 ```
 
-Returning `false` from a validator logs a console warning but doesn't prevent the event from being emitted.
+从验证器返回 `false` 会记录控制台警告，但不会阻止事件被发出。
 
-## Benefits of Declaring Emits
+## 声明 Emits 的好处
 
-### 1. Fallthrough Attribute Separation
+### 1. 透传属性分离
 
-Without declaration, native event listeners fall through to the root element:
+没有声明，原生事件监听器会透传到根元素：
 
 ```vue
 <!-- ParentComponent.vue -->
@@ -145,27 +145,27 @@ Without declaration, native event listeners fall through to the root element:
 ```
 
 ```vue
-<!-- ChildComponent.vue - WITHOUT emits declaration -->
+<!-- ChildComponent.vue - 没有 emits 声明 -->
 <template>
-  <!-- Native click listener falls through to button -->
+  <!-- 原生点击监听器透传到按钮 -->
   <button>Click me</button>
 </template>
 ```
 
-With declaration, Vue knows it's a component event:
+有声明，Vue 知道它是组件事件：
 
 ```vue
 <script setup>
-// Now Vue knows 'click' is a component event, not native
+// 现在 Vue 知道 'click' 是组件事件，不是原生的
 const emit = defineEmits(['click'])
 </script>
 ```
 
-### 2. Self-Documentation
+### 2. 自我文档
 
 ```vue
 <script setup>
-// Clear contract: this component emits these events
+// 清晰的契约：此组件发出这些事件
 const emit = defineEmits<{
   'row-click': [row: TableRow]
   'row-select': [row: TableRow, selected: boolean]
@@ -175,38 +175,38 @@ const emit = defineEmits<{
 </script>
 ```
 
-### 3. IDE Support
+### 3. IDE 支持
 
-With declarations, your IDE can:
-- Autocomplete event names when using the component
-- Show event payload types
-- Warn about typos in event names
-- Navigate to event definitions
+有声明，你的 IDE 可以：
+- 使用组件时自动完成事件名称
+- 显示事件负载类型
+- 警告事件名称中的拼写错误
+- 导航到事件定义
 
-## $emit in Template vs emit in Script
+## 模板中 $emit vs 脚本中 emit
 
 ```vue
 <script setup>
-// $emit is available in template, but...
-// emit() is needed in <script setup>
+// $emit 在模板中可用，但是...
+// 在 <script setup> 中需要 emit()
 const emit = defineEmits(['submit'])
 
 function handleSubmit() {
-  // $emit doesn't work here - use emit()
+  // $emit 在这里不工作 - 使用 emit()
   emit('submit', data)
 }
 </script>
 
 <template>
-  <!-- $emit works in template -->
+  <!-- $emit 在模板中工作 -->
   <button @click="$emit('submit', data)">Submit</button>
 
-  <!-- Or use the declared emit function -->
+  <!-- 或者使用声明的 emit 函数 -->
   <button @click="emit('submit', data)">Submit</button>
 </template>
 ```
 
-## Reference
-- [Vue.js Component Events - Declaring Emitted Events](https://vuejs.org/guide/components/events.html#declaring-emitted-events)
-- [Vue.js Component Events - Events Validation](https://vuejs.org/guide/components/events.html#events-validation)
-- [Vue 3 Migration - emits Option](https://v3-migration.vuejs.org/breaking-changes/emits-option)
+## 参考资料
+- [Vue.js 组件事件 - 声明发出的事件](https://vuejs.org/guide/components/events.html#declaring-emitted-events)
+- [Vue.js 组件事件 - 事件验证](https://vuejs.org/guide/components/events.html#events-validation)
+- [Vue 3 迁移 - emits 选项](https://v3-migration.vuejs.org/breaking-changes/emits-option)

@@ -1,68 +1,68 @@
 ---
-title: Use .exact Modifier for Precise Keyboard/Mouse Shortcuts
+title: 使用 .exact 修饰符实现精确的键盘/鼠标快捷键
 impact: MEDIUM
-impactDescription: Without .exact, shortcuts fire even when additional modifier keys are pressed, causing unintended behavior
+impactDescription: 没有 .exact 时，即使按下其他修饰键也会触发快捷键，导致意外行为
 type: best-practice
 tags: [vue3, events, keyboard, modifiers, shortcuts, accessibility]
 ---
 
-# Use .exact Modifier for Precise Keyboard/Mouse Shortcuts
+# 使用 .exact 修饰符实现精确的键盘/鼠标快捷键
 
-**Impact: MEDIUM** - By default, Vue's modifier key handlers (`.ctrl`, `.alt`, `.shift`, `.meta`) fire even when other modifier keys are also pressed. Use `.exact` to require that ONLY the specified modifiers are pressed, preventing accidental triggering of shortcuts.
+**影响等级：中等** - 默认情况下，Vue 的修饰键处理器（`.ctrl`、`.alt`、`.shift`、`.meta`）即使在其他修饰键也按下的情况下也会触发。使用 `.exact` 可以要求仅按下指定的修饰键，防止意外触发快捷键。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `.exact` when you need precise modifier combinations
-- [ ] Without `.exact`: `@click.ctrl` fires for Ctrl+Click AND Ctrl+Shift+Click
-- [ ] With `.exact`: `@click.ctrl.exact` fires ONLY for Ctrl+Click
-- [ ] Use `@click.exact` for plain clicks with no modifiers
+- [ ] 需要精确修饰符组合时使用 `.exact`
+- [ ] 没有 `.exact`：`@click.ctrl` 对 Ctrl+点击 AND Ctrl+Shift+点击都触发
+- [ ] 有 `.exact`：`@click.ctrl.exact` 仅对 Ctrl+点击触发
+- [ ] 使用 `@click.exact` 表示不带修饰键的普通点击
 
-**Incorrect:**
+**错误示例：**
 ```html
-<!-- WRONG: Fires even with additional modifiers -->
+<!-- 错误：即使有其他修饰键也会触发 -->
 <template>
-  <button @click.ctrl="copyItem">Copy</button>
-  <!-- Also fires on Ctrl+Shift+Click, Ctrl+Alt+Click, etc. -->
+  <button @click.ctrl="copyItem">复制</button>
+  <!-- 对 Ctrl+Shift+点击、Ctrl+Alt+点击等也会触发 -->
 
-  <button @click.ctrl.shift="copyAll">Copy All</button>
-  <!-- User expects Ctrl+Shift, but also fires on Ctrl+Shift+Alt -->
+  <button @click.ctrl.shift="copyAll">复制全部</button>
+  <!-- 用户期望 Ctrl+Shift，但 Ctrl+Shift+Alt 也会触发 -->
 </template>
 ```
 
 ```html
-<!-- WRONG: Conflicting shortcuts without .exact -->
+<!-- 错误：没有 .exact 的冲突快捷键 -->
 <template>
   <div>
-    <button @click.ctrl="copy">Copy (Ctrl+Click)</button>
-    <button @click.ctrl.shift="copyAll">Copy All (Ctrl+Shift+Click)</button>
-    <!-- Both fire when user does Ctrl+Shift+Click! -->
+    <button @click.ctrl="copy">复制 (Ctrl+点击)</button>
+    <button @click.ctrl.shift="copyAll">复制全部 (Ctrl+Shift+点击)</button>
+    <!-- 用户执行 Ctrl+Shift+点击时两个都会触发！ -->
   </div>
 </template>
 ```
 
-**Correct:**
+**正确示例：**
 ```html
-<!-- CORRECT: Precise modifier matching with .exact -->
+<!-- 正确：使用 .exact 实现精确修饰符匹配 -->
 <template>
-  <button @click.ctrl.exact="copyItem">Copy (Ctrl only)</button>
-  <!-- Only fires on Ctrl+Click, not Ctrl+Shift+Click -->
+  <button @click.ctrl.exact="copyItem">复制（仅 Ctrl）</button>
+  <!-- 仅在 Ctrl+点击时触发，Ctrl+Shift+点击不会触发 -->
 
-  <button @click.ctrl.shift.exact="copyAll">Copy All (Ctrl+Shift only)</button>
-  <!-- Only fires on Ctrl+Shift+Click, not Ctrl+Shift+Alt+Click -->
+  <button @click.ctrl.shift.exact="copyAll">复制全部（仅 Ctrl+Shift）</button>
+  <!-- 仅在 Ctrl+Shift+点击时触发，Ctrl+Shift+Alt+点击不会触发 -->
 </template>
 ```
 
 ```html
-<!-- CORRECT: Plain click without any modifiers -->
+<!-- 正确：不带任何修饰键的普通点击 -->
 <template>
-  <button @click.exact="selectItem">Select</button>
-  <!-- Only fires when NO modifier keys are pressed -->
-  <!-- Ctrl+Click, Shift+Click, etc. will NOT trigger this -->
+  <button @click.exact="selectItem">选择</button>
+  <!-- 仅在没有任何修饰键按下时触发 -->
+  <!-- Ctrl+点击、Shift+点击等不会触发此按钮 -->
 </template>
 ```
 
 ```html
-<!-- CORRECT: Non-conflicting shortcuts -->
+<!-- 正确：无冲突的快捷键 -->
 <template>
   <div class="editor">
     <div
@@ -71,32 +71,32 @@ tags: [vue3, events, keyboard, modifiers, shortcuts, accessibility]
       @click.shift.exact="extendSelection"
       @click.ctrl.shift.exact="selectRange"
     >
-      Click, Ctrl+Click, Shift+Click, or Ctrl+Shift+Click
+      点击、Ctrl+点击、Shift+点击 或 Ctrl+Shift+点击
     </div>
   </div>
 </template>
 ```
 
-## Behavior Comparison
+## 行为对比
 
 ```javascript
-// WITHOUT .exact
+// 没有 .exact
 @click.ctrl="handler"
-// Fires when: Ctrl+Click, Ctrl+Shift+Click, Ctrl+Alt+Click, Ctrl+Shift+Alt+Click
-// Does NOT fire: Click (without Ctrl)
+// 触发条件：Ctrl+点击、Ctrl+Shift+点击、Ctrl+Alt+点击、Ctrl+Shift+Alt+点击
+// 不触发：点击（没有 Ctrl）
 
-// WITH .exact
+// 有 .exact
 @click.ctrl.exact="handler"
-// Fires when: ONLY Ctrl+Click
-// Does NOT fire: Ctrl+Shift+Click, Ctrl+Alt+Click, Click
+// 触发条件：仅 Ctrl+点击
+// 不触发：Ctrl+Shift+点击、Ctrl+Alt+点击、点击
 
-// ONLY .exact (no other modifiers)
+// 只有 .exact（没有其他修饰符）
 @click.exact="handler"
-// Fires when: Plain click with NO modifiers
-// Does NOT fire: Ctrl+Click, Shift+Click, Alt+Click
+// 触发条件：没有任何修饰键的普通点击
+// 不触发：Ctrl+点击、Shift+点击、Alt+点击
 ```
 
-## Practical Example: File Browser Selection
+## 实际示例：文件浏览器选择
 
 ```vue
 <template>
@@ -116,26 +116,26 @@ tags: [vue3, events, keyboard, modifiers, shortcuts, accessibility]
 </template>
 
 <script setup>
-// Each click type has distinct, non-overlapping behavior
+// 每种点击类型都有明确的、不重叠的行为
 function selectSingle(file) {
-  // Clear selection and select only this file
+  // 清除选择并仅选择此文件
 }
 
 function toggleSelection(file) {
-  // Add or remove this file from current selection
+  // 将此文件添加到当前选择或从中移除
 }
 
 function selectRange(file) {
-  // Select all files from last selected to this one
+  // 从上一个选择到当前文件选择所有文件
 }
 
 function addRangeToSelection(file) {
-  // Add range to existing selection
+  // 将范围添加到现有选择
 }
 </script>
 ```
 
-## Keyboard Shortcuts with .exact
+## 使用 .exact 的键盘快捷键
 
 ```html
 <template>
@@ -146,10 +146,11 @@ function addRangeToSelection(file) {
     @keydown.ctrl.z.exact.prevent="undo"
     @keydown.ctrl.shift.z.exact.prevent="redo"
   >
-    <!-- Each shortcut is precisely defined -->
+    <!-- 每个快捷键都有精确定义 -->
   </div>
 </template>
 ```
 
-## Reference
-- [Vue.js Event Handling - .exact Modifier](https://vuejs.org/guide/essentials/event-handling.html#exact-modifier)
+## 参考
+
+- [Vue.js 事件处理 - .exact 修饰符](https://vuejs.org/guide/essentials/event-handling.html#exact-modifier)

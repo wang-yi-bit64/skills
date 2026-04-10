@@ -1,28 +1,28 @@
 ---
-title: Keep Props Stable to Minimize Child Re-renders
+title: 保持 Props 稳定以最小化子组件重新渲染
 impact: HIGH
-impactDescription: Passing changing props to list items causes ALL children to re-render unnecessarily
+impactDescription: 将变化的 props 传递给列表项会导致所有子组件不必要地重新渲染
 type: efficiency
 tags: [vue3, performance, props, v-for, re-renders, optimization]
 ---
 
-# Keep Props Stable to Minimize Child Re-renders
+# 保持 Props 稳定以最小化子组件重新渲染
 
-**Impact: HIGH** - When props passed to child components change, Vue must re-render those components. Passing derived values like `activeId` to every list item causes all items to re-render when activeId changes, even if only one item's active state actually changed.
+**影响等级：高** - 当传递给子组件的 props 变化时，Vue 必须重新渲染那些组件。将派生值如 `activeId` 传递给每个列表项会导致在 activeId 变化时所有项目重新渲染，即使只有一个项目的活跃状态实际发生了变化。
 
-Move comparison logic to the parent and pass the boolean result instead. This is one of the most impactful update performance optimizations in Vue.
+将比较逻辑移到父组件，改为传递布尔结果。这是 Vue 中最有影响力的更新性能优化之一。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Avoid passing parent-level state that all children compare against (like `activeId`)
-- [ ] Pre-compute derived boolean props in the parent (like `:active="item.id === activeId"`)
-- [ ] Profile re-renders using Vue DevTools to identify prop stability issues
-- [ ] Consider this pattern especially critical for large lists
+- [ ] 避免传递所有子组件都进行比较的父级状态（如 `activeId`）
+- [ ] 在父组件中预计算派生的布尔值 props（如 `:active="item.id === activeId"`）
+- [ ] 使用 Vue DevTools 分析重新渲染以识别 props 稳定性问题
+- [ ] 特别考虑这个模式对大列表的关键性
 
-**Incorrect:**
+**错误示例：**
 ```vue
 <template>
-  <!-- BAD: activeId changes -> ALL 100 ListItems re-render -->
+  <!-- 错误：activeId 变化 -> 所有 100 个 ListItem 重新渲染 -->
   <ListItem
     v-for="item in list"
     :key="item.id"
@@ -34,18 +34,18 @@ Move comparison logic to the parent and pass the boolean result instead. This is
 <script setup>
 import { ref } from 'vue'
 
-const list = ref([/* 100 items */])
+const list = ref([/* 100 个项目 */])
 const activeId = ref(null)
 
-// When activeId changes from 1 to 2:
-// - ListItem 1 needs to re-render (was active, now not)
-// - ListItem 2 needs to re-render (was not active, now active)
-// - All other 98 ListItems ALSO re-render because activeId prop changed!
+// 当 activeId 从 1 变为 2 时：
+// - ListItem 1 需要重新渲染（之前是活跃的，现在不是）
+// - ListItem 2 需要重新渲染（之前不是活跃的，现在是）
+// - 其他 98 个 ListItem 也重新渲染，因为 activeId prop 变化了！
 </script>
 ```
 
 ```vue
-<!-- ListItem.vue - receives activeId and compares internally -->
+<!-- ListItem.vue - 接收 activeId 并在内部比较 -->
 <template>
   <div :class="{ active: id === activeId }">
     {{ id }}
@@ -55,15 +55,15 @@ const activeId = ref(null)
 <script setup>
 defineProps({
   id: Number,
-  activeId: Number  // This prop changes for ALL items
+  activeId: Number  // 这个 prop 对所有项目都会变化
 })
 </script>
 ```
 
-**Correct:**
+**正确示例：**
 ```vue
 <template>
-  <!-- GOOD: Only items whose :active actually changed will re-render -->
+  <!-- 正确：只有 :active 实际变化的项目会重新渲染 -->
   <ListItem
     v-for="item in list"
     :key="item.id"
@@ -75,18 +75,18 @@ defineProps({
 <script setup>
 import { ref } from 'vue'
 
-const list = ref([/* 100 items */])
+const list = ref([/* 100 个项目 */])
 const activeId = ref(null)
 
-// When activeId changes from 1 to 2:
-// - ListItem 1: :active changed from true to false -> re-renders
-// - ListItem 2: :active changed from false to true -> re-renders
-// - All other 98 ListItems: :active is still false -> NO re-render!
+// 当 activeId 从 1 变为 2 时：
+// - ListItem 1: :active 从 true 变为 false -> 重新渲染
+// - ListItem 2: :active 从 false 变为 true -> 重新渲染
+// - 其他 98 个 ListItem: :active 仍然是 false -> 不重新渲染！
 </script>
 ```
 
 ```vue
-<!-- ListItem.vue - receives pre-computed boolean -->
+<!-- ListItem.vue - 接收预计算的布尔值 -->
 <template>
   <div :class="{ active }">
     {{ id }}
@@ -96,30 +96,30 @@ const activeId = ref(null)
 <script setup>
 defineProps({
   id: Number,
-  active: Boolean  // This only changes for items that truly changed
+  active: Boolean  // 这个只对真正变化的项目变化
 })
 </script>
 ```
 
-## Common Patterns That Cause Prop Instability
+## 导致 Props 不稳定的常见模式
 
 ```vue
-<!-- BAD: Passing index that could shift -->
+<!-- 错误：传递可能变化的索引 -->
 <Item
   v-for="(item, index) in items"
   :key="item.id"
   :index="index"
-  :total="items.length"  <!-- Changes when list changes -->
+  :total="items.length"  <!-- 列表变化时也会变化 -->
 />
 
-<!-- BAD: Passing entire selection set -->
+<!-- 错误：传递整个选择集 -->
 <Item
   v-for="item in items"
   :key="item.id"
-  :selected-ids="selectedIds"  <!-- All items re-render on any selection -->
+  :selected-ids="selectedIds"  <!-- 任何选择变化时所有项目都重新渲染 -->
 />
 
-<!-- GOOD: Pre-compute the boolean -->
+<!-- 正确：预计算布尔值 -->
 <Item
   v-for="item in items"
   :key="item.id"
@@ -127,14 +127,15 @@ defineProps({
 />
 ```
 
-## Performance Impact Example
+## 性能影响示例
 
-| Scenario | Props Changed | Components Re-rendered |
+| 场景 | Props 变化数 | 组件重新渲染数 |
 |----------|---------------|------------------------|
-| 100 items, pass `activeId` | 100 | 100 (all) |
-| 100 items, pass `:active` boolean | 2 | 2 (only changed) |
-| 1000 items, pass `activeId` | 1000 | 1000 (all) |
-| 1000 items, pass `:active` boolean | 2 | 2 (only changed) |
+| 100 个项目，传递 `activeId` | 100 | 100（全部） |
+| 100 个项目，传递 `:active` 布尔值 | 2 | 2（只有变化的） |
+| 1000 个项目，传递 `activeId` | 1000 | 1000（全部） |
+| 1000 个项目，传递 `:active` 布尔值 | 2 | 2（只有变化的） |
 
-## Reference
-- [Vue.js Performance - Props Stability](https://vuejs.org/guide/best-practices/performance.html#props-stability)
+## 参考
+
+- [Vue.js 性能 - Props 稳定性](https://vuejs.org/guide/best-practices/performance.html#props-stability)

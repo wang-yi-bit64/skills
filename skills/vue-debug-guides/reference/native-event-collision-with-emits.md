@@ -1,31 +1,31 @@
 ---
-title: Declaring Native Event Names in Emits Blocks Native Listeners
+title: 在 Emits 中声明原生事件名称会阻止原生监听器
 impact: MEDIUM
-impactDescription: Declaring native events like 'click' in emits prevents native DOM event listeners from working
+impactDescription: 在 emits 中声明 'click' 等原生事件会阻止原生 DOM 事件监听器工作
 type: gotcha
 tags: [vue3, emits, native-events, click, event-collision]
 ---
 
-# Declaring Native Event Names in Emits Blocks Native Listeners
+# 在 Emits 中声明原生事件名称会阻止原生监听器
 
-**Impact: MEDIUM** - When you declare a native DOM event name (like `click`, `input`, `focus`) in your component's `emits` option, listeners for that event will ONLY respond to your component's `emit()` calls. They will no longer respond to the actual native DOM events on the root element.
+**影响等级：中等** - 当你在组件的 `emits` 选项中声明原生 DOM 事件名称（如 `click`、`input`、`focus`）时，该事件的监听器将**只**响应你组件的 `emit()` 调用。它们将不再响应根元素上的实际原生 DOM 事件。
 
-This can cause unexpected behavior where clicks seem to stop working on your component.
+这可能导致点击在你的组件上似乎停止工作的意外行为。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Understand that declaring native event names changes listener behavior
-- [ ] Always emit the event when you declare it
-- [ ] Don't declare native events if you want fallthrough behavior
-- [ ] Test click/input handling after adding emits declarations
+- [ ] 理解声明原生事件名称会改变监听器行为
+- [ ] 声明事件时总要 emit 它
+- [ ] 如果你想要透传行为，不要声明原生事件
+- [ ] 在添加 emits 声明后测试 click/input 处理
 
-## The Problem
+## 问题
 
-**Incorrect - Declaring but not emitting:**
+**错误 - 声明但不 emit：**
 ```vue
 <!-- ClickableCard.vue -->
 <script setup>
-// Declared 'click' but never emit it!
+// 声明了 'click' 但从不 emit 它！
 const emit = defineEmits(['click', 'select'])
 </script>
 
@@ -39,22 +39,22 @@ const emit = defineEmits(['click', 'select'])
 ```vue
 <!-- Parent.vue -->
 <template>
-  <!-- This NEVER fires! Native clicks are blocked -->
+  <!-- 这永远不会触发！原生点击被阻止 -->
   <ClickableCard @click="handleClick">
-    Click me
+    点击我
   </ClickableCard>
 </template>
 ```
 
-**Why it fails:**
-1. `click` is declared in `emits`
-2. Vue treats `@click` as a component event listener
-3. Native click on the `<div>` doesn't trigger component event
-4. Since `emit('click')` is never called, handler never fires
+**为什么失败：**
+1. `click` 在 `emits` 中声明
+2. Vue 将 `@click` 视为组件事件监听器
+3. `<div>` 上的原生点击不会触发组件事件
+4. 由于 `emit('click')` 从未被调用，处理器永远不会触发
 
-## The Solution
+## 解决方案
 
-**Option 1: Emit the event explicitly:**
+**方案 1：显式 emit 事件：**
 ```vue
 <!-- ClickableCard.vue -->
 <script setup>
@@ -62,23 +62,23 @@ const emit = defineEmits(['click', 'select'])
 </script>
 
 <template>
-  <!-- Explicitly emit click when div is clicked -->
+  <!-- 在 div 被点击时显式 emit click -->
   <div class="card" @click="emit('click', $event)">
     <slot></slot>
   </div>
 </template>
 ```
 
-**Option 2: Don't declare native events (use fallthrough):**
+**方案 2：不声明原生事件（使用透传）：**
 ```vue
 <!-- ClickableCard.vue -->
 <script setup>
-// Only declare custom events, not native ones
+// 只声明自定义事件，不声明原生事件
 const emit = defineEmits(['select', 'custom-action'])
 </script>
 
 <template>
-  <!-- Native @click from parent falls through to this div -->
+  <!-- 来自父组件的原生 @click 透传到这个 div -->
   <div class="card">
     <slot></slot>
   </div>
@@ -88,40 +88,40 @@ const emit = defineEmits(['select', 'custom-action'])
 ```vue
 <!-- Parent.vue -->
 <template>
-  <!-- Native click falls through and works -->
+  <!-- 原生点击透传并工作 -->
   <ClickableCard @click="handleClick">
-    Click me
+    点击我
   </ClickableCard>
 </template>
 ```
 
-## Native Events Affected
+## 受影响的原生事件
 
-This applies to any native DOM event you might declare:
+这适用于你可能声明的任何原生 DOM 事件：
 
-| Event | Behavior When Declared |
+| 事件 | 声明时的行为 |
 |-------|----------------------|
-| `click` | Only responds to `emit('click')`, not native clicks |
-| `input` | Only responds to `emit('input')`, not native input |
-| `change` | Only responds to `emit('change')`, not native change |
-| `focus` | Only responds to `emit('focus')`, not native focus |
-| `blur` | Only responds to `emit('blur')`, not native blur |
-| `submit` | Only responds to `emit('submit')`, not native form submit |
-| `keydown` | Only responds to `emit('keydown')`, not native keydown |
+| `click` | 只响应 `emit('click')`，不响应原生点击 |
+| `input` | 只响应 `emit('input')`，不响应原生输入 |
+| `change` | 只响应 `emit('change')`，不响应原生变更 |
+| `focus` | 只响应 `emit('focus')`，不响应原生聚焦 |
+| `blur` | 只响应 `emit('blur')`，不响应原生失焦 |
+| `submit` | 只响应 `emit('submit')`，不响应原生表单提交 |
+| `keydown` | 只响应 `emit('keydown')`，不响应原生按键 |
 
-## When This Is Intentional
+## 何时这是故意的
 
-Sometimes you WANT to intercept native events:
+有时候你确实想要拦截原生事件：
 
 ```vue
 <!-- CustomInput.vue -->
 <script setup>
-// Intentionally intercept 'input' to transform the value
+// 故意拦截 'input' 来转换值
 const emit = defineEmits(['input', 'update:modelValue'])
 
 function handleInput(event) {
   const transformedValue = event.target.value.toUpperCase()
-  emit('input', transformedValue) // Emit transformed value, not raw event
+  emit('input', transformedValue) // emit 转换后的值，而不是原始事件
   emit('update:modelValue', transformedValue)
 }
 </script>
@@ -131,32 +131,33 @@ function handleInput(event) {
 </template>
 ```
 
-Here, declaring `input` is correct because you want to intercept and transform the native event before passing it to the parent.
+在这里，声明 `input` 是正确的，因为你想要在将原生事件传递给父组件之前拦截并转换它。
 
-## Debugging Tips
+## 调试技巧
 
-If your click handlers aren't firing:
+如果你的点击处理器不触发：
 
-1. Check if the event is declared in `emits`
-2. If declared, ensure you're calling `emit('click')` somewhere
-3. If you want native behavior, remove from `emits` declaration
-4. Use Vue DevTools to see which events are being emitted
+1. 检查事件是否在 `emits` 中声明
+2. 如果声明了，确保你在某处调用了 `emit('click')`
+3. 如果你想要原生行为，从 `emits` 声明中移除
+4. 使用 Vue DevTools 查看正在 emit 哪些事件
 
 ```vue
 <script setup>
 const emit = defineEmits(['click'])
 
 function handleClick(event) {
-  console.log('Native click received, now emitting component event')
+  console.log('收到原生点击，现在 emit 组件事件')
   emit('click', event)
 }
 </script>
 
 <template>
-  <div @click="handleClick">Click me</div>
+  <div @click="handleClick">点击我</div>
 </template>
 ```
 
-## Reference
-- [Vue.js Component Events](https://vuejs.org/guide/components/events.html)
-- [Vue.js Fallthrough Attributes](https://vuejs.org/guide/components/attrs.html)
+## 参考
+
+- [Vue.js 组件事件](https://vuejs.org/guide/components/events.html)
+- [Vue.js 透传属性](https://vuejs.org/guide/components/attrs.html)

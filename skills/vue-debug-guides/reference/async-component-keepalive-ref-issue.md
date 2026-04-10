@@ -1,14 +1,14 @@
-# Async Components with keep-alive Ref Issues
+# 异步组件与 keep-alive 的 Ref 问题
 
-## Rule
+## 规则
 
-When using `<keep-alive>`, `<component>`, and `defineAsyncComponent` together, be aware that template refs can become undefined when the component is re-activated after being deactivated.
+当一起使用 `<keep-alive>`、`<component>` 和 `defineAsyncComponent` 时，要注意模板 ref 在组件停用后重新激活时可能会变为 undefined。
 
-## Why This Matters
+## 为什么这很重要
 
-This is a known Vue issue where the ref binding works correctly on first activation but becomes undefined on subsequent activations. This can cause runtime errors when trying to access component methods or properties through refs.
+这是一个已知的 Vue 问题，其中 ref 绑定在首次激活时正常工作，但在后续激活时变为 undefined。当尝试通过 ref 访问组件方法或属性时，这可能导致运行时错误。
 
-## Problem Scenario
+## 问题场景
 
 ```vue
 <script setup>
@@ -22,7 +22,7 @@ const currentComponent = ref(AsyncWidget)
 const widgetRef = ref(null)
 
 function callWidgetMethod() {
-  // May be undefined after component reactivation!
+  // 在组件重新激活后可能是 undefined！
   widgetRef.value?.doSomething()
 }
 </script>
@@ -34,9 +34,9 @@ function callWidgetMethod() {
 </template>
 ```
 
-## Workarounds
+## 解决方案
 
-### Option 1: Use onActivated to re-establish ref access
+### 选项 1：使用 onActivated 重新建立 ref 访问
 
 ```vue
 <script setup>
@@ -49,7 +49,7 @@ const AsyncWidget = defineAsyncComponent(() =>
 const currentComponent = ref(AsyncWidget)
 const widgetRef = ref(null)
 
-// Use a computed or method that waits for ref to be available
+// 使用等待 ref 可用的计算属性或方法
 async function callWidgetMethod() {
   await nextTick()
   if (widgetRef.value) {
@@ -59,19 +59,19 @@ async function callWidgetMethod() {
 </script>
 ```
 
-### Option 2: Avoid mixing all three patterns
+### 选项 2：避免混合所有三种模式
 
-If possible, use one of these alternatives:
+如果可能，使用以下替代方案之一：
 
 ```vue
-<!-- Option A: Don't use keep-alive with async components -->
+<!-- 选项 A：不要将 keep-alive 与异步组件一起使用 -->
 <template>
   <component :is="currentComponent" ref="widgetRef" />
 </template>
 
-<!-- Option B: Use static component with keep-alive -->
+<!-- 选项 B：使用静态组件与 keep-alive -->
 <script setup>
-import Widget from './Widget.vue'  // Regular import
+import Widget from './Widget.vue'  // 普通导入
 </script>
 <template>
   <keep-alive>
@@ -80,7 +80,7 @@ import Widget from './Widget.vue'  // Regular import
 </template>
 ```
 
-### Option 3: Use provide/inject instead of refs
+### 选项 3：使用 provide/inject 而不是 refs
 
 ```vue
 <!-- Parent.vue -->
@@ -91,22 +91,22 @@ const sharedState = ref({ /* shared data */ })
 provide('widgetState', sharedState)
 </script>
 
-<!-- Widget.vue (async component) -->
+<!-- Widget.vue (异步组件) -->
 <script setup>
 import { inject } from 'vue'
 const widgetState = inject('widgetState')
 </script>
 ```
 
-## Key Points
+## 关键点
 
-1. This is a known issue when combining `<keep-alive>`, `<component :is>`, and `defineAsyncComponent`
-2. Refs may become undefined after component deactivation/reactivation
-3. Use `nextTick` and null checks when accessing refs
-4. Consider alternative patterns like provide/inject for cross-component communication
-5. Test thoroughly when using this combination
+1. 这是结合 `<keep-alive>`、`<component :is>` 和 `defineAsyncComponent` 时的已知问题
+2. Refs 可能在组件停用/重新激活后变为 undefined
+3. 访问 refs 时使用 `nextTick` 和空检查
+4. 考虑使用 provide/inject 等替代模式进行跨组件通信
+5. 使用此组合时彻底测试
 
-## References
+## 参考资料
 
-- [Vue.js GitHub Discussion #11334](https://github.com/orgs/vuejs/discussions/11334)
-- [Vue.js Async Components Documentation](https://vuejs.org/guide/components/async)
+- [Vue.js GitHub 讨论 #11334](https://github.com/orgs/vuejs/discussions/11334)
+- [Vue.js 异步组件文档](https://vuejs.org/guide/components/async)

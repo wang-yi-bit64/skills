@@ -1,35 +1,35 @@
 ---
-title: v-model.number Uses parseFloat Not valueAsNumber
+title: v-model.number 使用 parseFloat 而非 valueAsNumber
 impact: MEDIUM
-impactDescription: .number modifier returns empty string for empty input and uses parseFloat, not native valueAsNumber
+impactDescription: .number 修饰符对空输入返回空字符串且使用 parseFloat，而不是原生的 valueAsNumber
 type: capability
 tags: [vue3, v-model, forms, input, number, type-coercion, modifiers]
 ---
 
-# v-model.number Uses parseFloat Not valueAsNumber
+# v-model.number 使用 parseFloat 而非 valueAsNumber
 
-**Impact: MEDIUM** - The `.number` modifier doesn't behave like the native `valueAsNumber` property. It returns an empty string (not NaN) for empty inputs, and uses `parseFloat()` which has different parsing rules. This can cause unexpected type issues in calculations and validations.
+**影响程度：中等** - `.number` 修饰符的行为与原生的 `valueAsNumber` 属性不同。它对空输入返回空字符串（不是 NaN），并使用 `parseFloat()`，后者有不同的解析规则。这可能在计算和验证中导致意外的类型问题。
 
-Understanding these differences is crucial when working with numeric forms, especially for calculations, min/max validation, or when interfacing with APIs that expect strict number types.
+理解这些差异对于处理数字表单至关重要，特别是在计算、最小/最大验证或与期望严格数字类型的 API 交互时。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Expect empty string (not 0 or NaN) when input is cleared with `.number` modifier
-- [ ] Handle the empty string case in your validation and calculations
-- [ ] Remember `.number` uses parseFloat - "123abc" becomes 123, not NaN
-- [ ] For strict numeric parsing, add custom validation
+- [ ] 使用 `.number` 修饰符时，期望空输入返回空字符串（而不是 0 或 NaN）
+- [ ] 在验证和计算中处理空字符串情况
+- [ ] 记住 `.number` 使用 parseFloat - "123abc" 变成 123，而不是 NaN
+- [ ] 对于严格的数字解析，添加自定义验证
 
-**Key Differences:**
+**关键差异：**
 
-| Scenario | `.number` modifier | Native `valueAsNumber` |
-|----------|-------------------|----------------------|
-| Empty input | `''` (empty string) | `NaN` |
+| 场景 | `.number` 修饰符 | 原生 `valueAsNumber` |
+|------|------------------|---------------------|
+| 空输入 | `''`（空字符串） | `NaN` |
 | `"123"` | `123` | `123` |
 | `"123.45"` | `123.45` | `123.45` |
 | `"123abc"` | `123` | `NaN` |
-| `"abc"` | `'abc'` (original string) | `NaN` |
+| `"abc"` | `'abc'`（原始字符串） | `NaN` |
 
-**Problem - Unexpected types:**
+**问题 - 意外的类型：**
 ```html
 <script setup>
 import { ref, computed } from 'vue'
@@ -38,27 +38,27 @@ const price = ref(0)
 const quantity = ref(1)
 
 const total = computed(() => {
-  // PROBLEM: price might be '' (empty string) when input is cleared
-  return price.value * quantity.value  // '' * 1 = 0, but typeof is still number
+  // 问题：输入清除时 price 可能是 ''（空字符串）
+  return price.value * quantity.value  // '' * 1 = 0，但 typeof 仍是 number
 })
 
 function validatePrice() {
-  // PROBLEM: This check fails when input is empty
+  // 问题：当输入为空时，此检查失败
   if (typeof price.value !== 'number') {
-    // Never enters here! '' is still treated as "processed"
+    // 永远不会进入这里！'' 仍被视为"已处理"
   }
 
-  // PROBLEM: parseFloat("$100") returns NaN, but "100abc" returns 100
+  // 问题：parseFloat("$100") 返回 NaN，但 "100abc" 返回 100
 }
 </script>
 
 <template>
   <input v-model.number="price" type="number">
-  <!-- When user clears input, price.value becomes '' not 0 or NaN -->
+  <!-- 当用户清除输入时，price.value 变成 '' 而不是 0 或 NaN -->
 </template>
 ```
 
-**Solution - Handle empty string explicitly:**
+**解决方案 - 显式处理空字符串：**
 ```html
 <script setup>
 import { ref, computed } from 'vue'
@@ -67,12 +67,12 @@ const price = ref(0)
 const quantity = ref(1)
 
 const total = computed(() => {
-  // CORRECT: Handle empty string case
+  // 正确：处理空字符串情况
   const priceNum = price.value === '' ? 0 : price.value
   return priceNum * quantity.value
 })
 
-// Or use a wrapper computed for safer access
+// 或使用包装计算属性以更安全地访问
 const safePrice = computed(() => {
   if (price.value === '' || price.value === null) return 0
   return Number(price.value) || 0
@@ -81,11 +81,11 @@ const safePrice = computed(() => {
 
 <template>
   <input v-model.number="price" type="number" min="0">
-  <p>Total: ${{ total.toFixed(2) }}</p>
+  <p>总计：${{ total.toFixed(2) }}</p>
 </template>
 ```
 
-**Solution - Custom input handling for strict parsing:**
+**解决方案 - 自定义输入处理以实现严格解析：**
 ```html
 <script setup>
 import { ref } from 'vue'
@@ -95,23 +95,23 @@ const price = ref(0)
 function handlePriceInput(event) {
   const value = event.target.value
 
-  // Strict parsing - only accept valid numbers
+  // 严格解析 - 只接受有效数字
   const parsed = parseFloat(value)
 
   if (value === '') {
-    price.value = 0  // Or null, depending on your needs
+    price.value = 0  // 或 null，取决于你的需求
   } else if (!isNaN(parsed) && isFinite(parsed)) {
-    // Additional check: ensure entire string is numeric
+    // 额外检查：确保整个字符串是数字
     if (/^-?\d*\.?\d+$/.test(value.trim())) {
       price.value = parsed
     }
   }
-  // Invalid input - keep previous value
+  // 无效输入 - 保持之前的值
 }
 </script>
 
 <template>
-  <!-- Manual binding for strict numeric control -->
+  <!-- 手动绑定以实现严格的数字控制 -->
   <input
     :value="price"
     @input="handlePriceInput"
@@ -120,5 +120,5 @@ function handlePriceInput(event) {
 </template>
 ```
 
-## Reference
-- [Vue.js Form Input Bindings - .number](https://vuejs.org/guide/essentials/forms.html#number)
+## 参考资料
+- [Vue.js 表单输入绑定 - .number](https://vuejs.org/guide/essentials/forms.html#number)

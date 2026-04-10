@@ -1,46 +1,46 @@
 ---
-title: Cannot Mix Runtime and Type Declarations in defineEmits
+title: 不能混合使用 defineEmits 的运行时和类型声明
 impact: HIGH
-impactDescription: Using both array/object syntax AND TypeScript generics in defineEmits causes compile errors
+impactDescription: 在 defineEmits 中同时使用数组/对象语法和 TypeScript 泛型导致编译错误
 type: gotcha
 tags: [vue3, defineEmits, typescript, compilation-error, script-setup]
 ---
 
-# Cannot Mix Runtime and Type Declarations in defineEmits
+# 不能混合使用 defineEmits 的运行时和类型声明
 
-**Impact: HIGH** - `defineEmits` supports two declaration styles: runtime (array/object syntax) and type-based (TypeScript generics). You CANNOT use both at the same time. Attempting to do so results in a compile-time error.
+**影响级别：高** - `defineEmits` 支持两种声明风格：运行时（数组/对象语法）和基于类型（TypeScript 泛型）。你不能同时使用两者。尝试这样做会导致编译时错误。
 
-This is a common mistake when learning Vue 3 with TypeScript.
+这是在学习 Vue 3 + TypeScript 时的常见错误。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Choose ONE declaration style: runtime OR type-based
-- [ ] For TypeScript projects, prefer type-based declaration
-- [ ] For JavaScript projects, use runtime (array/object) declaration
-- [ ] Never pass arguments when using generic type parameter
+- [ ] 选择一种声明风格：运行时或基于类型
+- [ ] 对于 TypeScript 项目，优先使用基于类型的声明
+- [ ] 对于 JavaScript 项目，使用运行时（数组/对象）声明
+- [ ] 使用泛型类型参数时永远不要传递参数
 
-## The Problem
+## 问题
 
-**Incorrect - Mixing both styles:**
+**错误 - 混合两种风格：**
 ```vue
 <script setup lang="ts">
-// ERROR: Cannot use both type argument and runtime argument
+// 错误：不能同时使用类型参数和运行时参数
 const emit = defineEmits<{
   submit: [data: FormData]
-}>(['submit'])  // This array argument causes the error!
+}>(['submit'])  // 这个数组参数导致错误！
 </script>
 ```
 
-**Compiler error:**
+**编译器错误：**
 ```
 defineEmits() cannot accept both type and non-type arguments at the same time.
 Use one or the other.
 ```
 
-**Also incorrect:**
+**同样错误：**
 ```vue
 <script setup lang="ts">
-// ERROR: Same problem with object syntax
+// 错误：对象语法同样有问题
 const emit = defineEmits<{
   submit: [data: FormData]
 }>({
@@ -49,24 +49,24 @@ const emit = defineEmits<{
 </script>
 ```
 
-## Correct: Type-Based Declaration (TypeScript)
+## 正确：基于类型的声明（TypeScript）
 
 ```vue
 <script setup lang="ts">
-// CORRECT: Type argument only, no runtime argument
+// 正确：只有类型参数，没有运行时参数
 const emit = defineEmits<{
   submit: [data: FormData]
   cancel: []
   'update:modelValue': [value: string]
 }>()
 
-emit('submit', formData)  // TypeScript validates this
+emit('submit', formData)  // TypeScript 验证这个
 emit('cancel')
-emit('unknown')  // TypeScript error: unknown event
+emit('unknown')  // TypeScript 错误：未知事件
 </script>
 ```
 
-**Alternative call signature syntax:**
+**替代调用签名语法：**
 ```vue
 <script setup lang="ts">
 const emit = defineEmits<{
@@ -77,12 +77,12 @@ const emit = defineEmits<{
 </script>
 ```
 
-## Correct: Runtime Declaration (JavaScript or Simple Cases)
+## 正确：运行时声明（JavaScript 或简单情况）
 
-**Array syntax:**
+**数组语法：**
 ```vue
 <script setup>
-// CORRECT: Runtime array, no type argument
+// 正确：只有运行时数组，没有类型参数
 const emit = defineEmits(['submit', 'cancel', 'update:modelValue'])
 
 emit('submit', formData)
@@ -90,10 +90,10 @@ emit('cancel')
 </script>
 ```
 
-**Object syntax with validation:**
+**带验证的对象语法：**
 ```vue
 <script setup>
-// CORRECT: Runtime object for validation
+// 正确：运行时对象用于验证
 const emit = defineEmits({
   submit: (data) => {
     if (!data?.email) {
@@ -102,14 +102,14 @@ const emit = defineEmits({
     }
     return true
   },
-  cancel: null  // No validation
+  cancel: null  // 无验证
 })
 </script>
 ```
 
-## Adding Validation to Type-Based Emits
+## 为基于类型的 Emits 添加验证
 
-If you want TypeScript types AND runtime validation, define the validator separately:
+如果你想要 TypeScript 类型和运行时验证，分别定义验证器：
 
 ```vue
 <script setup lang="ts">
@@ -118,12 +118,12 @@ interface FormData {
   message: string
 }
 
-// Type-based declaration for TypeScript
+// 基于类型的声明用于 TypeScript
 const emit = defineEmits<{
   submit: [data: FormData]
 }>()
 
-// Separate validation function
+// 单独的验证函数
 function emitSubmit(data: FormData) {
   if (!data.email.includes('@')) {
     console.warn('Invalid email format')
@@ -138,33 +138,33 @@ function emitSubmit(data: FormData) {
 </template>
 ```
 
-## Choosing Between Styles
+## 风格选择
 
-| Style | Use When | Benefits |
-|-------|----------|----------|
-| Type-based | TypeScript project | Compile-time checking, IDE support |
-| Array | JavaScript, simple events | Simple, no types needed |
-| Object | Need runtime validation | Validates payloads at runtime |
+| 风格 | 使用场景 | 好处 |
+|------|----------|------|
+| 基于类型 | TypeScript 项目 | 编译时检查、IDE 支持 |
+| 数组 | JavaScript，简单事件 | 简单，不需要类型 |
+| 对象 | 需要运行时验证 | 在运行时验证负载 |
 
-**Recommendation:** In TypeScript projects, use type-based declaration. It provides the best developer experience with autocompletion and type checking.
+**建议：** 在 TypeScript 项目中，使用基于类型的声明。它提供最佳开发体验，自动完成和类型检查。
 
-## Same Rule Applies to defineProps
+## 同样适用于 defineProps
 
-This restriction also applies to `defineProps`:
+此限制也适用于 `defineProps`：
 
 ```vue
 <script setup lang="ts">
-// ERROR: Cannot mix
+// 错误：不能混合
 const props = defineProps<{ name: string }>({ name: String })
 
-// CORRECT: Type-based only
+// 正确：只有基于类型的
 const props = defineProps<{ name: string }>()
 
-// CORRECT: Runtime only
+// 正确：只有运行时的
 const props = defineProps({ name: String })
 </script>
 ```
 
-## Reference
+## 参考资料
 - [Vue.js SFC script setup - defineEmits](https://vuejs.org/api/sfc-script-setup.html#defineprops-defineemits)
-- [Vue.js TypeScript with Composition API](https://vuejs.org/guide/typescript/composition-api.html#typing-component-emits)
+- [Vue.js TypeScript 与组合式 API](https://vuejs.org/guide/typescript/composition-api.html#typing-component-emits)

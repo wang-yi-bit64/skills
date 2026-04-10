@@ -1,52 +1,52 @@
 ---
-title: Follow Composable Naming Convention and Return Pattern
+title: 遵循组合式函数命名约定和返回模式
 impact: MEDIUM
-impactDescription: Inconsistent composable patterns lead to confusing APIs and reactivity issues when destructuring
+impactDescription: 不一致的组合式函数模式导致混乱的 API 和解构时的响应性问题
 type: best-practice
 tags: [vue3, composables, composition-api, naming, conventions, refs]
 ---
 
-# Follow Composable Naming Convention and Return Pattern
+# 遵循组合式函数命名约定和返回模式
 
-**Impact: MEDIUM** - Vue composables should follow established conventions: prefix names with "use" and return plain objects containing refs (not reactive objects). Returning reactive objects causes reactivity loss when destructuring, while inconsistent naming makes code harder to understand.
+**影响级别：中等** - Vue 组合式函数应遵循既定约定：名称前缀为"use"并返回包含 refs（不是响应式对象）的普通对象。返回响应式对象会导致解构时响应性丢失，而不一致的命名使代码更难理解。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Name composables with "use" prefix (e.g., `useMouse`, `useFetch`, `useAuth`)
-- [ ] Return a plain object containing refs, not a reactive object
-- [ ] Allow both destructuring and object-style access
-- [ ] Document the returned refs for consumers
+- [ ] 用"use"前缀命名组合式函数（例如，`useMouse`、`useFetch`、`useAuth`）
+- [ ] 返回包含 refs 的普通对象，而不是响应式对象
+- [ ] 允许解构和对象样式访问
+- [ ] 为消费者记录返回的 refs
 
-**Incorrect:**
+**错误代码：**
 ```javascript
-// WRONG: No "use" prefix - unclear it's a composable
+// 错误：没有"use"前缀 - 不清楚这是组合式函数
 export function mousePosition() {
   const x = ref(0)
   const y = ref(0)
   return { x, y }
 }
 
-// WRONG: Returning reactive object - destructuring loses reactivity
+// 错误：返回响应式对象 - 解构会丢失响应性
 export function useMouse() {
   const state = reactive({
     x: 0,
     y: 0
   })
-  // When consumer destructures: const { x, y } = useMouse()
-  // x and y become plain values, not reactive!
+  // 当消费者解构时：const { x, y } = useMouse()
+  // x 和 y 变成普通值，而不是响应式的！
   return state
 }
 
-// WRONG: Returning single ref directly - inconsistent API
+// 错误：直接返回单个 ref - API 不一致
 export function useCounter() {
   const count = ref(0)
-  return count  // Consumer must use .value everywhere
+  return count  // 消费者必须在各处使用 .value
 }
 ```
 
-**Correct:**
+**正确代码：**
 ```javascript
-// CORRECT: "use" prefix and returns plain object with refs
+// 正确："use"前缀并返回包含 refs 的普通对象
 export function useMouse() {
   const x = ref(0)
   const y = ref(0)
@@ -59,41 +59,41 @@ export function useMouse() {
   onMounted(() => window.addEventListener('mousemove', update))
   onUnmounted(() => window.removeEventListener('mousemove', update))
 
-  // Return plain object containing refs
+  // 返回包含 refs 的普通对象
   return { x, y }
 }
 
-// Consumer can destructure and keep reactivity
+// 消费者可以解构并保持响应性
 const { x, y } = useMouse()
-watch(x, (newX) => console.log('x changed:', newX))  // Works!
+watch(x, (newX) => console.log('x changed:', newX))  // 工作！
 
-// Or use as object if preferred
+// 或者按对象使用
 const mouse = useMouse()
 console.log(mouse.x.value)
 ```
 
-## Using reactive() Wrapper for Auto-Unwrapping
+## 使用 reactive() 包装器实现自动解包
 
-If consumers prefer auto-unwrapping (no `.value`), they can wrap the result:
+如果消费者喜欢自动解包（不需要 `.value`），可以包装结果：
 
 ```javascript
 import { reactive } from 'vue'
 import { useMouse } from './composables/useMouse'
 
-// Wrapping in reactive() links the refs
+// 在 reactive() 中包装会链接 refs
 const mouse = reactive(useMouse())
 
-// Now access without .value
-console.log(mouse.x)  // Auto-unwrapped, still reactive
+// 现在访问不需要 .value
+console.log(mouse.x)  // 自动解包，仍然响应式
 
-// But DON'T destructure from this!
-const { x } = reactive(useMouse())  // WRONG: loses reactivity again
+// 但不要从这里解构！
+const { x } = reactive(useMouse())  // 错误：再次丢失响应性
 ```
 
-## Pattern: Returning Both State and Actions
+## 模式：同时返回状态和操作
 
 ```javascript
-// Composable with state AND methods
+// 带状态和方法组合式函数
 export function useCounter(initialValue = 0) {
   const count = ref(initialValue)
   const doubleCount = computed(() => count.value * 2)
@@ -110,7 +110,7 @@ export function useCounter(initialValue = 0) {
     count.value = initialValue
   }
 
-  // Return all refs and functions in plain object
+  // 在普通对象中返回所有 refs 和函数
   return {
     count,
     doubleCount,
@@ -120,20 +120,20 @@ export function useCounter(initialValue = 0) {
   }
 }
 
-// Usage
+// 使用
 const { count, doubleCount, increment, reset } = useCounter(10)
 ```
 
-## Naming Convention Examples
+## 命名约定示例
 
-| Good Name | Bad Name | Reason |
-|-----------|----------|--------|
-| `useFetch` | `fetch` | Conflicts with native fetch |
-| `useAuth` | `authStore` | "Store" implies Pinia/Vuex |
-| `useLocalStorage` | `localStorage` | Conflicts with native API |
-| `useFormValidation` | `validateForm` | Sounds like a one-shot function |
-| `useWindowSize` | `getWindowSize` | "get" implies synchronous getter |
+| 好名称 | 坏名称 | 原因 |
+|--------|--------|------|
+| `useFetch` | `fetch` | 与原生 fetch 冲突 |
+| `useAuth` | `authStore` | "Store" 暗示 Pinia/Vuex |
+| `useLocalStorage` | `localStorage` | 与原生 API 冲突 |
+| `useFormValidation` | `validateForm` | 听起来像一次性函数 |
+| `useWindowSize` | `getWindowSize` | "get" 暗示同步 getter |
 
-## Reference
-- [Vue.js Composables - Conventions and Best Practices](https://vuejs.org/guide/reusability/composables.html#conventions-and-best-practices)
-- [Vue.js Composables - Return Values](https://vuejs.org/guide/reusability/composables.html#return-values)
+## 参考资料
+- [Vue.js 组合式函数 - 约定和最佳实践](https://vuejs.org/guide/reusability/composables.html#conventions-and-best-practices)
+- [Vue.js 组合式函数 - 返回值](https://vuejs.org/guide/reusability/composables.html#return-values)

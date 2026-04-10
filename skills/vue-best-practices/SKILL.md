@@ -1,154 +1,154 @@
 ---
 name: vue-best-practices
-description: MUST be used for Vue.js tasks. Strongly recommends Composition API with `<script setup>` and TypeScript as the standard approach. Covers Vue 3, SSR, Volar, vue-tsc. Load for any Vue, .vue files, Vue Router, Pinia, or Vite with Vue work. ALWAYS use Composition API unless the project explicitly requires Options API.
+description: 必须用于 Vue.js 任务。强烈推荐组合式 API 配合 `<script setup>` 和 TypeScript 作为标准方案。涵盖 Vue 3、SSR、Volar、vue-tsc。在任何 Vue、.vue 文件、Vue Router、Pinia 或 Vite + Vue 工作中加载。除非项目明确要求选项式 API，否则始终使用组合式 API。
 license: MIT
 metadata:
   author: github.com/vuejs-ai
   version: "18.0.0"
 ---
 
-# Vue Best Practices Workflow
+# Vue 最佳实践工作流
 
-Use this skill as an instruction set. Follow the workflow in order unless the user explicitly asks for a different order.
+将此技能用作指令集。按顺序遵循工作流，除非用户明确要求不同的顺序。
 
-## Core Principles
-- **Keep state predictable:** one source of truth, derive everything else.
-- **Make data flow explicit:** Props down, Events up for most cases.
-- **Favor small, focused components:** easier to test, reuse, and maintain.
-- **Avoid unnecessary re-renders:** use computed properties and watchers wisely.
-- **Readability counts:** write clear, self-documenting code.
+## 核心原则
+- **保持状态可预测：** 一个数据源，其他一切由此派生。
+- **使数据流明确：** 大多数情况下 Props 向下，Events 向上。
+- **偏好小型、聚焦的组件：** 更易于测试、复用和维护。
+- **避免不必要的重渲染：** 明智地使用计算属性和侦听器。
+- **可读性很重要：** 编写清晰、自文档化的代码。
 
-## 1) Confirm architecture before coding (required)
+## 1) 编码前确认架构（必需）
 
-- Default stack: Vue 3 + Composition API + `<script setup lang="ts">`.
-- If the project explicitly uses Options API, load `vue-options-api-best-practices` skill if available.
-- If the project explicitly uses JSX, load `vue-jsx-best-practices` skill if available.
+- 默认技术栈：Vue 3 + 组合式 API + `<script setup lang="ts">`。
+- 如果项目明确使用选项式 API，加载 `vue-options-api-best-practices` 技能（如果可用）。
+- 如果项目明确使用 JSX，加载 `vue-jsx-best-practices` 技能（如果可用）。
 
-### 1.1 Must-read core references (required)
+### 1.1 必读核心参考（必需）
 
-- Before implementing any Vue task, make sure to read and apply these core references:
+- 在实现任何 Vue 任务之前，确保阅读并应用这些核心参考：
   - `references/reactivity.md`
   - `references/sfc.md`
   - `references/component-data-flow.md`
   - `references/composables.md`
-- Keep these references in active working context for the entire task, not only when a specific issue appears.
+- 在整个任务期间将这些参考保持在活跃工作上下文中，而不仅仅在出现特定问题时。
 
-### 1.2 Plan component boundaries before coding (required)
+### 1.2 编码前规划组件边界（必需）
 
-Create a brief component map before implementation for any non-trivial feature.
+在实现任何非简单功能之前，创建简要的组件映射。
 
-- Define each component's single responsibility in one sentence.
-- Keep entry/root and route-level view components as composition surfaces by default.
-- Move feature UI and feature logic out of entry/root/view components unless the task is intentionally a tiny single-file demo.
-- Define props/emits contracts for each child component in the map.
-- Prefer a feature folder layout (`components/<feature>/...`, `composables/use<Feature>.ts`) when adding more than one component.
+- 用一句话定义每个组件的单一职责。
+- 默认将入口/根组件和路由级视图组件保持为组合层面。
+- 将功能 UI 和功能逻辑移出入口/根/视图组件，除非任务有意为之是一个小型单文件演示。
+- 在映射中为每个子组件定义 props/emits 契约。
+- 当添加多个组件时，偏好功能文件夹布局（`components/<feature>/...`、`composables/use<Feature>.ts`）。
 
-## 2) Apply essential Vue foundations (required)
+## 2) 应用 Vue 基础要点（必需）
 
-These are essential, must-know foundations. Apply all of them in every Vue task using the core references already loaded in section `1.1`.
+这些是必备的基础知识。使用已在 `1.1` 节加载的核心参考，在每个 Vue 任务中应用所有要点。
 
-### Reactivity
+### 响应式
 
-- Must-read reference from `1.1`: [reactivity](references/reactivity.md)
-- Keep source state minimal (`ref`/`reactive`), derive everything possible with `computed`.
-- Use watchers for side effects if needed.
-- Avoid recomputing expensive logic in templates.
+- 来自 `1.1` 的必读参考：[reactivity](references/reactivity.md)
+- 保持源状态最小化（`ref`/`reactive`），尽可能用 `computed` 派生一切。
+- 如需副作用，使用侦听器。
+- 避免在模板中重复计算昂贵逻辑。
 
-### SFC structure and template safety
+### SFC 结构和模板安全
 
-- Must-read reference from `1.1`: [sfc](references/sfc.md)
-- Keep SFC sections in this order: `<script>` → `<template>` → `<style>`.
-- Keep SFC responsibilities focused; split large components.
-- Keep templates declarative; move branching/derivation to script.
-- Apply Vue template safety rules (`v-html`, list rendering, conditional rendering choices).
+- 来自 `1.1` 的必读参考：[sfc](references/sfc.md)
+- SFC 各部分保持此顺序：`<script>` → `<template>` → `<style>`。
+- 保持 SFC 职责聚焦；拆分大型组件。
+- 保持模板声明式；将分支/派生移到 script 中。
+- 应用 Vue 模板安全规则（`v-html`、列表渲染、条件渲染选择）。
 
-### Keep components focused
+### 保持组件聚焦
 
-Split a component when it has **more than one clear responsibility** (e.g. data orchestration + UI, or multiple independent UI sections).
+当组件有**多个明确职责**时（例如数据编排 + UI，或多个独立 UI 部分），拆分组件。
 
-- Prefer **smaller components + composables** over one “mega component”
-- Move **UI sections** into child components (props in, events out).
-- Move **state/side effects** into composables (`useXxx()`).
+- 偏好**更小的组件 + 组合式函数**，而非一个"巨型组件"
+- 将 **UI 部分**移入子组件（props 进，events 出）。
+- 将 **状态/副作用**移入组合式函数（`useXxx()`）。
 
-Apply objective split triggers. Split the component if **any** condition is true:
+应用客观拆分触发条件。如果满足**任一**条件，拆分组件：
 
-- It owns both orchestration/state and substantial presentational markup for multiple sections.
-- It has 3+ distinct UI sections (for example: form, filters, list, footer/status).
-- A template block is repeated or could become reusable (item rows, cards, list entries).
+- 它同时拥有编排/状态和多个部分的大量展示性标记。
+- 它有 3 个以上不同的 UI 部分（例如：表单、过滤器、列表、页脚/状态）。
+- 模板块被重复或可以复用（项目行、卡片、列表条目）。
 
-Entry/root and route view rule:
+入口/根和路由视图规则：
 
-- Keep entry/root and route view components thin: app shell/layout, provider wiring, and feature composition.
-- Do not place full feature implementations in entry/root/view components when those features contain independent parts.
-- For CRUD/list features (todo, table, catalog, inbox), split at least into:
-  - feature container component
-  - input/form component
-  - list (and/or item) component
-  - footer/actions or filter/status component
-- Allow a single-file implementation only for very small throwaway demos; if chosen, explicitly justify why splitting is unnecessary.
+- 保持入口/根和路由视图组件精简：应用外壳/布局、提供者连接和功能组合。
+- 当功能包含独立部分时，不要在入口/根/视图组件中放置完整的功能实现。
+- 对于 CRUD/列表功能（待办、表格、目录、收件箱），至少拆分为：
+  - 功能容器组件
+  - 输入/表单组件
+  - 列表（和/或条目）组件
+  - 页脚/操作或过滤器/状态组件
+- 仅在非常小的一次性演示中允许单文件实现；如果选择此方式，明确说明为何无需拆分。
 
-### Component data flow
+### 组件数据流
 
-- Must-read reference from `1.1`: [component-data-flow](references/component-data-flow.md)
-- Use props down, events up as the primary model.
-- Use `v-model` only for true two-way component contracts.
-- Use provide/inject only for deep-tree dependencies or shared context.
-- Keep contracts explicit and typed with `defineProps`, `defineEmits`, and `InjectionKey` as needed.
+- 来自 `1.1` 的必读参考：[component-data-flow](references/component-data-flow.md)
+- 使用 props 向下、events 向上作为主要模型。
+- 仅在真正的双向组件契约时使用 `v-model`。
+- 仅在深层树依赖或共享上下文时使用 provide/inject。
+- 使用 `defineProps`、`defineEmits` 和 `InjectionKey` 保持契约明确和类型化。
 
-### Composables
+### 组合式函数
 
-- Must-read reference from `1.1`: [composables](references/composables.md)
-- Extract logic into composables when it is reused, stateful, or side-effect heavy.
-- Keep composable APIs small, typed, and predictable.
-- Separate feature logic from presentational components.
+- 来自 `1.1` 的必读参考：[composables](references/composables.md)
+- 当逻辑被复用、有状态或副作用较重时，提取到组合式函数中。
+- 保持组合式函数 API 小巧、类型化和可预测。
+- 将功能逻辑与展示组件分离。
 
-## 3) Consider optional features only when requirements call for them
+## 3) 仅在需求需要时考虑可选功能
 
-### 3.1 Standard optional features
+### 3.1 标准可选功能
 
-Do not add these by default. Load the matching reference only when the requirement exists.
+不要默认添加。仅在需求存在时加载匹配的参考。
 
-- Slots: parent needs to control child content/layout -> [component-slots](references/component-slots.md)
-- Fallthrough attributes: wrapper/base components must forward attrs/events safely -> [component-fallthrough-attrs](references/component-fallthrough-attrs.md)
-- Built-in component `<KeepAlive>` for stateful view caching -> [component-keep-alive](references/component-keep-alive.md)
-- Built-in component `<Teleport>` for overlays/portals -> [component-teleport](references/component-teleport.md)
-- Built-in component `<Suspense>` for async subtree fallback boundaries -> [component-suspense](references/component-suspense.md)
-- Animation-related features: pick the simplest approach that matches the required motion behavior.
-  - Built-in component `<Transition>` for enter/leave effects -> [transition](references/component-transition.md)
-  - Built-in component `<TransitionGroup>` for animated list mutations -> [transition-group](references/component-transition-group.md)
-  - Class-based animation for non-enter/leave effects -> [animation-class-based-technique](references/animation-class-based-technique.md)
-  - State-driven animation for user-input-driven animation -> [animation-state-driven-technique](references/animation-state-driven-technique.md)
+- 插槽：父组件需要控制子组件内容/布局 -> [component-slots](references/component-slots.md)
+- 透传属性：包装器/基础组件必须安全转发属性/事件 -> [component-fallthrough-attrs](references/component-fallthrough-attrs.md)
+- 内置组件 `<KeepAlive>` 用于有状态视图缓存 -> [component-keep-alive](references/component-keep-alive.md)
+- 内置组件 `<Teleport>` 用于覆盖层/传送 -> [component-teleport](references/component-teleport.md)
+- 内置组件 `<Suspense>` 用于异步子树回退边界 -> [component-suspense](references/component-suspense.md)
+- 动画相关功能：选择与所需运动行为匹配的最简方案。
+  - 内置组件 `<Transition>` 用于进入/离开效果 -> [transition](references/component-transition.md)
+  - 内置组件 `<TransitionGroup>` 用于动画列表变更 -> [transition-group](references/component-transition-group.md)
+  - 基于类的动画用于非进入/离开效果 -> [animation-class-based-technique](references/animation-class-based-technique.md)
+  - 状态驱动动画用于用户输入驱动的动画 -> [animation-state-driven-technique](references/animation-state-driven-technique.md)
 
-### 3.2 Less-common optional features
+### 3.2 较少使用的可选功能
 
-Use these only when there is explicit product or technical need.
+仅在有明显的产品或技术需求时使用。
 
-- Directives: behavior is DOM-specific and not a good composable/component fit -> [directives](references/directives.md)
-- Async components: heavy/rarely-used UI should be lazy loaded -> [component-async](references/component-async.md)
-- Render functions only when templates cannot express the requirement -> [render-functions](references/render-functions.md)
-- Plugins when behavior must be installed app-wide -> [plugins](references/plugins.md)
-- State management patterns: app-wide shared state crosses feature boundaries -> [state-management](references/state-management.md)
+- 指令：行为是 DOM 特定的且不适合作为组合式函数/组件 -> [directives](references/directives.md)
+- 异步组件：重型/很少使用的 UI 应懒加载 -> [component-async](references/component-async.md)
+- 渲染函数仅在模板无法表达需求时 -> [render-functions](references/render-functions.md)
+- 插件当行为必须全局安装时 -> [plugins](references/plugins.md)
+- 状态管理模式：跨功能边界的应用全局共享状态 -> [state-management](references/state-management.md)
 
-## 4) Run performance optimization after behavior is correct
+## 4) 行为正确后进行性能优化
 
-Performance work is a post-functionality pass. Do not optimize before core behavior is implemented and verified.
+性能优化是功能完成后的步骤。在核心行为实现和验证之前不要优化。
 
-- Large list rendering bottlenecks -> [perf-virtualize-large-lists](references/perf-virtualize-large-lists.md)
-- Static subtrees re-rendering unnecessarily -> [perf-v-once-v-memo-directives](references/perf-v-once-v-memo-directives.md)
-- Over-abstraction in hot list paths -> [perf-avoid-component-abstraction-in-lists](references/perf-avoid-component-abstraction-in-lists.md)
-- Expensive updates triggered too often -> [updated-hook-performance](references/updated-hook-performance.md)
+- 大列表渲染瓶颈 -> [perf-virtualize-large-lists](references/perf-virtualize-large-lists.md)
+- 静态子树不必要的重渲染 -> [perf-v-once-v-memo-directives](references/perf-v-once-v-memo-directives.md)
+- 热列表路径中的过度抽象 -> [perf-avoid-component-abstraction-in-lists](references/perf-avoid-component-abstraction-in-lists.md)
+- 昂贵的更新触发过于频繁 -> [updated-hook-performance](references/updated-hook-performance.md)
 
-## 5) Final self-check before finishing
+## 5) 完成前最终自检
 
-- Core behavior works and matches requirements.
-- All must-read references were read and applied.
-- Reactivity model is minimal and predictable.
-- SFC structure and template rules are followed.
-- Components are focused and well-factored, splitting when needed.
-- Entry/root and route view components remain composition surfaces unless there is an explicit small-demo exception.
-- Component split decisions are explicit and defensible (responsibility boundaries are clear).
-- Data flow contracts are explicit and typed.
-- Composables are used where reuse/complexity justifies them.
-- Moved state/side effects into composables if applicable
-- Optional features are used only when requirements demand them.
-- Performance changes were applied only after functionality was complete.
+- 核心行为正常且符合需求。
+- 所有必读参考已阅读并应用。
+- 响应式模型最小且可预测。
+- SFC 结构和模板规则已遵循。
+- 组件聚焦且结构良好，需要时进行了拆分。
+- 入口/根和路由视图组件保持为组合层面，除非有明确的小演示例外。
+- 组件拆分决策明确且有理有据（职责边界清晰）。
+- 数据流契约明确且类型化。
+- 组合式函数在复用/复杂性需要时使用。
+- 如适用，状态/副作用已移入组合式函数。
+- 可选功能仅在需求需要时使用。
+- 性能变更仅在功能完成后应用。

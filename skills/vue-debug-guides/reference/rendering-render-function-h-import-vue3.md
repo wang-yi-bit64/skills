@@ -1,43 +1,43 @@
 ---
-title: Import h Globally in Vue 3 Render Functions
+title: 在 Vue 3 渲染函数中全局导入 h
 impact: HIGH
-impactDescription: Vue 3 requires explicit h import; using Vue 2 patterns causes runtime errors
+impactDescription: Vue 3 需要显式 h 导入；使用 Vue 2 模式会导致运行时错误
 type: gotcha
 tags: [vue3, render-function, migration, h, vnode, breaking-change]
 ---
 
-# Import h Globally in Vue 3 Render Functions
+# 在 Vue 3 渲染函数中全局导入 h
 
-**Impact: HIGH** - In Vue 2, the `h` function (createElement) was passed as an argument to render functions. In Vue 3, `h` must be explicitly imported from 'vue'. Using Vue 2 patterns causes runtime errors.
+**影响等级：高** - 在 Vue 2 中，`h` 函数（createElement）作为参数传递给渲染函数。在 Vue 3 中，`h` 必须从 'vue' 显式导入。使用 Vue 2 模式会导致运行时错误。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Import `h` from 'vue' at the top of files using render functions
-- [ ] Remove the `h` parameter from render function signatures
-- [ ] Update all render functions when migrating from Vue 2
+- [ ] 在使用渲染函数的文件顶部从 'vue' 导入 `h`
+- [ ] 从渲染函数签名中移除 `h` 参数
+- [ ] 从 Vue 2 迁移时更新所有渲染函数
 
-**Incorrect (Vue 2 pattern - broken in Vue 3):**
+**错误示例（Vue 2 模式 - 在 Vue 3 中损坏）：**
 ```js
-// WRONG: Vue 2 pattern - h is not passed as argument in Vue 3
+// 错误：Vue 2 模式 - h 不作为参数传递
 export default {
-  render(h) {  // h is undefined in Vue 3!
+  render(h) {  // h 在 Vue 3 中是 undefined！
     return h('div', [
       h('span', 'Hello')
     ])
   }
 }
 
-// WRONG: Using createElement alias from Vue 2
+// 错误：使用 Vue 2 的 createElement 别名
 export default {
-  render(createElement) {  // Also undefined
+  render(createElement) {  // 也是 undefined
     return createElement('div', 'Hello')
   }
 }
 ```
 
-**Correct (Vue 3 pattern):**
+**正确示例（Vue 3 模式）：**
 ```js
-// CORRECT: Import h from vue
+// 正确：从 vue 导入 h
 import { h } from 'vue'
 
 export default {
@@ -49,7 +49,7 @@ export default {
 }
 ```
 
-## With Composition API
+## 结合组合式 API
 
 ```js
 import { h, ref } from 'vue'
@@ -58,7 +58,7 @@ export default {
   setup() {
     const count = ref(0)
 
-    // Return a render function from setup
+    // 从 setup 返回渲染函数
     return () => h('div', [
       h('button', { onClick: () => count.value++ }, `Count: ${count.value}`)
     ])
@@ -66,7 +66,7 @@ export default {
 }
 ```
 
-## With script setup (Not Recommended)
+## 结合 script setup（不推荐）
 
 ```vue
 <script setup>
@@ -74,11 +74,11 @@ import { h, ref } from 'vue'
 
 const count = ref(0)
 
-// Cannot return render function from script setup
-// Must use a separate render option or template
+// 无法从 script setup 返回渲染函数
+// 必须使用单独的 render 选项或模板
 </script>
 
-<!-- script setup typically uses templates, not render functions -->
+<!-- script setup 通常使用模板，而不是渲染函数 -->
 <template>
   <div>
     <button @click="count++">Count: {{ count }}</button>
@@ -86,7 +86,7 @@ const count = ref(0)
 </template>
 ```
 
-If you need render functions with `<script setup>`, use the `render` option:
+如果你需要 `<script setup>` 的渲染函数，使用 `render` 选项：
 
 ```vue
 <script>
@@ -101,31 +101,31 @@ export default {
 </script>
 ```
 
-## Component Resolution Change
+## 组件解析变更
 
-In Vue 3, you must also explicitly resolve components:
+在 Vue 3 中，你还必须显式解析组件：
 
-**Incorrect:**
+**错误示例：**
 ```js
-// Vue 2: Could use string names for registered components
+// Vue 2：可以使用字符串名称解析注册的组件
 render(h) {
   return h('my-component', { props: { value: 1 } })
 }
 ```
 
-**Correct:**
+**正确示例：**
 ```js
 import { h, resolveComponent } from 'vue'
 
 export default {
   render() {
-    // Must resolve component by name
+    // 必须按名称解析组件
     const MyComponent = resolveComponent('my-component')
     return h(MyComponent, { value: 1 })
   }
 }
 
-// Or import the component directly (preferred)
+// 或者直接导入组件（首选）
 import { h } from 'vue'
 import MyComponent from './MyComponent.vue'
 
@@ -136,13 +136,14 @@ export default {
 }
 ```
 
-## Why This Changed
+## 为什么这改变了
 
-Vue 3's `h` is globally importable to:
-1. Enable tree-shaking (unused features can be removed)
-2. Support better TypeScript inference
-3. Allow use outside of component context
+Vue 3 的 `h` 是全局可导入的，以便：
+1. 启用 tree-shaking（未使用的特性可以被移除）
+2. 支持更好的 TypeScript 类型推断
+3. 允许在组件上下文之外使用
 
-## Reference
-- [Vue 3 Migration Guide - Render Function API](https://v3-migration.vuejs.org/breaking-changes/render-function-api.html)
-- [Vue.js Render Functions & JSX](https://vuejs.org/guide/extras/render-function.html)
+## 参考
+
+- [Vue 3 迁移指南 - 渲染函数 API](https://v3-migration.vuejs.org/breaking-changes/render-function-api.html)
+- [Vue.js 渲染函数和 JSX](https://vuejs.org/guide/extras/render-function.html)

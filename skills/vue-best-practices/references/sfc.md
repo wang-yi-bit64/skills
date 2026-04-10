@@ -1,31 +1,31 @@
 ---
-title: Single-File Component Structure, Styling, and Template Patterns
+title: 单文件组件结构、样式和模板模式
 impact: MEDIUM
-impactDescription: Consistent SFC structure and styling choices improve maintainability, tooling support, and render performance
+impactDescription: 一致的 SFC 结构和样式选择提高可维护性、工具支持度和渲染性能
 type: best-practice
 tags: [vue3, sfc, scoped-css, styles, build-tools, performance, template, v-html, v-for, computed, v-if, v-show]
 ---
 
-# Single-File Component Structure, Styling, and Template Patterns
+# 单文件组件结构、样式和模板模式
 
-**Impact: MEDIUM** - Using SFCs with consistent structure and performant styling keeps components easier to maintain and avoids unnecessary render overhead.
+**影响级别：中等** - 使用具有一致结构和高效样式的 SFC，保持组件更易于维护，避免不必要的渲染开销。
 
-## Task List
+## 任务清单
 
-- Use `.vue` SFCs instead of separate `.js`/`.ts` and `.css` files for components
-- Colocate template, script, and styles in the same SFC by default
-- Use PascalCase for component names in templates and filenames
-- Prefer component-scoped styles
-- Prefer class selectors (not element selectors) in scoped CSS for performance
-- Access DOM / component refs with `useTemplateRef()` in Vue 3.5+
-- Use camelCase keys in `:style` bindings for consistency and IDE support
-- Use `v-for` and `v-if` correctly
-- Never use `v-html` with untrusted/user-provided content
-- Choose `v-if` vs `v-show` based on toggle frequency and initial render cost
+- 使用 `.vue` SFC 而不是分离的 `.js`/`.ts` 和 `.css` 文件作为组件
+- 默认将模板、脚本和样式放在同一个 SFC 中
+- 在模板和文件名中使用 PascalCase 作为组件名
+- 优先使用组件作用域样式
+- 在 scoped CSS 中优先使用类选择器（而不是元素选择器）以提高性能
+- 在 Vue 3.5+ 中使用 `useTemplateRef()` 访问 DOM/组件 refs
+- 在 `:style` 绑定中使用 camelCase 键以保持一致性和 IDE 支持
+- 正确使用 `v-for` 和 `v-if`
+- 永远不要对不受信任/用户提供的内容使用 `v-html`
+- 根据切换频率和初始渲染成本选择 `v-if` vs `v-show`
 
-## Colocate template, script, and styles
+## 将模板、脚本和样式放在一起
 
-**BAD:**
+**错误：**
 ```
 components/
 ├── UserCard.vue
@@ -33,7 +33,7 @@ components/
 └── UserCard.css
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <!-- components/UserCard.vue -->
 <script setup>
@@ -65,9 +65,9 @@ const displayName = computed(() =>
 </style>
 ```
 
-## Use PascalCase for component names
+## 组件名使用 PascalCase
 
-**BAD:**
+**错误：**
 ```vue
 <script setup>
 import userProfile from './user-profile.vue'
@@ -78,7 +78,7 @@ import userProfile from './user-profile.vue'
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <script setup>
 import UserProfile from './UserProfile.vue'
@@ -89,24 +89,24 @@ import UserProfile from './UserProfile.vue'
 </template>
 ```
 
-## Best practices for `<style>` block in SFCs
+## SFC 中 `<style>` 块的最佳实践
 
-### Prefer component-scoped styles
+### 优先使用组件作用域样式
 
-- Use `<style scoped>` for styles that belong to a component.
-- Keep **global CSS** in a dedicated file (e.g. `src/assets/main.css`) for resets, typography, tokens, etc.
-- Use `:deep()` sparingly (edge cases only).
+- 为属于组件的样式使用 `<style scoped>`。
+- 将**全局 CSS** 放在专用文件中（例如 `src/assets/main.css`），用于重置、排版、token 等。
+- 谨慎使用 `:deep()`（仅用于边缘情况）。
 
-**BAD:**
+**错误：**
 
 ```vue
 <style>
-/* ❌ leaks everywhere */
+/* ❌ 泄露到各处 */
 button { border-radius: 999px; }
 </style>
 ```
 
-**GOOD:**
+**正确：**
 
 ```vue
 <style scoped>
@@ -114,17 +114,17 @@ button { border-radius: 999px; }
 </style>
 ```
 
-**GOOD:**
+**正确：**
 
 ```css
 /* src/assets/main.css */
-/* ✅ resets, tokens, typography, app-wide rules */
+/* ✅ 重置、token、排版、app-wide 规则 */
 :root { --radius: 999px; }
 ```
 
-### Use class selectors in scoped CSS
+### 在 scoped CSS 中使用类选择器
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <article>
@@ -140,7 +140,7 @@ p { line-height: 1.6; }
 </style>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <article class="article">
@@ -156,9 +156,9 @@ p { line-height: 1.6; }
 </style>
 ```
 
-## Access DOM / component refs with `useTemplateRef()`
+## 使用 `useTemplateRef()` 访问 DOM/组件 refs
 
-For Vue 3.5+: use `useTemplateRef()` to access template refs.
+对于 Vue 3.5+：使用 `useTemplateRef()` 访问模板 refs。
 
 ```vue
 <script setup lang="ts">
@@ -176,9 +176,9 @@ onMounted(() => {
 </template>
 ```
 
-## Use camelCase in `:style` bindings
+## 在 `:style` 绑定中使用 camelCase
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <div :style="{ 'font-size': fontSize + 'px', 'background-color': bg }">
@@ -187,7 +187,7 @@ onMounted(() => {
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
   <div :style="{ fontSize: fontSize + 'px', backgroundColor: bg }">
@@ -196,14 +196,14 @@ onMounted(() => {
 </template>
 ```
 
-## Use `v-for` and `v-if` correctly
+## 正确使用 `v-for` 和 `v-if`
 
-### Always provide a stable `:key`
+### 始终提供稳定的 `:key`
 
-- Prefer primitive keys (`string | number`).
-- Avoid using objects as keys.
+- 优先使用原始类型键（`string | number`）。
+- 避免使用对象作为键。
 
-**GOOD:**
+**正确：**
 
 ```vue
 <li v-for="item in items" :key="item.id">
@@ -211,13 +211,13 @@ onMounted(() => {
 </li>
 ```
 
-### Avoid `v-if` and `v-for` on the same element
+### 避免在同一个元素上同时使用 `v-if` 和 `v-for`
 
-It leads to unclear intent and unnecessary work.
-([Reference](https://vuejs.org/guide/essentials/list.html#v-for-with-v-if))
+这会导致意图不清和不必要的工作。
+（[参考](https://vuejs.org/guide/essentials/list.html#v-for-with-v-if)）
 
-**To filter items**
-**BAD:**
+**过滤项目**
+**错误：**
 
 ```vue
 <li v-for="user in users" v-if="user.active" :key="user.id">
@@ -225,7 +225,7 @@ It leads to unclear intent and unnecessary work.
 </li>
 ```
 
-**GOOD:**
+**正确：**
 
 ```vue
 <script setup lang="ts">
@@ -241,8 +241,8 @@ const activeUsers = computed(() => users.value.filter(u => u.active))
 </template>
 ```
 
-**To conditionally show/hide the entire list**
-**GOOD:**
+**条件显示/隐藏整个列表**
+**正确：**
 
 ```vue
 <ul v-if="shouldShowUsers">
@@ -252,17 +252,17 @@ const activeUsers = computed(() => users.value.filter(u => u.active))
 </ul>
 ```
 
-## Never render untrusted HTML with `v-html`
+## 永远不要用 `v-html` 渲染不受信任的 HTML
 
-**BAD:**
+**错误：**
 ```vue
 <template>
-  <!-- DANGEROUS: untrusted input can inject scripts -->
+  <!-- 危险：不受信任的输入可以注入脚本 -->
   <article v-html="userProvidedContent"></article>
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <script setup>
 import { computed } from 'vue'
@@ -277,34 +277,34 @@ const safeHtml = computed(() => DOMPurify.sanitize(props.trustedHtml ?? ''))
 </script>
 
 <template>
-  <!-- Preferred: escaped interpolation -->
+  <!-- 首选：转义插值 -->
   <p>{{ props.plainText }}</p>
 
-  <!-- Only for trusted/sanitized HTML -->
+  <!-- 仅用于受信任/已清理的 HTML -->
   <article v-html="safeHtml"></article>
 </template>
 ```
 
-## Choose `v-if` vs `v-show` by toggle behavior
+## 根据切换行为选择 `v-if` vs `v-show`
 
-**BAD:**
+**错误：**
 ```vue
 <template>
-  <!-- Frequent toggles with v-if cause repeated mount/unmount -->
+  <!-- 频繁切换时 v-if 导致重复挂载/卸载 -->
   <ComplexPanel v-if="isPanelOpen" />
 
-  <!-- Rarely shown content with v-show pays initial render cost -->
+  <!-- 很少显示的内容用 v-show 会付出初始渲染成本 -->
   <AdminPanel v-show="isAdmin" />
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
-  <!-- Frequent toggles: keep in DOM, toggle display -->
+  <!-- 频繁切换：保持在 DOM 中，切换 display -->
   <ComplexPanel v-show="isPanelOpen" />
 
-  <!-- Rare condition: lazy render only when true -->
+  <!-- 罕见条件：仅在 true 时延迟渲染 -->
   <AdminPanel v-if="isAdmin" />
 </template>
 ```

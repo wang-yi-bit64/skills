@@ -1,202 +1,202 @@
 ---
 name: vue-debug-guides
-description: Vue 3 debugging and error handling for runtime errors, warnings, async failures, and SSR/hydration issues. Use when diagnosing or fixing Vue issues.
+description: Vue 3 调试和错误处理，涵盖运行时错误、警告、异步失败和 SSR/水合问题。用于诊断或修复 Vue 问题。
 ---
 
-Vue 3 debugging and error handling for runtime issues, warnings, async failures, and hydration bugs.
-For development best practices and common gotchas, use `vue-best-practices`.
+Vue 3 调试和错误处理，涵盖运行时问题、警告、异步失败和水合 bug。
+有关开发最佳实践和常见陷阱，请使用 `vue-best-practices`。
 
-### Reactivity
-- Tracing unexpected re-renders and state updates → See [reactivity-debugging-hooks](reference/reactivity-debugging-hooks.md)
-- Ref values not updating due to missing .value access → See [ref-value-access](reference/ref-value-access.md)
-- State stops updating after destructuring reactive objects → See [reactive-destructuring](reference/reactive-destructuring.md)
-- Refs inside arrays, Maps, or Sets not unwrapping → See [refs-in-collections-need-value](reference/refs-in-collections-need-value.md)
-- Nested refs rendering as [object Object] in templates → See [template-ref-unwrapping-top-level](reference/template-ref-unwrapping-top-level.md)
-- Reactive proxy identity comparisons always return false → See [reactivity-proxy-identity-hazard](reference/reactivity-proxy-identity-hazard.md)
-- Third-party instances breaking when proxied → See [reactivity-markraw-for-non-reactive](reference/reactivity-markraw-for-non-reactive.md)
-- Watchers only firing once per tick unexpectedly → See [reactivity-same-tick-batching](reference/reactivity-same-tick-batching.md)
+### 响应式
+- 追踪意外的重渲染和状态更新 → 参见 [reactivity-debugging-hooks](reference/reactivity-debugging-hooks.md)
+- Ref 值因缺少 .value 访问而未更新 → 参见 [ref-value-access](reference/ref-value-access.md)
+- 解构响应式对象后状态停止更新 → 参见 [reactive-destructuring](reference/reactive-destructuring.md)
+- 数组、Map 或 Set 内部的 Ref 未展开 → 参见 [refs-in-collections-need-value](reference/refs-in-collections-need-value.md)
+- 嵌套 Ref 在模板中渲染为 [object Object] → 参见 [template-ref-unwrapping-top-level](reference/template-ref-unwrapping-top-level.md)
+- 响应式代理身份比较始终返回 false → 参见 [reactivity-proxy-identity-hazard](reference/reactivity-proxy-identity-hazard.md)
+- 第三方实例在被代理后出现问题 → 参见 [reactivity-markraw-for-non-reactive](reference/reactivity-markraw-for-non-reactive.md)
+- 侦听器意外地每个 tick 只触发一次 → 参见 [reactivity-same-tick-batching](reference/reactivity-same-tick-batching.md)
 
-### Computed
-- Computed getter triggers mutations or requests unexpectedly → See [computed-no-side-effects](reference/computed-no-side-effects.md)
-- Mutating computed values causes changes to disappear → See [computed-return-value-readonly](reference/computed-return-value-readonly.md)
-- Computed value never updates after conditional logic → See [computed-conditional-dependencies](reference/computed-conditional-dependencies.md)
-- Sorting or reversing arrays breaks original state → See [computed-array-mutation](reference/computed-array-mutation.md)
-- Passing parameters to computed properties fails → See [computed-no-parameters](reference/computed-no-parameters.md)
+### 计算属性
+- 计算属性 getter 意外触发变更或请求 → 参见 [computed-no-side-effects](reference/computed-no-side-effects.md)
+- 变更计算属性值导致更改消失 → 参见 [computed-return-value-readonly](reference/computed-return-value-readonly.md)
+- 条件逻辑后计算值从不更新 → 参见 [computed-conditional-dependencies](reference/computed-conditional-dependencies.md)
+- 排序或反转数组破坏原始状态 → 参见 [computed-array-mutation](reference/computed-array-mutation.md)
+- 向计算属性传递参数失败 → 参见 [computed-no-parameters](reference/computed-no-parameters.md)
 
-### Watchers
-- Async operations overwriting with stale data → See [watch-async-cleanup](reference/watch-async-cleanup.md)
-- Creating watchers inside async callbacks → See [watch-async-creation-memory-leak](reference/watch-async-creation-memory-leak.md)
-- Watcher never triggers for reactive object properties → See [watch-reactive-property-getter](reference/watch-reactive-property-getter.md)
-- Async watchEffect misses dependencies after await → See [watcheffect-async-dependency-tracking](reference/watcheffect-async-dependency-tracking.md)
-- DOM reads are stale inside watcher callbacks → See [watch-flush-timing](reference/watch-flush-timing.md)
-- Deep watchers report identical old/new values → See [watch-deep-same-object-reference](reference/watch-deep-same-object-reference.md)
-- watchEffect runs before template refs update → See [watcheffect-flush-post-for-refs](reference/watcheffect-flush-post-for-refs.md)
+### 侦听器
+- 异步操作用过期数据覆盖 → 参见 [watch-async-cleanup](reference/watch-async-cleanup.md)
+- 在异步回调中创建侦听器 → 参见 [watch-async-creation-memory-leak](reference/watch-async-creation-memory-leak.md)
+- 侦听器从不触发响应式对象属性 → 参见 [watch-reactive-property-getter](reference/watch-reactive-property-getter.md)
+- 异步 watchEffect 在 await 后错过依赖 → 参见 [watcheffect-async-dependency-tracking](reference/watcheffect-async-dependency-tracking.md)
+- DOM 读取在侦听器回调中返回过期值 → 参见 [watch-flush-timing](reference/watch-flush-timing.md)
+- 深度侦听器报告相同的旧/新值 → 参见 [watch-deep-same-object-reference](reference/watch-deep-same-object-reference.md)
+- watchEffect 在模板 ref 更新前运行 → 参见 [watcheffect-flush-post-for-refs](reference/watcheffect-flush-post-for-refs.md)
 
-### Components
-- Child component throws "component not found" error → See [local-components-not-in-descendants](reference/local-components-not-in-descendants.md)
-- Click listener doesn't fire on custom component → See [click-events-on-components](reference/click-events-on-components.md)
-- Parent can't access child ref data in script setup → See [component-ref-requires-defineexpose](reference/component-ref-requires-defineexpose.md)
-- HTML template parsing breaks Vue component syntax → See [in-dom-template-parsing-caveats](reference/in-dom-template-parsing-caveats.md)
-- Wrong component renders due to naming collisions → See [component-naming-conflicts](reference/component-naming-conflicts.md)
-- Parent styles don't apply to multi-root component → See [multi-root-component-class-attrs](reference/multi-root-component-class-attrs.md)
+### 组件
+- 子组件抛出"组件未找到"错误 → 参见 [local-components-not-in-descendants](reference/local-components-not-in-descendants.md)
+- 点击监听器在自定义组件上不触发 → 参见 [click-events-on-components](reference/click-events-on-components.md)
+- 父组件无法访问 script setup 中的子组件 ref 数据 → 参见 [component-ref-requires-defineexpose](reference/component-ref-requires-defineexpose.md)
+- HTML 模板解析破坏 Vue 组件语法 → 参见 [in-dom-template-parsing-caveats](reference/in-dom-template-parsing-caveats.md)
+- 命名冲突导致错误的组件渲染 → 参见 [component-naming-conflicts](reference/component-naming-conflicts.md)
+- 父样式不适用于多根组件 → 参见 [multi-root-component-class-attrs](reference/multi-root-component-class-attrs.md)
 
-### Props & Emits
-- Variables referenced in defineProps cause errors → See [prop-defineprops-scope-limitation](reference/prop-defineprops-scope-limitation.md)
-- Component emits undeclared event causing warnings → See [declare-emits-for-documentation](reference/declare-emits-for-documentation.md)
-- defineEmits used inside function or conditional → See [defineEmits-must-be-top-level](reference/defineEmits-must-be-top-level.md)
-- defineEmits has both type and runtime arguments → See [defineEmits-no-runtime-and-type-mixed](reference/defineEmits-no-runtime-and-type-mixed.md)
-- Native event listeners not responding to clicks → See [native-event-collision-with-emits](reference/native-event-collision-with-emits.md)
-- Component event fires twice when clicking → See [undeclared-emits-double-firing](reference/undeclared-emits-double-firing.md)
+### Props 和 Emits
+- defineProps 中引用的变量导致错误 → 参见 [prop-defineprops-scope-limitation](reference/prop-defineprops-scope-limitation.md)
+- 组件发出未声明的事件导致警告 → 参见 [declare-emits-for-documentation](reference/declare-emits-for-documentation.md)
+- 在函数或条件内使用 defineEmits → 参见 [defineEmits-must-be-top-level](reference/defineEmits-must-be-top-level.md)
+- defineEmits 同时有类型和运行时参数 → 参见 [defineEmits-no-runtime-and-type-mixed](reference/defineEmits-no-runtime-and-type-mixed.md)
+- 原生事件监听器不响应点击 → 参见 [native-event-collision-with-emits](reference/native-event-collision-with-emits.md)
+- 组件事件在点击时触发两次 → 参见 [undeclared-emits-double-firing](reference/undeclared-emits-double-firing.md)
 
-### Templates
-- Getting template compilation errors with statements → See [template-expressions-restrictions](reference/template-expressions-restrictions.md)
-- "Cannot read property of undefined" runtime errors → See [v-if-null-check-order](reference/v-if-null-check-order.md)
-- Dynamic directive arguments not working properly → See [dynamic-argument-constraints](reference/dynamic-argument-constraints.md)
-- v-else elements rendering unconditionally always → See [v-else-must-follow-v-if](reference/v-else-must-follow-v-if.md)
-- Mixing v-if with v-for causes precedence bugs and migration breakage → See [no-v-if-with-v-for](reference/no-v-if-with-v-for.md)
-- Template function calls mutating state cause unpredictable re-render bugs → See [template-functions-no-side-effects](reference/template-functions-no-side-effects.md)
-- Child components in loops showing undefined data → See [v-for-component-props](reference/v-for-component-props.md)
-- Array order changing after sorting or reversing → See [v-for-computed-reverse-sort](reference/v-for-computed-reverse-sort.md)
-- List items disappearing or swapping state unexpectedly → See [v-for-key-attribute](reference/v-for-key-attribute.md)
-- Getting off-by-one errors with range iteration → See [v-for-range-starts-at-one](reference/v-for-range-starts-at-one.md)
-- v-show or v-else not working on template elements → See [v-show-template-limitation](reference/v-show-template-limitation.md)
+### 模板
+- 使用语句时出现模板编译错误 → 参见 [template-expressions-restrictions](reference/template-expressions-restrictions.md)
+- "无法读取未定义属性"运行时错误 → 参见 [v-if-null-check-order](reference/v-if-null-check-order.md)
+- 动态指令参数不正确工作 → 参见 [dynamic-argument-constraints](reference/dynamic-argument-constraints.md)
+- v-else 元素始终无条件渲染 → 参见 [v-else-must-follow-v-if](reference/v-else-must-follow-v-if.md)
+- 混合 v-if 和 v-for 导致优先级 bug 和迁移破坏 → 参见 [no-v-if-with-v-for](reference/no-v-if-with-v-for.md)
+- 模板函数调用变更状态导致不可预测的重渲染 bug → 参见 [template-functions-no-side-effects](reference/template-functions-no-side-effects.md)
+- 循环中的子组件显示未定义数据 → 参见 [v-for-component-props](reference/v-for-component-props.md)
+- 排序或反转后数组顺序改变 → 参见 [v-for-computed-reverse-sort](reference/v-for-computed-reverse-sort.md)
+- 列表项消失或意外交换状态 → 参见 [v-for-key-attribute](reference/v-for-key-attribute.md)
+- 范围迭代出现 off-by-one 错误 → 参见 [v-for-range-starts-at-one](reference/v-for-range-starts-at-one.md)
+- v-show 或 v-else 在 template 元素上不工作 → 参见 [v-show-template-limitation](reference/v-show-template-limitation.md)
 
-### Template Refs
-- Ref becomes null when element is conditionally hidden → See [template-ref-null-with-v-if](reference/template-ref-null-with-v-if.md)
-- Ref array indices don't match data array in loops → See [template-ref-v-for-order](reference/template-ref-v-for-order.md)
-- Refactoring template ref names breaks silently in code → See [use-template-ref-vue35](reference/use-template-ref-vue35.md)
+### 模板 Refs
+- 元素被条件隐藏时 Ref 变为 null → 参见 [template-ref-null-with-v-if](reference/template-ref-null-with-v-if.md)
+- 循环中 Ref 数组索引与数据数组不匹配 → 参见 [template-ref-v-for-order](reference/template-ref-v-for-order.md)
+- 重构模板 ref 名称在代码中静默破坏 → 参见 [use-template-ref-vue35](reference/use-template-ref-vue35.md)
 
-### Forms & v-model
-- Initial form values not showing when using v-model → See [v-model-ignores-html-attributes](reference/v-model-ignores-html-attributes.md)
-- Textarea content changes not updating the ref → See [textarea-no-interpolation](reference/textarea-no-interpolation.md)
-- iOS users cannot select dropdown first option → See [select-initial-value-ios-bug](reference/select-initial-value-ios-bug.md)
-- Parent and child components have different values → See [define-model-default-value-sync](reference/define-model-default-value-sync.md)
-- Object property changes not syncing to parent → See [definemodel-object-mutation-no-emit](reference/definemodel-object-mutation-no-emit.md)
-- Real-time search/validation broken for Chinese/Japanese input → See [v-model-ime-composition](reference/v-model-ime-composition.md)
-- Number input returns empty string instead of zero → See [v-model-number-modifier-behavior](reference/v-model-number-modifier-behavior.md)
-- Custom checkbox values not submitted in forms → See [checkbox-true-false-value-form-submission](reference/checkbox-true-false-value-form-submission.md)
+### 表单和 v-model
+- 使用 v-model 时初始表单值不显示 → 参见 [v-model-ignores-html-attributes](reference/v-model-ignores-html-attributes.md)
+- Textarea 内容更改未更新 ref → 参见 [textarea-no-interpolation](reference/textarea-no-interpolation.md)
+- iOS 用户无法选择下拉框第一个选项 → 参见 [select-initial-value-ios-bug](reference/select-initial-value-ios-bug.md)
+- 父组件和子组件值不同 → 参见 [define-model-default-value-sync](reference/define-model-default-value-sync.md)
+- 对象属性更改未同步到父组件 → 参见 [definemodel-object-mutation-no-emit](reference/definemodel-object-mutation-no-emit.md)
+- 中文/日文输入时实时搜索/验证失败 → 参见 [v-model-ime-composition](reference/v-model-ime-composition.md)
+- 数字输入返回空字符串而不是零 → 参见 [v-model-number-modifier-behavior](reference/v-model-number-modifier-behavior.md)
+- 自定义复选框值在表单中未提交 → 参见 [checkbox-true-false-value-form-submission](reference/checkbox-true-false-value-form-submission.md)
 
-### Events & Modifiers
-- Chaining multiple event modifiers produces unexpected results → See [event-modifier-order-matters](reference/event-modifier-order-matters.md)
-- Keyboard shortcuts don't fire with system modifier keys → See [keyup-modifier-timing](reference/keyup-modifier-timing.md)
-- Keyboard shortcuts fire with unintended modifier combinations → See [exact-modifier-for-precise-shortcuts](reference/exact-modifier-for-precise-shortcuts.md)
-- Combining passive and prevent modifiers breaks event behavior → See [no-passive-with-prevent](reference/no-passive-with-prevent.md)
+### 事件和修饰符
+- 链接多个事件修饰符产生意外结果 → 参见 [event-modifier-order-matters](reference/event-modifier-order-matters.md)
+- 键盘快捷键与系统修饰键不触发 → 参见 [keyup-modifier-timing](reference/keyup-modifier-timing.md)
+- 键盘快捷键意外触发意外的修饰符组合 → 参见 [exact-modifier-for-precise-shortcuts](reference/exact-modifier-for-precise-shortcuts.md)
+- 结合 passive 和 prevent 修饰符破坏事件行为 → 参见 [no-passive-with-prevent](reference/no-passive-with-prevent.md)
 
-### Lifecycle
-- Memory leaks from unremoved event listeners → See [cleanup-side-effects](reference/cleanup-side-effects.md)
-- DOM access fails before component mounts → See [lifecycle-dom-access-timing](reference/lifecycle-dom-access-timing.md)
-- DOM reads return stale values after state changes → See [dom-update-timing-nexttick](reference/dom-update-timing-nexttick.md)
-- SSR rendering differs from client hydration → See [lifecycle-ssr-awareness](reference/lifecycle-ssr-awareness.md)
-- Lifecycle hooks registered asynchronously never run → See [lifecycle-hooks-synchronous-registration](reference/lifecycle-hooks-synchronous-registration.md)
+### 生命周期
+- 未移除事件监听器导致内存泄漏 → 参见 [cleanup-side-effects](reference/cleanup-side-effects.md)
+- 组件挂载前 DOM 访问失败 → 参见 [lifecycle-dom-access-timing](reference/lifecycle-dom-access-timing.md)
+- 状态更改后 DOM 读取返回过期值 → 参见 [dom-update-timing-nexttick](reference/dom-update-timing-nexttick.md)
+- SSR 渲染与客户端水合不同 → 参见 [lifecycle-ssr-awareness](reference/lifecycle-ssr-awareness.md)
+- 异步注册的 lifecycle 钩子从不运行 → 参见 [lifecycle-hooks-synchronous-registration](reference/lifecycle-hooks-synchronous-registration.md)
 
-### Slots
-- Accessing child component data in slot content returns undefined values → See [slot-render-scope-parent-only](reference/slot-render-scope-parent-only.md)
-- Mixing named and scoped slots together causes compilation errors → See [slot-named-scoped-explicit-default](reference/slot-named-scoped-explicit-default.md)
-- Using v-slot on native HTML elements causes compilation errors → See [slot-v-slot-on-components-or-templates-only](reference/slot-v-slot-on-components-or-templates-only.md)
-- Unexpected content placement from implicit default slot behavior → See [slot-implicit-default-content](reference/slot-implicit-default-content.md)
-- Scoped slot props missing expected name property → See [slot-name-reserved-prop](reference/slot-name-reserved-prop.md)
-- Wrapper components breaking child slot functionality → See [slot-forwarding-to-child-components](reference/slot-forwarding-to-child-components.md)
+### 插槽
+- 在插槽内容中访问子组件数据返回未定义值 → 参见 [slot-render-scope-parent-only](reference/slot-render-scope-parent-only.md)
+- 混合具名插槽和作用域插槽导致编译错误 → 参见 [slot-named-scoped-explicit-default](reference/slot-named-scoped-explicit-default.md)
+- 在原生 HTML 元素上使用 v-slot 导致编译错误 → 参见 [slot-v-slot-on-components-or-templates-only](reference/slot-v-slot-on-components-or-templates-only.md)
+- 隐式默认插槽行为导致意外的内容放置 → 参见 [slot-implicit-default-content](reference/slot-implicit-default-content.md)
+- 作用域插槽 props 缺少预期的 name 属性 → 参见 [slot-name-reserved-prop](reference/slot-name-reserved-prop.md)
+- 包装器组件破坏子插槽功能 → 参见 [slot-forwarding-to-child-components](reference/slot-forwarding-to-child-components.md)
 
 ### Provide/Inject
-- Calling provide after async operations fails silently → See [provide-inject-synchronous-setup](reference/provide-inject-synchronous-setup.md)
-- Tracing where provided values come from → See [provide-inject-debugging-challenges](reference/provide-inject-debugging-challenges.md)
-- Injected values not updating when provider changes → See [provide-inject-reactivity-not-automatic](reference/provide-inject-reactivity-not-automatic.md)
-- Multiple components share same default object → See [provide-inject-default-value-factory](reference/provide-inject-default-value-factory.md)
+- 异步操作后调用 provide 静默失败 → 参见 [provide-inject-synchronous-setup](reference/provide-inject-synchronous-setup.md)
+- 追踪 provide 的值来自哪里 → 参见 [provide-inject-debugging-challenges](reference/provide-inject-debugging-challenges.md)
+- 注入的值在提供者更改时未更新 → 参见 [provide-inject-reactivity-not-automatic](reference/provide-inject-reactivity-not-automatic.md)
+- 多个组件共享相同的默认对象 → 参见 [provide-inject-default-value-factory](reference/provide-inject-default-value-factory.md)
 
 ### Attrs
-- Both internal and fallthrough event handlers execute → See [attrs-event-listener-merging](reference/attrs-event-listener-merging.md)
-- Explicit attributes overwritten by fallthrough values → See [fallthrough-attrs-overwrite-vue3](reference/fallthrough-attrs-overwrite-vue3.md)
-- Attributes applying to wrong element in wrappers → See [inheritattrs-false-for-wrapper-components](reference/inheritattrs-false-for-wrapper-components.md)
+- 内部和透传事件处理器都执行 → 参见 [attrs-event-listener-merging](reference/attrs-event-listener-merging.md)
+- 显式属性被透传值覆盖 → 参见 [fallthrough-attrs-overwrite-vue3](reference/fallthrough-attrs-overwrite-vue3.md)
+- 属性应用到包装器中的错误元素 → 参见 [inheritattrs-false-for-wrapper-components](reference/inheritattrs-false-for-wrapper-components.md)
 
-### Composables
-- Composable called outside setup context or asynchronously → See [composable-call-location-restrictions](reference/composable-call-location-restrictions.md)
-- Composable reactive dependency not updating when input changes → See [composable-tovalue-inside-watcheffect](reference/composable-tovalue-inside-watcheffect.md)
-- Composable mutates external state unexpectedly → See [composable-avoid-hidden-side-effects](reference/composable-avoid-hidden-side-effects.md)
-- Destructuring composable returns breaks reactivity unexpectedly → See [composable-naming-return-pattern](reference/composable-naming-return-pattern.md)
+### 组合式函数
+- 组合式函数在 setup 上下文外或异步调用 → 参见 [composable-call-location-restrictions](reference/composable-call-location-restrictions.md)
+- 组合式函数的响应式依赖在输入更改时未更新 → 参见 [composable-tovalue-inside-watcheffect](reference/composable-tovalue-inside-watcheffect.md)
+- 组合式函数意外变更外部状态 → 参见 [composable-avoid-hidden-side-effects](reference/composable-avoid-hidden-side-effects.md)
+- 解构组合式函数返回意外破坏响应式 → 参见 [composable-naming-return-pattern](reference/composable-naming-return-pattern.md)
 
-### Composition API
-- Lifecycle hooks failing silently after async operations → See [composition-api-script-setup-async-context](reference/composition-api-script-setup-async-context.md)
-- Parent component refs unable to access exposed properties → See [define-expose-before-await](reference/define-expose-before-await.md)
-- Functional-programming patterns break expected Vue reactivity behavior → See [composition-api-not-functional-programming](reference/composition-api-not-functional-programming.md)
-- React Hook mental model causes incorrect Composition API usage → See [composition-api-vs-react-hooks-differences](reference/composition-api-vs-react-hooks-differences.md)
+### 组合式 API
+- 异步操作后 lifecycle 钩子静默失败 → 参见 [composition-api-script-setup-async-context](reference/composition-api-script-setup-async-context.md)
+- 父组件 ref 无法访问暴露的属性 → 参见 [define-expose-before-await](reference/define-expose-before-await.md)
+- 函数式编程模式破坏预期的 Vue 响应式行为 → 参见 [composition-api-not-functional-programming](reference/composition-api-not-functional-programming.md)
+- React Hook 心智模型导致错误的组合式 API 使用 → 参见 [composition-api-vs-react-hooks-differences](reference/composition-api-vs-react-hooks-differences.md)
 
-### Animation
-- Animations fail to trigger when DOM nodes are reused → See [animation-key-for-rerender](reference/animation-key-for-rerender.md)
-- TransitionGroup list updates feel laggy under load → See [animation-transitiongroup-performance](reference/animation-transitiongroup-performance.md)
+### 动画
+- DOM 节点被重用时动画未能触发 → 参见 [animation-key-for-rerender](reference/animation-key-for-rerender.md)
+- TransitionGroup 列表更新在负载下感觉卡顿 → 参见 [animation-transitiongroup-performance](reference/animation-transitiongroup-performance.md)
 
 ### TypeScript
-- Mutable prop defaults leak state between component instances → See [ts-withdefaults-mutable-factory-function](reference/ts-withdefaults-mutable-factory-function.md)
-- reactive() generic typing causes ref unwrapping mismatches → See [ts-reactive-no-generic-argument](reference/ts-reactive-no-generic-argument.md)
-- Template refs throw null access errors before mount or after v-if unmount → See [ts-template-ref-null-handling](reference/ts-template-ref-null-handling.md)
-- Optional boolean props behave as false instead of undefined → See [ts-defineprops-boolean-default-false](reference/ts-defineprops-boolean-default-false.md)
-- Imported defineProps types fail with unresolvable or complex type references → See [ts-defineprops-imported-types-limitations](reference/ts-defineprops-imported-types-limitations.md)
-- Untyped DOM event handlers fail under strict TypeScript settings → See [ts-event-handler-explicit-typing](reference/ts-event-handler-explicit-typing.md)
-- Dynamic component refs trigger reactive component warnings → See [ts-shallowref-for-dynamic-components](reference/ts-shallowref-for-dynamic-components.md)
-- Union-typed template expressions fail type checks without narrowing → See [ts-template-type-casting](reference/ts-template-type-casting.md)
+- 可变 prop 默认值在组件实例间泄漏状态 → 参见 [ts-withdefaults-mutable-factory-function](reference/ts-withdefaults-mutable-factory-function.md)
+- reactive() 泛型类型导致 ref 展开不匹配 → 参见 [ts-reactive-no-generic-argument](reference/ts-reactive-no-generic-argument.md)
+- 模板 ref 在挂载前或 v-if 卸载后抛出 null 访问错误 → 参见 [ts-template-ref-null-handling](reference/ts-template-ref-null-handling.md)
+- 可选布尔 prop 表现为 false 而不是 undefined → 参见 [ts-defineprops-boolean-default-false](reference/ts-defineprops-boolean-default-false.md)
+- 导入的 defineProps 类型因无法解析或复杂的类型引用而失败 → 参见 [ts-defineprops-imported-types-limitations](reference/ts-defineprops-imported-types-limitations.md)
+- 无类型 DOM 事件处理器在严格 TypeScript 设置下失败 → 参见 [ts-event-handler-explicit-typing](reference/ts-event-handler-explicit-typing.md)
+- 动态组件 ref 触发响应式组件警告 → 参见 [ts-shallowref-for-dynamic-components](reference/ts-shallowref-for-dynamic-components.md)
+- 联合类型模板表达式在不收窄时类型检查失败 → 参见 [ts-template-type-casting](reference/ts-template-type-casting.md)
 
-### Async Components
-- Route components misconfigured with defineAsyncComponent lazy loading → See [async-component-vue-router](reference/async-component-vue-router.md)
-- Network failures or timeouts loading components → See [async-component-error-handling](reference/async-component-error-handling.md)
-- Template refs undefined after component reactivation → See [async-component-keepalive-ref-issue](reference/async-component-keepalive-ref-issue.md)
+### 异步组件
+- 路由组件使用 defineAsyncComponent 懒加载配置错误 → 参见 [async-component-vue-router](reference/async-component-vue-router.md)
+- 加载组件时网络失败或超时 → 参见 [async-component-error-handling](reference/async-component-error-handling.md)
+- 组件重新激活后模板 ref 未定义 → 参见 [async-component-keepalive-ref-issue](reference/async-component-keepalive-ref-issue.md)
 
-### Render Functions
-- Render function output stays static after state changes → See [rendering-render-function-return-from-setup](reference/rendering-render-function-return-from-setup.md)
-- Reused vnode instances render incorrectly → See [render-function-vnodes-must-be-unique](reference/render-function-vnodes-must-be-unique.md)
-- String component names render as HTML elements → See [rendering-resolve-component-for-string-names](reference/rendering-resolve-component-for-string-names.md)
-- Accessing vnode internals breaks on Vue updates → See [render-function-avoid-internal-vnode-properties](reference/render-function-avoid-internal-vnode-properties.md)
-- Vue 2 render function patterns crash in Vue 3 → See [rendering-render-function-h-import-vue3](reference/rendering-render-function-h-import-vue3.md)
-- Slot content not rendering from h() → See [rendering-render-function-slots-as-functions](reference/rendering-render-function-slots-as-functions.md)
+### 渲染函数
+- 渲染函数输出在状态更改后保持静态 → 参见 [rendering-render-function-return-from-setup](reference/rendering-render-function-return-from-setup.md)
+- 重用的 vnode 实例渲染不正确 → 参见 [render-function-vnodes-must-be-unique](reference/render-function-vnodes-must-be-unique.md)
+- 字符串组件名渲染为 HTML 元素 → 参见 [rendering-resolve-component-for-string-names](reference/rendering-resolve-component-for-string-names.md)
+- 访问 vnode 内部在 Vue 更新时破坏 → 参见 [render-function-avoid-internal-vnode-properties](reference/render-function-avoid-internal-vnode-properties.md)
+- Vue 2 渲染函数模式在 Vue 3 中崩溃 → 参见 [rendering-render-function-h-import-vue3](reference/rendering-render-function-h-import-vue3.md)
+- h() 中的插槽内容不渲染 → 参见 [rendering-render-function-slots-as-functions](reference/rendering-render-function-slots-as-functions.md)
 
 ### KeepAlive
-- Child components mount twice with nested Vue Router routes → See [keepalive-router-nested-double-mount](reference/keepalive-router-nested-double-mount.md)
-- Memory grows when combining KeepAlive with Transition animations → See [keepalive-transition-memory-leak](reference/keepalive-transition-memory-leak.md)
+- 嵌套 Vue Router 路由时子组件挂载两次 → 参见 [keepalive-router-nested-double-mount](reference/keepalive-router-nested-double-mount.md)
+- 将 KeepAlive 与 Transition 动画结合时内存增长 → 参见 [keepalive-transition-memory-leak](reference/keepalive-transition-memory-leak.md)
 
-### Transitions
-- JavaScript transition hooks hang without done callback → See [transition-js-hooks-done-callback](reference/transition-js-hooks-done-callback.md)
-- Move animations fail on inline list elements → See [transition-group-flip-inline-elements](reference/transition-group-flip-inline-elements.md)
-- List items jump instead of smoothly animating → See [transition-group-move-animation-position-absolute](reference/transition-group-move-animation-position-absolute.md)
-- Vue 2 to Vue 3 TransitionGroup wrapper changes break layout → See [transition-group-no-default-wrapper-vue3](reference/transition-group-no-default-wrapper-vue3.md)
-- Nested transitions cut off before finishing → See [transition-nested-duration](reference/transition-nested-duration.md)
-- Scoped styles stop working in reusable transition wrappers → See [transition-reusable-scoped-style](reference/transition-reusable-scoped-style.md)
-- RouterView transitions animate unexpectedly on first render → See [transition-router-view-appear](reference/transition-router-view-appear.md)
-- Mixing CSS transitions and animations causes timing issues → See [transition-type-when-mixed](reference/transition-type-when-mixed.md)
-- Cleanup hooks missed during rapid transition swaps → See [transition-unmount-hook-timing](reference/transition-unmount-hook-timing.md)
+### 过渡
+- JavaScript 过渡钩子因缺少 done 回调而挂起 → 参见 [transition-js-hooks-done-callback](reference/transition-js-hooks-done-callback.md)
+- 移动动画在内联列表元素上失败 → 参见 [transition-group-flip-inline-elements](reference/transition-group-flip-inline-elements.md)
+- 列表项跳跃而不是平滑动画 → 参见 [transition-group-move-animation-position-absolute](reference/transition-group-move-animation-position-absolute.md)
+- Vue 2 到 Vue 3 TransitionGroup 包装器更改破坏布局 → 参见 [transition-group-no-default-wrapper-vue3](reference/transition-group-no-default-wrapper-vue3.md)
+- 嵌套过渡在完成前被切断 → 参见 [transition-nested-duration](reference/transition-nested-duration.md)
+- 可复用过渡包装器中的 scoped 样式停止工作 → 参见 [transition-reusable-scoped-style](reference/transition-reusable-scoped-style.md)
+- RouterView 过渡在首次渲染时意外动画 → 参见 [transition-router-view-appear](reference/transition-router-view-appear.md)
+- 混合 CSS 过渡和动画导致时序问题 → 参见 [transition-type-when-mixed](reference/transition-type-when-mixed.md)
+- 快速过渡切换期间错过清理钩子 → 参见 [transition-unmount-hook-timing](reference/transition-unmount-hook-timing.md)
 
 ### Teleport
-- Teleport target element not found in DOM → See [teleport-target-must-exist](reference/teleport-target-must-exist.md)
-- Teleported content breaks SSR hydration → See [teleport-ssr-hydration](reference/teleport-ssr-hydration.md)
-- Scoped styles not applying to teleported content → See [teleport-scoped-styles-limitation](reference/teleport-scoped-styles-limitation.md)
+- Teleport 目标元素在 DOM 中未找到 → 参见 [teleport-target-must-exist](reference/teleport-target-must-exist.md)
+- 传送内容破坏 SSR 水合 → 参见 [teleport-ssr-hydration](reference/teleport-ssr-hydration.md)
+- scoped 样式不适用于传送内容 → 参见 [teleport-scoped-styles-limitation](reference/teleport-scoped-styles-limitation.md)
 
 ### Suspense
-- Need to handle async errors from Suspense components → See [suspense-no-builtin-error-handling](reference/suspense-no-builtin-error-handling.md)
-- Using Suspense with server-side rendering → See [suspense-ssr-hydration-issues](reference/suspense-ssr-hydration-issues.md)
-- Async component loading/error UI ignored under Suspense → See [async-component-suspense-control](reference/async-component-suspense-control.md)
+- 需要处理来自 Suspense 组件的异步错误 → 参见 [suspense-no-builtin-error-handling](reference/suspense-no-builtin-error-handling.md)
+- 在服务端渲染中使用 Suspense → 参见 [suspense-ssr-hydration-issues](reference/suspense-ssr-hydration-issues.md)
+- 异步组件加载/错误 UI 在 Suspense 下被忽略 → 参见 [async-component-suspense-control](reference/async-component-suspense-control.md)
 
 ### SSR
-- HTML differs between server and client renders → See [ssr-hydration-mismatch-causes](reference/ssr-hydration-mismatch-causes.md)
-- User state leaks between requests from shared singleton stores → See [state-ssr-cross-request-pollution](reference/state-ssr-cross-request-pollution.md)
-- Browser-only APIs crash server rendering in universal code paths → See [ssr-platform-specific-apis](reference/ssr-platform-specific-apis.md)
+- 服务器和客户端渲染的 HTML 不同 → 参见 [ssr-hydration-mismatch-causes](reference/ssr-hydration-mismatch-causes.md)
+- 共享单例 store 导致请求间用户状态泄漏 → 参见 [state-ssr-cross-request-pollution](reference/state-ssr-cross-request-pollution.md)
+- 仅浏览器 API 在通用代码路径中崩溃服务端渲染 → 参见 [ssr-platform-specific-apis](reference/ssr-platform-specific-apis.md)
 
-### Performance
-- List children re-render unnecessarily because parent passes unstable props → See [perf-props-stability-update-optimization](reference/perf-props-stability-update-optimization.md)
-- Computed objects retrigger effects despite equivalent values → See [perf-computed-object-stability](reference/perf-computed-object-stability.md)
+### 性能
+- 列表子项因父组件传递不稳定 props 而不必要地重渲染 → 参见 [perf-props-stability-update-optimization](reference/perf-props-stability-update-optimization.md)
+- 计算对象尽管值相等仍重新触发效果 → 参见 [perf-computed-object-stability](reference/perf-computed-object-stability.md)
 
-### SFC (Single File Components)
-- Trying to use named exports from component script blocks → See [sfc-named-exports-forbidden](reference/sfc-named-exports-forbidden.md)
-- Variables not updating in template after changes → See [sfc-script-setup-reactivity](reference/sfc-script-setup-reactivity.md)
-- Scoped styles not applying to child component elements → See [sfc-scoped-css-child-component-styling](reference/sfc-scoped-css-child-component-styling.md)
-- Scoped styles not applying to dynamic v-html content → See [sfc-scoped-css-dynamic-content](reference/sfc-scoped-css-dynamic-content.md)
-- Scoped styles not applying to slot content → See [sfc-scoped-css-slot-content](reference/sfc-scoped-css-slot-content.md)
-- Tailwind classes missing when built dynamically → See [tailwind-dynamic-class-generation](reference/tailwind-dynamic-class-generation.md)
-- Recursive components not rendering due to name conflicts → See [self-referencing-component-name](reference/self-referencing-component-name.md)
+### SFC（单文件组件）
+- 尝试从组件脚本块使用命名导出 → 参见 [sfc-named-exports-forbidden](reference/sfc-named-exports-forbidden.md)
+- 更改后模板中的变量未更新 → 参见 [sfc-script-setup-reactivity](reference/sfc-script-setup-reactivity.md)
+- scoped 样式不适用于子组件元素 → 参见 [sfc-scoped-css-child-component-styling](reference/sfc-scoped-css-child-component-styling.md)
+- scoped 样式不适用于动态 v-html 内容 → 参见 [sfc-scoped-css-dynamic-content](reference/sfc-scoped-css-dynamic-content.md)
+- scoped 样式不适用于插槽内容 → 参见 [sfc-scoped-css-slot-content](reference/sfc-scoped-css-slot-content.md)
+- 动态构建时 Tailwind 类缺失 → 参见 [tailwind-dynamic-class-generation](reference/tailwind-dynamic-class-generation.md)
+- 递归组件因名称冲突而不渲染 → 参见 [self-referencing-component-name](reference/self-referencing-component-name.md)
 
-### Plugins
-- Debugging why global properties cause naming conflicts → See [plugin-global-properties-sparingly](reference/plugin-global-properties-sparingly.md)
-- Plugin not working or inject returns undefined → See [plugin-install-before-mount](reference/plugin-install-before-mount.md)
-- Plugin global properties are unavailable in setup-based components → See [plugin-prefer-provide-inject-over-global-properties](reference/plugin-prefer-provide-inject-over-global-properties.md)
-- Plugin type augmentation mistakes break ComponentCustomProperties typing → See [plugin-typescript-type-augmentation](reference/plugin-typescript-type-augmentation.md)
+### 插件
+- 调试全局属性导致命名冲突的原因 → 参见 [plugin-global-properties-sparingly](reference/plugin-global-properties-sparingly.md)
+- 插件不工作或 inject 返回 undefined → 参见 [plugin-install-before-mount](reference/plugin-install-before-mount.md)
+- 插件全局属性在基于 setup 的组件中不可用 → 参见 [plugin-prefer-provide-inject-over-global-properties](reference/plugin-prefer-provide-inject-over-global-properties.md)
+- 插件类型增强错误破坏 ComponentCustomProperties 类型 → 参见 [plugin-typescript-type-augmentation](reference/plugin-typescript-type-augmentation.md)
 
-### App Configuration
-- App configuration methods not working after mount call → See [configure-app-before-mount](reference/configure-app-before-mount.md)
-- Chaining app config off mount() fails because mount returns component instance → See [mount-return-value](reference/mount-return-value.md)
-- require.context-based component auto-registration fails in Vite → See [dynamic-component-registration-vite](reference/dynamic-component-registration-vite.md)
+### 应用配置
+- 挂载调用后应用配置方法不工作 → 参见 [configure-app-before-mount](reference/configure-app-before-mount.md)
+- 从 mount() 链接应用配置失败，因为 mount 返回组件实例 → 参见 [mount-return-value](reference/mount-return-value.md)
+- 基于 require.context 的组件自动注册在 Vite 中失败 → 参见 [dynamic-component-registration-vite](reference/dynamic-component-registration-vite.md)

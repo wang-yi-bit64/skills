@@ -1,18 +1,26 @@
-# Suspense Has No Built-in Error Handling
+---
+title: Suspense 没有内置错误处理
+impact: HIGH
+impactDescription: Suspense 组件本身不提供错误处理；异步错误需要使用 errorCaptured 或 onErrorCaptured
+type: best-practice
+tags: [vue3, suspense, 错误处理, errorCaptured, 异步组件]
+---
 
-## Rule
+# Suspense 没有内置错误处理
 
-`<Suspense>` does not provide error handling via the component itself. You must implement error handling using `errorCaptured` option or `onErrorCaptured()` hook in a parent component to catch async errors.
+## 规则
 
-## Why This Matters
+`<Suspense>` 不通过组件本身提供错误处理。你必须在父组件中使用 `errorCaptured` 选项或 `onErrorCaptured()` 钩子来实现错误处理，以捕获异步错误。
 
-Without explicit error handling, async errors in suspended components will propagate uncaught, potentially crashing the application or leaving users stuck on loading states. Unlike React's Error Boundaries, Vue's Suspense requires manual error boundary implementation.
+## 为什么这很重要
 
-## Bad Code
+如果没有显式的错误处理，Suspense 组件中的异步错误将作为未捕获的错误传播，可能导致应用程序崩溃或使用户卡在加载状态上。与 React 的 Error Boundaries 不同，Vue 的 Suspense 需要手动实现错误边界。
+
+## 错误代码
 
 ```vue
 <script setup>
-// No error handling - async errors will propagate uncaught
+// 没有错误处理 - 异步错误将作为未捕获的错误传播
 </script>
 
 <template>
@@ -25,7 +33,7 @@ Without explicit error handling, async errors in suspended components will propa
 </template>
 ```
 
-## Good Code
+## 正确代码
 
 ```vue
 <script setup>
@@ -36,7 +44,7 @@ const error = ref(null)
 
 onErrorCaptured((err) => {
   error.value = err
-  return false // Prevent error from propagating further
+  return false // 阻止错误进一步传播
 })
 </script>
 
@@ -55,7 +63,7 @@ onErrorCaptured((err) => {
 </template>
 ```
 
-## Reusable Error Boundary Pattern
+## 可复用的错误边界模式
 
 ```vue
 <!-- ErrorBoundary.vue -->
@@ -98,7 +106,7 @@ defineExpose({ reset })
 ```
 
 ```vue
-<!-- Usage -->
+<!-- 使用方式 -->
 <template>
   <ErrorBoundary @error="logError">
     <Suspense>
@@ -113,15 +121,15 @@ defineExpose({ reset })
 </template>
 ```
 
-## Key Points
+## 关键点
 
-1. Always wrap `<Suspense>` with error handling logic in production
-2. Use `onErrorCaptured` for Composition API or `errorCaptured` option for Options API
-3. Return `false` from the error handler to stop propagation
-4. Consider creating a reusable `ErrorBoundary` component to reduce boilerplate
-5. Provide a way for users to retry failed operations
+1. 在生产环境中始终用错误处理逻辑包装 `<Suspense>`
+2. 组合式 API 使用 `onErrorCaptured`，选项式 API 使用 `errorCaptured` 选项
+3. 从错误处理器返回 `false` 以停止传播
+4. 考虑创建可复用的 `ErrorBoundary` 组件以减少样板代码
+5. 为用户提供重试失败操作的方法
 
-## References
+## 参考
 
-- [Vue.js Suspense Documentation](https://vuejs.org/guide/built-ins/suspense#error-handling)
+- [Vue.js Suspense 文档](https://vuejs.org/guide/built-ins/suspense#error-handling)
 - [Vue.js onErrorCaptured](https://vuejs.org/api/composition-api-lifecycle#onerrorcaptured)

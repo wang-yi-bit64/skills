@@ -1,62 +1,62 @@
 ---
-title: Avoid Excessive Component Abstraction in Large Lists
+title: 避免在大列表中过度组件抽象
 impact: MEDIUM
-impactDescription: Each component instance has memory and render overhead - abstractions multiply this in lists
+impactDescription: 每个组件实例都有内存和渲染开销——抽象在列表中成倍增加
 type: efficiency
 tags: [vue3, performance, components, abstraction, lists, optimization]
 ---
 
-# Avoid Excessive Component Abstraction in Large Lists
+# 避免在大列表中过度组件抽象
 
-**Impact: MEDIUM** - Component instances are more expensive than plain DOM nodes. While abstractions improve code organization, unnecessary nesting creates overhead. In large lists, this overhead multiplies - 100 items with 3 levels of abstraction means 300+ component instances instead of 100.
+**影响级别：中等** - 组件实例比普通 DOM 节点更昂贵。虽然抽象改善了代码组织，但不必要的嵌套会产生开销。在大列表中，这种开销成倍增加——100 个项乘以 3 层抽象意味着 300+ 个组件实例，而不是 100 个。
 
-Don't avoid abstraction entirely, but be mindful of component depth in frequently-rendered elements like list items.
+不要完全避免抽象，但要注意频繁渲染元素（如列表项）中的组件深度。
 
-## Task List
+## 任务清单
 
-- Review list item components for unnecessary wrapper components
-- Consider flattening component hierarchies in hot paths
-- Use native elements when a component adds no value
-- Profile component counts using Vue DevTools
-- Focus optimization efforts on the most-rendered components
+- 检查列表项组件是否有不必要的包装器组件
+- 考虑在热路径中扁平化组件层次结构
+- 当组件没有添加值时使用原生元素
+- 使用 Vue DevTools 分析组件数量
+- 将优化工作集中在最常渲染的组件上
 
-**BAD:**
+**错误：**
 ```vue
-<!-- BAD: Deep abstraction in list items -->
+<!-- 错误：列表项中的深度抽象 -->
 <template>
   <div class="user-list">
-    <!-- For 100 users: Creates 400 component instances -->
+    <!-- 100 个用户：创建 400 个组件实例 -->
     <UserCard v-for="user in users" :key="user.id" :user="user" />
   </div>
 </template>
 
 <!-- UserCard.vue -->
 <template>
-  <Card>  <!-- Wrapper component #1 -->
-    <CardHeader>  <!-- Wrapper component #2 -->
-      <UserAvatar :src="user.avatar" />  <!-- Wrapper component #3 -->
+  <Card>  <!-- 包装器组件 #1 -->
+    <CardHeader>  <!-- 包装器组件 #2 -->
+      <UserAvatar :src="user.avatar" />  <!-- 包装器组件 #3 -->
     </CardHeader>
-    <CardBody>  <!-- Wrapper component #4 -->
+    <CardBody>  <!-- 包装器组件 #4 -->
       <Text>{{ user.name }}</Text>
     </CardBody>
   </Card>
 </template>
 
-<!-- Each UserCard creates: Card + CardHeader + CardBody + UserAvatar + Text
-     100 users = 500+ component instances -->
+<!-- 每个 UserCard 创建：Card + CardHeader + CardBody + UserAvatar + Text
+     100 个用户 = 500+ 个组件实例 -->
 ```
 
-**GOOD:**
+**正确：**
 ```vue
-<!-- GOOD: Flattened structure in list items -->
+<!-- 正确：列表项中的扁平化结构 -->
 <template>
   <div class="user-list">
-    <!-- For 100 users: Creates 100 component instances -->
+    <!-- 100 个用户：创建 100 个组件实例 -->
     <UserCard v-for="user in users" :key="user.id" :user="user" />
   </div>
 </template>
 
-<!-- UserCard.vue - Flattened, uses native elements -->
+<!-- UserCard.vue - 扁平化，使用原生元素 -->
 <template>
   <div class="card">
     <div class="card-header">
@@ -75,7 +75,7 @@ defineProps({
 </script>
 
 <style scoped>
-/* Styles that would have been in Card, CardHeader, etc. */
+/* 本应在 Card、CardHeader 等中的样式 */
 .card { /* ... */ }
 .card-header { /* ... */ }
 .card-body { /* ... */ }
@@ -83,34 +83,34 @@ defineProps({
 </style>
 ```
 
-## When Abstraction Is Still Worth It
+## 抽象仍然值得的情况
 
 ```vue
-<!-- Component abstraction is valuable when: -->
+<!-- 当组件抽象有价值时：-->
 
-<!-- 1. Complex behavior is encapsulated -->
-<UserStatusIndicator :user="user" />  <!-- Has logic, tooltips, etc. -->
+<!-- 1. 封装了复杂行为 -->
+<UserStatusIndicator :user="user" />  <!-- 有逻辑、工具提示等 -->
 
-<!-- 2. Reused outside of the hot path -->
-<Card>  <!-- OK to use in one-off places, not in 100-item lists -->
+<!-- 2. 在热路径外复用 -->
+<Card>  <!-- 在一次性地方使用可以，在 100 项列表中使用不行 -->
 
-<!-- 3. The list itself is small -->
+<!-- 3. 列表本身很小 -->
 <template v-if="items.length < 20">
   <FancyItem v-for="item in items" :key="item.id" />
 </template>
 
-<!-- 4. Virtualization is used (only ~20 items rendered at once) -->
+<!-- 4. 使用了虚拟化（一次仅渲染约 20 项）-->
 <RecycleScroller :items="items">
   <template #default="{ item }">
-    <ComplexItem :item="item" />  <!-- OK - only 20 instances exist -->
+    <ComplexItem :item="item" />  <!-- 可以 - 仅存在 20 个实例 -->
   </template>
 </RecycleScroller>
 ```
 
-## Measuring Component Overhead
+## 测量组件开销
 
 ```javascript
-// In development, profile component counts
+// 在开发中，分析组件数量
 import { onMounted, getCurrentInstance } from 'vue'
 
 onMounted(() => {
@@ -126,34 +126,34 @@ onMounted(() => {
     }
   }
 
-  // Use Vue DevTools instead for accurate counts
+  // 使用 Vue DevTools 获取准确的计数
   console.log('Check Vue DevTools Components tab for instance counts')
 })
 ```
 
-## Alternatives to Wrapper Components
+## 包装器组件的替代方案
 
 ```vue
-<!-- Instead of a <Button> component for styling: -->
+<!-- 替代 <Button> 组件用于样式：-->
 <button class="btn btn-primary">Click</button>
 
-<!-- Instead of a <Text> component: -->
+<!-- 替代 <Text> 组件：-->
 <span class="text-body">{{ content }}</span>
 
-<!-- Instead of layout wrapper components in lists: -->
+<!-- 替代列表中的布局包装器组件：-->
 <div class="flex items-center gap-2">
   <!-- content -->
 </div>
 
-<!-- Use CSS classes or Tailwind instead of component abstractions for styling -->
+<!-- 使用 CSS 类或 Tailwind 而不是组件抽象用于样式 -->
 ```
 
-## Impact Calculation
+## 影响计算
 
-| List Size | Components per Item | Total Instances | Memory Impact |
+| 列表大小 | 每项组件数 | 总实例数 | 内存影响 |
 |-----------|---------------------|-----------------|---------------|
-| 100 items | 1 (flat) | 100 | Baseline |
-| 100 items | 3 (nested) | 300 | ~3x memory |
-| 100 items | 5 (deeply nested) | 500 | ~5x memory |
-| 1000 items | 1 (flat) | 1000 | High |
-| 1000 items | 5 (deeply nested) | 5000 | Very High |
+| 100 项 | 1（扁平） | 100 | 基线 |
+| 100 项 | 3（嵌套） | 300 | ~3x 内存 |
+| 100 项 | 5（深度嵌套） | 500 | ~5x 内存 |
+| 1000 项 | 1（扁平） | 1000 | 高 |
+| 1000 项 | 5（深度嵌套） | 5000 | 非常高 |

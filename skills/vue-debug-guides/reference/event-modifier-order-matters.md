@@ -1,101 +1,102 @@
 ---
-title: Event Modifier Order Matters
+title: 事件修饰符顺序很重要
 impact: MEDIUM
-impactDescription: Modifier order affects event handling behavior - wrong order causes unexpected propagation or prevention
+impactDescription: 修饰符顺序影响事件处理行为 - 错误的顺序导致意外的事件传播或阻止
 type: gotcha
 tags: [vue3, events, modifiers, v-on, click, form]
 ---
 
-# Event Modifier Order Matters
+# 事件修饰符顺序很重要
 
-**Impact: MEDIUM** - When chaining event modifiers, the order determines behavior because Vue generates code in the same sequence. Using `.prevent.self` vs `.self.prevent` produces different results that can cause subtle bugs in event handling.
+**影响等级：中等** - 当链接事件修饰符时，顺序决定了行为，因为 Vue 按照相同的顺序生成代码。使用 `.prevent.self` 与 `.self.prevent` 会产生不同的结果，可能导致事件处理中的微妙 bug。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always consider modifier order when chaining multiple modifiers
-- [ ] Use `.prevent.self` to prevent default on element AND children
-- [ ] Use `.self.prevent` to prevent default ONLY on the element itself
-- [ ] Test event behavior on both the element and its children
+- [ ] 链接多个修饰符时始终考虑修饰符顺序
+- [ ] 使用 `.prevent.self` 来阻止元素和子元素的默认行为
+- [ ] 使用 `.self.prevent` 仅阻止元素本身的默认行为
+- [ ] 同时在元素及其子元素上测试事件行为
 
-**Incorrect:**
+**错误示例：**
 ```html
-<!-- WRONG: Unintended behavior - prevents clicks on children too -->
+<!-- 错误：意外行为 - 也会阻止子元素的点击 -->
 <template>
   <div @click.prevent.self="handleClick">
-    <button>Child Button</button> <!-- Default also prevented here! -->
+    <button>子按钮</button> <!-- 默认行为也会在这里被阻止！ -->
   </div>
 </template>
 ```
 
 ```html
-<!-- WRONG: Assuming order doesn't matter -->
+<!-- 错误：假设顺序不重要 -->
 <template>
-  <!-- Developer expects only self clicks to be handled -->
-  <!-- But .prevent runs first, affecting all clicks -->
+  <!-- 开发者期望只处理自身的点击 -->
+  <!-- 但 .prevent 先运行，影响所有点击 -->
   <a href="/page" @click.prevent.self="navigate">
-    <span>Click me</span>
+    <span>点击我</span>
   </a>
 </template>
 ```
 
-**Correct:**
+**正确示例：**
 ```html
-<!-- CORRECT: Only prevent default on the element itself -->
+<!-- 正确：仅阻止元素本身的默认行为 -->
 <template>
   <div @click.self.prevent="handleClick">
-    <button>Child Button</button> <!-- Default NOT prevented here -->
+    <button>子按钮</button> <!-- 默认行为不在这里被阻止 -->
   </div>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Prevent default on element and children -->
+<!-- 正确：阻止元素和子元素的默认行为 -->
 <template>
   <form @submit.prevent.self="onSubmit">
-    <button type="submit">Submit</button>
+    <button type="submit">提交</button>
   </form>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Explicit intent with separate handlers when needed -->
+<!-- 正确：需要时使用单独的处理器来表达明确意图 -->
 <template>
   <div @click.self="handleSelfClick">
     <button @click.prevent="handleChildClick">
-      Child with prevented default
+      子元素（已阻止默认行为）
     </button>
   </div>
 </template>
 ```
 
-## How Modifier Order Works
+## 修饰符顺序如何工作
 
 ```javascript
-// Vue compiles modifiers in order, so:
+// Vue 按顺序编译修饰符，所以：
 
-// @click.prevent.self compiles to:
+// @click.prevent.self 编译为：
 // event.preventDefault()
 // if (event.target !== event.currentTarget) return
 // handler()
 
-// @click.self.prevent compiles to:
+// @click.self.prevent 编译为：
 // if (event.target !== event.currentTarget) return
 // event.preventDefault()
 // handler()
 ```
 
-## Common Modifier Combinations
+## 常见的修饰符组合
 
 ```html
-<!-- Stop propagation AND prevent default -->
-<a @click.stop.prevent="handleClick">Link</a>
+<!-- 阻止传播 AND 阻止默认行为 -->
+<a @click.stop.prevent="handleClick">链接</a>
 
-<!-- Capture mode with once -->
+<!-- 捕获模式 + once -->
 <div @click.capture.once="handleOnce">...</div>
 
-<!-- Only exact modifier key combination -->
-<button @click.ctrl.exact="onCtrlClick">Ctrl+Click Only</button>
+<!-- 仅在精确的修饰符组合时触发 -->
+<button @click.ctrl.exact="onCtrlClick">仅 Ctrl+点击</button>
 ```
 
-## Reference
-- [Vue.js Event Handling - Event Modifiers](https://vuejs.org/guide/essentials/event-handling.html#event-modifiers)
+## 参考
+
+- [Vue.js 事件处理 - 事件修饰符](https://vuejs.org/guide/essentials/event-handling.html#event-modifiers)

@@ -1,37 +1,37 @@
 ---
-title: Avoid Hidden Side Effects in Composables
+title: 避免组合式函数中的隐藏副作用
 impact: HIGH
-impactDescription: Side effects hidden in composables make debugging difficult and create implicit coupling between components
+impactDescription: 隐藏在组合式函数中的副作用使调试变得困难，并在组件之间创建隐式耦合
 type: best-practice
 tags: [vue3, composables, composition-api, side-effects, provide-inject, global-state]
 ---
 
-# Avoid Hidden Side Effects in Composables
+# 避免组合式函数中的隐藏副作用
 
-**Impact: HIGH** - Composables should encapsulate stateful logic, not hide side effects that affect things outside their scope. Hidden side effects like modifying global state, using provide/inject internally, or manipulating the DOM directly make composables unpredictable and hard to debug.
+**影响级别：高** - 组合式函数应该封装有状态的逻辑，而不是隐藏影响其作用域外的事物的副作用。隐藏的副作用如修改全局状态、在内部使用 provide/inject 或直接操作 DOM 会使组合式函数不可预测且难以调试。
 
-When a composable has unexpected side effects, consumers can't reason about what calling it will do. This leads to bugs that are difficult to trace and composables that can't be safely reused.
+当组合式函数有意外副作用时，消费者无法推理调用它会做什么。这导致难以追踪的错误和无法安全复用的组合式函数。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Avoid using provide/inject inside composables (make dependencies explicit)
-- [ ] Don't modify Pinia/Vuex store state internally (accept store as parameter instead)
-- [ ] Don't manipulate DOM directly (use template refs passed as arguments)
-- [ ] Document any unavoidable side effects clearly
-- [ ] Keep composables focused on returning reactive state and methods
+- [ ] 避免在组合式函数内部使用 provide/inject（使依赖显式）
+- [ ] 不要在内部修改 Pinia/Vuex store 状态（改为接受 store 作为参数）
+- [ ] 不要直接操作 DOM（使用作为参数传递的模板 ref）
+- [ ] 清楚记录任何不可避免的副作用
+- [ ] 保持组合式函数专注于返回响应式状态和方法
 
-**Incorrect:**
+**错误代码：**
 ```javascript
-// WRONG: Hidden provide/inject dependency
+// 错误：隐藏的 provide/inject 依赖
 export function useTheme() {
-  // Consumer has no idea this depends on a provided theme
-  const theme = inject('theme')  // What if nothing provides this?
+  // 消费者不知道这依赖于提供的 theme
+  const theme = inject('theme')  // 如果没有提供会怎样？
 
   const isDark = computed(() => theme?.mode === 'dark')
   return { isDark }
 }
 
-// WRONG: Modifying global store internally
+// 错误：在内部修改全局 store
 import { useUserStore } from '@/stores/user'
 
 export function useLogin() {
@@ -39,48 +39,48 @@ export function useLogin() {
 
   async function login(credentials) {
     const user = await api.login(credentials)
-    // Hidden side effect: modifying global state
+    // 隐藏副作用：修改全局状态
     userStore.setUser(user)
     userStore.setToken(user.token)
-    // Consumer doesn't know the store was modified!
+    // 消费者不知道 store 被修改了！
   }
 
   return { login }
 }
 
-// WRONG: Hidden DOM manipulation
+// 错误：隐藏的 DOM 操作
 export function useFocusTrap() {
   onMounted(() => {
-    // Which element? Consumer has no control
+    // 哪个元素？消费者无法控制
     document.querySelector('.modal')?.focus()
   })
 }
 
-// WRONG: Hidden provide that affects descendants
+// 错误：隐藏的影响后代的 provide
 export function useFormContext() {
   const form = reactive({ values: {}, errors: {} })
-  // Components calling this have no idea it provides something
+  // 调用此函数的组件不知道它提供了什么
   provide('form-context', form)
   return form
 }
 ```
 
-**Correct:**
+**正确代码：**
 ```javascript
-// CORRECT: Explicit dependency injection
+// 正确：显式依赖注入
 export function useTheme(injectedTheme) {
-  // If no theme passed, consumer must handle it
+  // 如果没有传递 theme，消费者必须处理
   const theme = injectedTheme ?? { mode: 'light' }
 
   const isDark = computed(() => theme.mode === 'dark')
   return { isDark }
 }
 
-// Usage - dependency is explicit
+// 使用 - 依赖是显式的
 const theme = inject('theme', { mode: 'light' })
 const { isDark } = useTheme(theme)
 
-// CORRECT: Return actions, let consumer decide when to call them
+// 正确：返回操作，让消费者决定何时调用
 export function useLogin() {
   const user = ref(null)
   const token = ref(null)
@@ -106,62 +106,62 @@ export function useLogin() {
   return { user, token, isLoading, error, login }
 }
 
-// Consumer decides what to do with the result
+// 消费者决定如何处理结果
 const { user, token, login } = useLogin()
 const userStore = useUserStore()
 
 async function handleLogin(credentials) {
   await login(credentials)
-  // Consumer explicitly updates the store
+  // 消费者显式更新 store
   userStore.setUser(user.value)
   userStore.setToken(token.value)
 }
 
-// CORRECT: Accept element as parameter
+// 正确：接受元素作为参数
 export function useFocusTrap(targetRef) {
   onMounted(() => {
     targetRef.value?.focus()
   })
 
   onUnmounted(() => {
-    // Cleanup focus trap
+    // 清理焦点陷阱
   })
 }
 
-// Usage - consumer controls which element
+// 使用 - 消费者控制哪个元素
 const modalRef = ref(null)
 useFocusTrap(modalRef)
 
-// CORRECT: Separate composable from provider
+// 正确：将组合式函数与提供者分离
 export function useFormContext() {
   const form = reactive({ values: {}, errors: {} })
   return form
 }
 
-// In parent component - explicit provide
+// 在父组件中 - 显式 provide
 const form = useFormContext()
 provide('form-context', form)
 ```
 
-## Acceptable Side Effects (With Documentation)
+## 可接受的副作用（有文档记录）
 
-Some side effects are acceptable when they're the core purpose of the composable:
+某些副作用在它们是组合式函数的核心目的时是可以接受的：
 
 ```javascript
 /**
- * Tracks mouse position globally.
+ * 全局跟踪鼠标位置。
  *
- * SIDE EFFECTS:
- * - Adds 'mousemove' event listener to window (cleaned up on unmount)
+ * 副作用：
+ * - 向 window 添加 'mousemove' 事件监听器（在卸载时清理）
  *
- * @returns {Object} Mouse coordinates { x, y }
+ * @returns {Object} 鼠标坐标 { x, y }
  */
 export function useMouse() {
   const x = ref(0)
   const y = ref(0)
 
-  // This side effect is the whole point of the composable
-  // and is properly cleaned up
+  // 这个副作用是组合式函数的全部目的
+  // 并且被正确清理
   onMounted(() => window.addEventListener('mousemove', update))
   onUnmounted(() => window.removeEventListener('mousemove', update))
 
@@ -174,10 +174,10 @@ export function useMouse() {
 }
 ```
 
-## Pattern: Dependency Injection for Flexibility
+## 模式：依赖注入以提高灵活性
 
 ```javascript
-// Composable accepts its dependencies
+// 组合式函数接受其依赖
 export function useDataFetcher(apiClient, cache = null) {
   const data = ref(null)
 
@@ -197,12 +197,12 @@ export function useDataFetcher(apiClient, cache = null) {
   return { data, fetch }
 }
 
-// Usage - dependencies are explicit and testable
+// 使用 - 依赖是显式的且可测试的
 const apiClient = inject('apiClient')
 const cache = inject('cache', null)
 const { data, fetch } = useDataFetcher(apiClient, cache)
 ```
 
-## Reference
-- [Vue.js Composables](https://vuejs.org/guide/reusability/composables.html)
-- [Common Mistakes Creating Composition Functions](https://www.telerik.com/blogs/common-mistakes-creating-composition-functions-vue)
+## 参考资料
+- [Vue.js 组合式函数](https://vuejs.org/guide/reusability/composables.html)
+- [创建组合式函数的常见错误](https://www.telerik.com/blogs/common-mistakes-creating-composition-functions-vue)

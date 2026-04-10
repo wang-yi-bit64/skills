@@ -1,26 +1,26 @@
 ---
-title: Deep Watch Callback Receives Same Object Reference for Old and New Values
+title: 深度监听器回调接收相同对象引用的旧值和新值
 impact: MEDIUM
-impactDescription: Comparing oldValue and newValue in deep watchers is misleading since they reference the same object
+impactDescription: 在深度监听器中比较 oldValue 和 newValue 具有误导性，因为它们引用相同的对象
 type: capability
-tags: [vue3, watch, watchers, deep, oldValue, newValue, object-reference]
+tags: [vue3, watch, 监听器, 深度, oldValue, newValue, 对象引用]
 ---
 
-# Deep Watch Callback Receives Same Object Reference for Old and New Values
+# 深度监听器回调接收相同对象引用的旧值和新值
 
-**Impact: MEDIUM** - When using deep watchers on reactive objects, both `newValue` and `oldValue` in the callback point to the same object reference. They will always be equal for nested mutations because Vue doesn't clone the object before mutation.
+**影响级别: MEDIUM** - 当在响应式对象上使用深度监听器时，回调中的 `newValue` 和 `oldValue` 都指向相同的对象引用。对于嵌套变更，它们将始终相等，因为 Vue 在变更前不会克隆对象。
 
-Don't rely on comparing `newValue` to `oldValue` in deep watchers for detecting what changed. Instead, track specific values or implement your own diffing.
+不要依赖深度监听器中比较 `newValue` 和 `oldValue` 来检测更改。改为跟踪特定值或实现自己的 diffing。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Don't compare newValue === oldValue in deep watchers to detect changes
-- [ ] For change detection, watch specific properties instead
-- [ ] If you need old values, manually snapshot before changes
-- [ ] Consider using a serialization approach for complex diffing needs
-- [ ] The values differ only when the entire object is replaced
+- [ ] 不要在深度监听器中使用 newValue === oldValue 比较来检测更改
+- [ ] 要检测更改，改为监听特定属性
+- [ ] 如果需要旧值，在更改前手动快照
+- [ ] 考虑使用序列化方法进行复杂的 diffing 需求
+- [ ] 值仅在整个对象被替换时才不同
 
-**Incorrect:**
+**错误：**
 ```javascript
 import { reactive, watch } from 'vue'
 
@@ -31,29 +31,29 @@ const state = reactive({
   }
 })
 
-// BAD: Trying to compare old and new values
+// 错误：尝试比较旧值和新值
 watch(
   () => state.user,
   (newUser, oldUser) => {
-    // This comparison is ALWAYS true for nested mutations!
+    // 对于嵌套变更，此比较始终为 true！
     if (newUser === oldUser) {
-      console.log('Same reference!')  // Always logs for nested changes
+      console.log('Same reference!')  // 嵌套变更始终记录
     }
 
-    // This also won't work - they're the same object
+    // 这也不会起作用 - 它们是同一个对象
     if (newUser.name !== oldUser.name) {
-      console.log('Name changed')  // Never logs for nested mutations
+      console.log('Name changed')  // 对于嵌套变更永远不会记录
     }
   },
   { deep: true }
 )
 
-// When this happens:
+// 当发生以下情况时：
 state.user.name = 'Jane'
-// Both newUser and oldUser are { name: 'Jane', preferences: { theme: 'dark' } }
+// newUser 和 oldUser 都是 { name: 'Jane', preferences: { theme: 'dark' } }
 ```
 
-**Correct:**
+**正确：**
 ```javascript
 import { reactive, watch, ref } from 'vue'
 
@@ -64,16 +64,16 @@ const state = reactive({
   }
 })
 
-// CORRECT: Watch specific properties you care about
+// 正确：监听你关心的特定属性
 watch(
   () => state.user.name,
   (newName, oldName) => {
     console.log(`Name changed from "${oldName}" to "${newName}"`)
-    // oldName and newName are primitives, work correctly
+    // oldName 和 newName 是原始值，正确工作
   }
 )
 
-// CORRECT: Watch multiple specific properties
+// 正确：监听多个特定属性
 watch(
   [() => state.user.name, () => state.user.preferences.theme],
   ([newName, newTheme], [oldName, oldTheme]) => {
@@ -87,14 +87,14 @@ watch(
 )
 ```
 
-## Manual Snapshot Pattern
+## 手动快照模式
 
 ```javascript
 import { reactive, watch, ref } from 'vue'
 
 const state = reactive({ count: 0, items: [] })
 
-// Keep a manual snapshot for comparison
+// 保持手动快照用于比较
 const previousSnapshot = ref(JSON.stringify(state))
 
 watch(
@@ -107,7 +107,7 @@ watch(
       console.log('Old:', oldData)
       console.log('New:', newState)
 
-      // Update snapshot for next comparison
+      // 为下次比较更新快照
       previousSnapshot.value = currentSnapshot
     }
   },
@@ -115,7 +115,7 @@ watch(
 )
 ```
 
-## When Old and New Values Differ
+## 何时旧值和新值不同
 
 ```javascript
 import { reactive, watch } from 'vue'
@@ -127,21 +127,21 @@ const state = reactive({
 watch(
   () => state.currentUser,
   (newUser, oldUser) => {
-    // THESE DIFFER when the object itself is replaced
+    // 当对象本身被替换时这些不同
     console.log('Old:', oldUser)  // { name: 'John' }
     console.log('New:', newUser)  // { name: 'Jane' }
   },
   { deep: true }
 )
 
-// Object replacement - old and new are different
+// 对象替换 - 旧值和新值不同
 state.currentUser = { name: 'Jane' }
 
-// vs. Mutation - old and new are the same reference
+// vs. 变更 - 旧值和新值是相同引用
 // state.currentUser.name = 'Jane'
 ```
 
-## Using Getter Returns New Object
+## 使用返回新对象的 Getter
 
 ```javascript
 import { reactive, watch } from 'vue'
@@ -150,16 +150,17 @@ const state = reactive({
   user: { firstName: 'John', lastName: 'Doe' }
 })
 
-// CORRECT: Getter returns new object, so old/new comparison works
+// 正确：Getter 返回新对象，所以旧/新比较有效
 watch(
-  () => ({ ...state.user }),  // Shallow clone
+  () => ({ ...state.user }),  // 浅克隆
   (newUser, oldUser) => {
-    // Now these are different objects
+    // 现在这些是不同的对象
     console.log('Changed from', oldUser, 'to', newUser)
   },
   { deep: true }
 )
 ```
 
-## Reference
-- [Vue.js Watchers - Deep Watchers](https://vuejs.org/guide/essentials/watchers.html#deep-watchers)
+## 参考
+
+- [Vue.js 监听器 - 深度监听器](https://vuejs.org/guide/essentials/watchers.html#deep-watchers)

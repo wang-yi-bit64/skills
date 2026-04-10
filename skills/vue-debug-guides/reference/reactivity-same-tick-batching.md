@@ -1,25 +1,25 @@
 ---
-title: Understand Reactive Updates are Batched Per Event Loop Tick
+title: 理解响应式更新按事件循环 Tick 批次处理
 impact: MEDIUM
-impactDescription: Multiple synchronous reactive changes are batched - watchers only see the final value, not intermediate states
+impactDescription: 多个同步响应式变化被批次处理 - watcher 只看到最终值，而不是中间状态
 type: gotcha
 tags: [vue3, reactivity, batching, event-loop, watchers, nextTick]
 ---
 
-# Understand Reactive Updates are Batched Per Event Loop Tick
+# 理解响应式更新按事件循环 Tick 批次处理
 
-**Impact: MEDIUM** - Vue batches multiple reactive state changes that happen synchronously within the same event loop tick. Watchers and computed properties only see the final state, not intermediate values. This is an optimization, but it can be surprising if you expect watchers to fire for each individual change.
+**影响等级：中等** - Vue 批次处理在同一事件循环 tick 内同步发生的多个响应式状态变化。Watchers 和计算属性只看到最终状态，而不是中间值。这是一个优化，但如果你期望 watchers 为每个单独的变化触发，可能会令人惊讶。
 
-Understanding this behavior is essential for debugging scenarios where you expect to observe every state transition.
+理解这个行为对于调试你期望观察每个状态转换的场景至关重要。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Understand watchers fire once per tick with final value, not for each mutation
-- [ ] Use `nextTick()` if you need to ensure DOM updates between state changes
-- [ ] Use `flush: 'sync'` on watchers only if you absolutely need immediate execution
-- [ ] For intermediate value tracking, consider logging or explicit state snapshots
+- [ ] 理解 watchers 每个 tick 只触发一次，使用最终值，而不是每个变更
+- [ ] 如果你需要在状态变化之间确保 DOM 更新，使用 `nextTick()`
+- [ ] 只有在绝对需要立即执行时，才在 watchers 上使用 `flush: 'sync'`
+- [ ] 对于中间值追踪，考虑日志或显式状态快照
 
-**Example of batching behavior:**
+**批次行为示例：**
 ```javascript
 import { ref, watch } from 'vue'
 
@@ -29,7 +29,7 @@ watch(count, (newValue) => {
   console.log('Count changed to:', newValue)
 })
 
-// Multiple synchronous changes in the same tick
+// 同一 tick 中的多个同步变化
 function multipleUpdates() {
   count.value = 1
   count.value = 2
@@ -38,11 +38,11 @@ function multipleUpdates() {
 }
 
 multipleUpdates()
-// Console output: "Count changed to: 4"
-// NOT: 1, 2, 3, 4 - only the final value is observed!
+// 控制台输出："Count changed to: 4"
+// 不是：1, 2, 3, 4 - 只观察到最终值！
 ```
 
-**The console logs you WON'T see:**
+**你不会看到的控制台日志：**
 ```javascript
 const items = reactive([])
 
@@ -50,35 +50,35 @@ watch(items, (newItems) => {
   console.log('Items count:', newItems.length)
 })
 
-// Batch of changes
+// 变化批次
 items.push('a')  // length: 1
 items.push('b')  // length: 2
 items.push('c')  // length: 3
 
-// Output: "Items count: 3"
-// You won't see 1, 2, 3 logged separately
+// 输出："Items count: 3"
+// 你不会看到 1, 2, 3 单独记录
 ```
 
-**Using flush: 'sync' for immediate watching (use with caution):**
+**使用 flush: 'sync' 进行即时监听（谨慎使用）：**
 ```javascript
 import { ref, watch } from 'vue'
 
 const count = ref(0)
 
-// Sync watcher fires immediately on each change
+// Sync watcher 在每次变化时立即触发
 watch(count, (newValue) => {
   console.log('Immediate:', newValue)
 }, { flush: 'sync' })
 
-count.value = 1  // Logs: "Immediate: 1"
-count.value = 2  // Logs: "Immediate: 2"
-count.value = 3  // Logs: "Immediate: 3"
+count.value = 1  // 日志："Immediate: 1"
+count.value = 2  // 日志："Immediate: 2"
+count.value = 3  // 日志："Immediate: 3"
 
-// WARNING: flush: 'sync' can cause performance issues
-// and creates less predictable behavior. Avoid if possible.
+// 警告：flush: 'sync' 可能导致性能问题
+// 并创建不太可预测的行为。如果可能，避免使用。
 ```
 
-**Using nextTick to separate batches:**
+**使用 nextTick 分隔批次：**
 ```javascript
 import { ref, watch, nextTick } from 'vue'
 
@@ -90,19 +90,19 @@ watch(count, (newValue) => {
 
 async function separatedUpdates() {
   count.value = 1
-  await nextTick()  // Force flush
-  // Output: "Count: 1"
+  await nextTick()  // 强制刷新
+  // 输出："Count: 1"
 
   count.value = 2
   await nextTick()
-  // Output: "Count: 2"
+  // 输出："Count: 2"
 
   count.value = 3
-  // Output: "Count: 3"
+  // 输出："Count: 3"
 }
 ```
 
-**Practical example - form validation:**
+**实际示例 - 表单验证：**
 ```javascript
 const formData = reactive({
   email: '',
@@ -111,23 +111,23 @@ const formData = reactive({
 
 const validationErrors = ref([])
 
-// This watcher only fires once, with final form state
+// 这个 watcher 只触发一次，使用最终表单状态
 watch(formData, (data) => {
-  // Runs once after all fields are updated
+  // 在所有字段更新后运行一次
   validateForm(data)
 }, { deep: true })
 
-// When user submits, you might update multiple fields
+// 当用户提交时，你可能更新多个字段
 function populateFromSavedData(saved) {
   formData.email = saved.email
   formData.password = saved.password
-  // Validation runs once with both fields set
+  // 验证使用两个字段运行一次
 }
 ```
 
-**When batching helps performance:**
+**批次有助于性能：**
 ```javascript
-// Without batching, this would trigger 1000 watcher/render cycles
+// 没有批次，这会触发 1000 次 watcher/渲染周期
 const list = reactive([])
 
 function addManyItems() {
@@ -135,21 +135,21 @@ function addManyItems() {
     list.push(i)
   }
 }
-// With batching: renders once with all 1000 items
-// Without batching: would render 1000 times!
+// 有批次：用所有 1000 项渲染一次
+// 没有批次：会渲染 1000 次！
 ```
 
-**Debugging intermediate states:**
+**调试中间状态：**
 ```javascript
-// If you need to observe every change for debugging:
+// 如果你需要观察每个变化用于调试：
 import { ref, watch } from 'vue'
 
 const count = ref(0)
 
-// Method 1: Sync watcher (not recommended for production)
+// 方法 1：Sync watcher（不推荐用于生产）
 watch(count, (val) => console.log('DEBUG:', val), { flush: 'sync' })
 
-// Method 2: Track history manually
+// 方法 2：手动追踪历史
 const history = []
 const originalSet = count.value
 Object.defineProperty(count, 'value', {
@@ -160,7 +160,8 @@ Object.defineProperty(count, 'value', {
 })
 ```
 
-## Reference
-- [Vue.js Reactivity in Depth](https://vuejs.org/guide/extras/reactivity-in-depth.html)
-- [Vue.js Watchers - Callback Flush Timing](https://vuejs.org/guide/essentials/watchers.html#callback-flush-timing)
+## 参考
+
+- [Vue.js 深度响应式](https://vuejs.org/guide/extras/reactivity-in-depth.html)
+- [Vue.js Watchers - 回调刷新时机](https://vuejs.org/guide/essentials/watchers.html#callback-flush-timing)
 - [Vue.js nextTick()](https://vuejs.org/api/general.html#nexttick)

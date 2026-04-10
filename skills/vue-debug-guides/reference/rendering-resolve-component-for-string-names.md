@@ -1,39 +1,39 @@
 ---
-title: Use resolveComponent for String Component Names in Render Functions
+title: 在渲染函数中使用字符串组件名需要 resolveComponent
 impact: HIGH
-impactDescription: String component names don't work in Vue 3 render functions; causes silent failures or runtime errors
+impactDescription: Vue 3 渲染函数中字符串组件名不起作用，会导致静默失败或运行时错误
 type: gotcha
 tags: [vue3, render-function, components, resolveComponent, migration]
 ---
 
-# Use resolveComponent for String Component Names in Render Functions
+# 在渲染函数中使用字符串组件名需要 resolveComponent
 
-**Impact: HIGH** - In Vue 2, render functions could use string names for globally or locally registered components. In Vue 3, you must either import components directly or use `resolveComponent()`. Using string names causes components to render as HTML elements or fail silently.
+**影响级别: HIGH** - 在 Vue 2 中，渲染函数可以使用字符串名称来引用全局或局部注册的组件。在 Vue 3 中，你必须直接导入组件或使用 `resolveComponent()`。使用字符串名称会导致组件被渲染为 HTML 元素或静默失败。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Import components directly when possible (preferred)
-- [ ] Use `resolveComponent()` for dynamically registered components
-- [ ] Use `resolveDynamicComponent()` for `<component :is="">` equivalent
-- [ ] Call `resolveComponent()` inside `setup()` or the render function
-- [ ] Handle the case when component is not found
+- [ ] 尽可能直接导入组件（首选方式）
+- [ ] 对动态注册的组件使用 `resolveComponent()`
+- [ ] 对 `<component :is="">` 等效功能使用 `resolveDynamicComponent()`
+- [ ] 在 `setup()` 或渲染函数内部调用 `resolveComponent()`
+- [ ] 处理组件未找到的情况
 
-**Incorrect:**
+**错误示例：**
 ```js
 import { h } from 'vue'
 
 export default {
   render() {
-    // WRONG: String names don't resolve to components
+    // 错误: 字符串名称不会解析为组件
     return h('div', [
-      h('my-component', { value: 1 }),  // Renders <my-component> HTML element!
-      h('router-link', { to: '/' }, 'Home')  // Also fails
+      h('my-component', { value: 1 }),  // 渲染为 <my-component> HTML 元素!
+      h('router-link', { to: '/' }, 'Home')  // 同样失败
     ])
   }
 }
 ```
 
-**Correct (Direct Import - Preferred):**
+**正确示例（直接导入 - 首选方式）：**
 ```js
 import { h } from 'vue'
 import MyComponent from './MyComponent.vue'
@@ -49,7 +49,7 @@ export default {
 }
 ```
 
-**Correct (resolveComponent for Registered Components):**
+**正确示例（resolveComponent 用于已注册的组件）：**
 ```js
 import { h, resolveComponent } from 'vue'
 
@@ -59,7 +59,7 @@ export default {
   },
 
   setup() {
-    // Resolve inside setup - component context is available
+    // 在 setup 内部解析 - 组件上下文可用
     const MyComponent = resolveComponent('MyComponent')
 
     return () => h('div', [
@@ -68,7 +68,7 @@ export default {
   }
 }
 
-// Or resolve inside render function
+// 或者在渲染函数内部解析
 export default {
   render() {
     const MyComponent = resolveComponent('MyComponent')
@@ -82,27 +82,27 @@ export default {
 }
 ```
 
-## When to Use Each Approach
+## 何时使用各种方式
 
-| Approach | Use When |
-|----------|----------|
-| Direct Import | Component is known at build time (most common) |
-| `resolveComponent()` | Component is registered globally or locally by name |
-| `resolveComponent()` | Dynamic component selection from registered set |
+| 方式 | 使用场景 |
+|------|----------|
+| 直接导入 | 组件在构建时已知（最常见） |
+| `resolveComponent()` | 组件通过名称全局或局部注册 |
+| `resolveComponent()` | 从已注册的集合中动态选择组件 |
 
-## Handling Missing Components
+## 处理找不到的组件
 
 ```js
 import { h, resolveComponent } from 'vue'
 
 export default {
   setup() {
-    // resolveComponent returns the component or the string name if not found
+    // resolveComponent 返回组件，如果找不到则返回字符串名称
     const DynamicComponent = resolveComponent('MaybeRegistered')
 
-    // Check if resolution succeeded
+    // 检查解析是否成功
     if (typeof DynamicComponent === 'string') {
-      console.warn(`Component "${DynamicComponent}" not found`)
+      console.warn(`组件 "${DynamicComponent}" 未找到`)
     }
 
     return () => h(DynamicComponent, { value: 1 })
@@ -110,7 +110,7 @@ export default {
 }
 ```
 
-## Dynamic Component Selection
+## 动态组件选择
 
 ```js
 import { h, resolveComponent, computed } from 'vue'
@@ -119,7 +119,7 @@ export default {
   props: ['componentName'],
 
   setup(props) {
-    // For truly dynamic components, resolve in render function
+    // 对于真正动态的组件，在渲染函数中解析
     return () => {
       const Component = resolveComponent(props.componentName)
       return h(Component, { /* props */ })
@@ -128,7 +128,7 @@ export default {
 }
 ```
 
-For the equivalent of `<component :is="componentName">`, use `resolveDynamicComponent`:
+对于 `<component :is="componentName">` 的等效功能，使用 `resolveDynamicComponent`：
 
 ```js
 import { h, resolveDynamicComponent } from 'vue'
@@ -137,7 +137,7 @@ export default {
   props: ['componentType'],
   setup(props) {
     return () => {
-      // Resolves string names, component objects, or built-in elements
+      // 解析字符串名称、组件对象或内置元素
       const component = resolveDynamicComponent(props.componentType)
       return h(component, { /* props */ })
     }
@@ -145,7 +145,7 @@ export default {
 }
 ```
 
-## Practical Example: Tab Component
+## 实际示例：标签页组件
 
 ```js
 import { h, resolveComponent, ref } from 'vue'
@@ -156,7 +156,7 @@ export default {
     const tabs = ['TabA', 'TabB', 'TabC']
 
     return () => h('div', [
-      // Tab buttons
+      // 标签按钮
       h('div', { class: 'tabs' },
         tabs.map(tab =>
           h('button', {
@@ -167,16 +167,16 @@ export default {
         )
       ),
 
-      // Dynamic component based on current tab
+      // 基于当前标签的动态组件
       h(resolveComponent(currentTab.value))
     ])
   }
 }
 ```
 
-## Resolving Built-in Components
+## 解析内置组件
 
-For built-in components like `<Transition>` or `<KeepAlive>`, import them directly from Vue:
+对于 `<Transition>` 或 `<KeepAlive>` 等内置组件，直接从 Vue 导入：
 
 ```js
 import { h, Transition, KeepAlive, Teleport, Suspense } from 'vue'
@@ -184,15 +184,15 @@ import { h, Transition, KeepAlive, Teleport, Suspense } from 'vue'
 export default {
   setup() {
     return () => h(Transition, { name: 'fade' }, () =>
-      h('div', 'Content')
+      h('div', '内容')
     )
   }
 }
 ```
 
-## Resolving Directives
+## 解析自定义指令
 
-Similar pattern for custom directives:
+自定义指令使用类似的模式：
 
 ```js
 import { h, resolveDirective, withDirectives } from 'vue'
@@ -209,23 +209,23 @@ export default {
 }
 ```
 
-## Migration from Vue 2
+## 从 Vue 2 迁移
 
 ```js
-// Vue 2 (worked with registered components)
+// Vue 2（与注册的组件一起使用）
 render(h) {
   return h('my-component', { props: { value: 1 } })
 }
 
-// Vue 3 (must resolve or import)
+// Vue 3（必须解析或导入）
 import { h, resolveComponent } from 'vue'
 
 render() {
   const MyComponent = resolveComponent('my-component')
-  return h(MyComponent, { value: 1 })  // Note: props go directly, not in 'props' key
+  return h(MyComponent, { value: 1 })  // 注意: props 直接传递，不在 'props' 键中
 }
 ```
 
-## Reference
-- [Vue 3 Migration - Render Function API](https://v3-migration.vuejs.org/breaking-changes/render-function-api.html)
-- [Vue.js Render Function API - resolveComponent](https://vuejs.org/api/render-function.html#resolvecomponent)
+## 参考资料
+- [Vue 3 迁移 - 渲染函数 API](https://v3-migration.vuejs.org/breaking-changes/render-function-api.html)
+- [Vue.js 渲染函数 API - resolveComponent](https://vuejs.org/api/render-function.html#resolvecomponent)

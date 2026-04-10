@@ -1,36 +1,36 @@
 ---
-title: Checkbox true-value/false-value Not Submitted in Forms
+title: 复选框的 true-value/false-value 在表单提交中不会被发送
 impact: MEDIUM
-impactDescription: true-value and false-value attributes don't affect form submission - unchecked boxes send nothing
+impactDescription: true-value 和 false-value 属性不影响表单提交 - 未选中的框不发送任何内容
 type: capability
 tags: [vue3, v-model, forms, checkbox, form-submission]
 ---
 
-# Checkbox true-value/false-value Not Submitted in Forms
+# 复选框的 true-value/false-value 在表单提交中不会被发送
 
-**Impact: MEDIUM** - Vue's `true-value` and `false-value` attributes only affect the JavaScript binding, NOT the actual form submission. Unchecked checkboxes are never included in form submissions by browsers, regardless of `false-value`.
+**影响级别：中等** - Vue 的 `true-value` 和 `false-value` 属性只影响 JavaScript 绑定，不影响实际表单提交。无论 `false-value` 是什么，未选中的复选框永远不会包含在表单提交中。
 
-This is a browser limitation, not a Vue issue. If you need to submit one of two values (like "yes"/"no" or "active"/"inactive"), use radio buttons instead of a checkbox.
+这是浏览器限制，不是 Vue 问题。如果你需要提交两个值之一（如 "yes"/"no" 或 "active"/"inactive"），改用单选按钮而不是复选框。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Don't rely on `false-value` for form submissions - it won't be sent
-- [ ] Use radio buttons when you need to submit one of exactly two values
-- [ ] Remember `true-value`/`false-value` are for JavaScript state only
-- [ ] For form submissions with custom values, handle the transformation server-side or in submit handler
+- [ ] 不要依赖 `false-value` 进行表单提交 - 它不会被发送
+- [ ] 当你需要提交恰好两个值之一时使用单选按钮
+- [ ] 记住 `true-value`/`false-value` 仅用于 JavaScript 状态
+- [ ] 对于带有自定义值的表单提交，在服务端或提交处理程序中处理转换
 
-**Problem - false-value not submitted:**
+**问题 - false-value 不会被提交：**
 ```html
 <script setup>
 import { ref } from 'vue'
 
-const status = ref('no')  // JavaScript value works correctly
+const status = ref('no')  // JavaScript 值正确工作
 </script>
 
 <template>
   <form action="/api/update" method="POST">
-    <!-- PROBLEM: When unchecked, nothing is submitted for this field -->
-    <!-- Server receives no "status" field at all, not "no" -->
+    <!-- 问题：未选中时，此字段什么都不提交 -->
+    <!-- 服务器根本不接收 "status" 字段，而不是 "no" -->
     <input
       type="checkbox"
       v-model="status"
@@ -40,14 +40,14 @@ const status = ref('no')  // JavaScript value works correctly
     >
     <label>Active</label>
 
-    <!-- status.value correctly shows "yes" or "no" in Vue -->
-    <!-- But form submission only sends "status=yes" when checked -->
-    <!-- When unchecked, "status" field is completely missing -->
+    <!-- status.value 在 Vue 中正确显示 "yes" 或 "no" -->
+    <!-- 但表单提交只在选中时发送 "status=yes" -->
+    <!-- 未选中时，"status" 字段完全缺失 -->
   </form>
 </template>
 ```
 
-**Solution 1 - Use radio buttons for two-value submission:**
+**解决方案 1 - 使用单选按钮进行双值提交：**
 ```html
 <script setup>
 import { ref } from 'vue'
@@ -57,7 +57,7 @@ const status = ref('no')
 
 <template>
   <form action="/api/update" method="POST">
-    <!-- CORRECT: Radio buttons always submit a value -->
+    <!-- 正确：单选按钮总是提交一个值 -->
     <label>
       <input type="radio" v-model="status" value="yes" name="status">
       Active
@@ -67,12 +67,12 @@ const status = ref('no')
       Inactive
     </label>
 
-    <!-- Form always submits "status=yes" or "status=no" -->
+    <!-- 表单总是提交 "status=yes" 或 "status=no" -->
   </form>
 </template>
 ```
 
-**Solution 2 - Handle in submit handler (for SPA/AJAX):**
+**解决方案 2 - 在提交处理程序中处理（SPA/AJAX）：**
 ```html
 <script setup>
 import { ref } from 'vue'
@@ -80,7 +80,7 @@ import { ref } from 'vue'
 const isActive = ref(false)
 
 async function submitForm() {
-  // Transform checkbox state to desired value before sending
+  // 在发送前将复选框状态转换为期望的值
   const payload = {
     status: isActive.value ? 'yes' : 'no'
   }
@@ -93,7 +93,7 @@ async function submitForm() {
 </script>
 
 <template>
-  <!-- For AJAX submission, checkbox is fine - transform in handler -->
+  <!-- 对于 AJAX 提交，复选框没问题 - 在处理程序中转换 -->
   <input type="checkbox" v-model="isActive">
   <label>Active</label>
 
@@ -101,18 +101,18 @@ async function submitForm() {
 </template>
 ```
 
-**Solution 3 - Hidden input fallback:**
+**解决方案 3 - 隐藏输入后备：**
 ```html
 <template>
   <form action="/api/update" method="POST">
-    <!-- Hidden input provides fallback value -->
+    <!-- 隐藏输入提供后备值 -->
     <input type="hidden" name="status" value="no">
-    <!-- Checkbox overrides with "yes" when checked -->
+    <!-- 选中时复选框用 "yes" 覆盖 -->
     <input type="checkbox" name="status" value="yes" v-model="isActive">
     <label>Active</label>
   </form>
 </template>
 ```
 
-## Reference
-- [Vue.js Form Input Bindings - Checkbox](https://vuejs.org/guide/essentials/forms.html#checkbox)
+## 参考资料
+- [Vue.js 表单输入绑定 - 复选框](https://vuejs.org/guide/essentials/forms.html#checkbox)

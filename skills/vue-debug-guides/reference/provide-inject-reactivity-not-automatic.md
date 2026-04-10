@@ -1,25 +1,25 @@
 ---
-title: Provide/Inject Values Are Not Reactive by Default
+title: Provide/Inject 值默认不是响应式的
 impact: HIGH
-impactDescription: Provided primitive values lose reactivity, causing injecting components to not update when the source value changes
+impactDescription: 提供的原始值会失去响应性，导致注入组件在源值变化时不会更新
 type: gotcha
 tags: [vue3, provide-inject, reactivity, composition-api, options-api]
 ---
 
-# Provide/Inject Values Are Not Reactive by Default
+# Provide/Inject 值默认不是响应式的
 
-**Impact: HIGH** - A common misconception is that provide/inject automatically maintains reactivity. By default, provided primitive values are NOT reactive. If the provided value changes in the provider, injecting components will NOT be updated.
+**影响等级：高** - 一个常见的误解是 provide/inject 自动维护响应性。默认情况下，提供的原始值**不是**响应式的。如果提供的值在提供者中发生变化，注入的组件**不会**被更新。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always wrap primitive values in `ref()` before providing
-- [ ] Use `computed()` in Options API `provide()` for reactive data
-- [ ] Never destructure refs when providing - pass the ref directly
-- [ ] Understand that provided refs are NOT auto-unwrapped in injectors
+- [ ] 在提供之前始终将原始值包装在 `ref()` 中
+- [ ] 在 Options API `provide()` 中使用 `computed()` 处理响应式数据
+- [ ] 提供时永远不要解构 refs - 直接传递 ref
+- [ ] 理解提供的 refs 在注入器中**不会**自动解包
 
-## The Gotcha: Primitives Lose Reactivity
+## 问题：原始值失去响应性
 
-**Wrong - Primitive loses reactivity:**
+**错误 - 原始值失去响应性：**
 ```vue
 <!-- Provider.vue -->
 <script setup>
@@ -27,11 +27,11 @@ import { ref, provide } from 'vue'
 
 const count = ref(0)
 
-// WRONG: Providing the unwrapped value loses reactivity
-provide('count', count.value) // Provides 0, not a reactive value
+// 错误：提供解包后的值会失去响应性
+provide('count', count.value) // 提供的是 0，不是响应式值
 
 function increment() {
-  count.value++ // Injector will NOT see this change
+  count.value++ // 注入器不会看到这个变化
 }
 </script>
 ```
@@ -41,16 +41,16 @@ function increment() {
 <script setup>
 import { inject } from 'vue'
 
-const count = inject('count') // Gets 0, forever static
+const count = inject('count') // 得到 0，永远是静态的
 </script>
 
 <template>
-  <!-- This will always show 0 -->
+  <!-- 这将始终显示 0 -->
   <div>Count: {{ count }}</div>
 </template>
 ```
 
-**Correct - Provide the ref itself:**
+**正确 - 提供 ref 本身：**
 ```vue
 <!-- Provider.vue -->
 <script setup>
@@ -58,11 +58,11 @@ import { ref, provide } from 'vue'
 
 const count = ref(0)
 
-// CORRECT: Provide the ref, not the value
+// 正确：提供 ref，而不是值
 provide('count', count)
 
 function increment() {
-  count.value++ // Injector WILL see this change
+  count.value++ // 注入器会看到这个变化
 }
 </script>
 ```
@@ -72,21 +72,21 @@ function increment() {
 <script setup>
 import { inject } from 'vue'
 
-// The ref is injected as-is, maintaining reactivity
+// ref 按原样注入，保持响应性
 const count = inject('count')
 </script>
 
 <template>
-  <!-- Access .value in script, auto-unwrapped in template -->
+  <!-- 在脚本中访问 .value，在模板中自动解包 -->
   <div>Count: {{ count }}</div>
 </template>
 ```
 
-## Options API: Use computed() for Reactivity
+## Options API：使用 computed() 实现响应性
 
-In Options API, the `provide` option with plain properties is NOT reactive:
+在 Options API 中，带普通属性的 `provide` 选项**不是**响应式的：
 
-**Wrong - Options API without computed:**
+**错误 - Options API 不使用 computed：**
 ```js
 export default {
   data() {
@@ -94,16 +94,16 @@ export default {
       message: 'Hello'
     }
   },
-  // WRONG: This is NOT reactive
+  // 错误：这不是响应式的
   provide() {
     return {
-      message: this.message // Provides 'Hello' as a static string
+      message: this.message // 提供 'Hello' 作为静态字符串
     }
   }
 }
 ```
 
-**Correct - Use computed() in Options API:**
+**正确 - 在 Options API 中使用 computed()：**
 ```js
 import { computed } from 'vue'
 
@@ -115,16 +115,16 @@ export default {
   },
   provide() {
     return {
-      // CORRECT: Wrap in computed for reactivity
+      // 正确：包装在 computed 中以实现响应性
       message: computed(() => this.message)
     }
   }
 }
 ```
 
-## Understanding Ref Behavior in Inject
+## 理解 Inject 中 Ref 的行为
 
-When you provide a ref, it is injected as-is and NOT auto-unwrapped:
+当你提供一个 ref 时，它按原样注入，**不会**自动解包：
 
 ```vue
 <!-- Provider.vue -->
@@ -143,23 +143,23 @@ import { inject } from 'vue'
 
 const user = inject('user')
 
-// In script, access with .value
+// 在脚本中，使用 .value 访问
 console.log(user.value.name) // 'John'
 
 function updateName(newName) {
-  user.value.name = newName // Works, but mutations should be in provider
+  user.value.name = newName // 可以工作，但应该在提供者中处理变更
 }
 </script>
 
 <template>
-  <!-- In template, auto-unwrapped at top level -->
+  <!-- 在模板中，在顶层自动解包 -->
   <div>{{ user.name }}</div>
 </template>
 ```
 
-## Providing Reactive Objects
+## 提供响应式对象
 
-Reactive objects (created with `reactive()`) maintain reactivity when provided:
+使用 `reactive()` 创建的响应式对象在提供时保持响应性：
 
 ```vue
 <!-- Provider.vue -->
@@ -181,46 +181,47 @@ provide('state', state)
 import { inject } from 'vue'
 
 const state = inject('state')
-// state.count and state.message are reactive
+// state.count 和 state.message 是响应式的
 </script>
 ```
 
-## Common Mistake: Destructuring Breaks Reactivity
+## 常见错误：解构破坏响应性
 
-**Wrong - Destructuring provided reactive state:**
+**错误 - 解构提供的响应式状态：**
 ```vue
 <script setup>
 import { inject } from 'vue'
 
-// WRONG: Destructuring loses reactivity
+// 错误：解构会失去响应性
 const { count, message } = inject('state')
-// count and message are now static values
+// count 和 message 现在是静态值
 </script>
 ```
 
-**Correct - Keep the reference intact:**
+**正确 - 保持引用完整：**
 ```vue
 <script setup>
 import { inject, toRefs } from 'vue'
 
 const state = inject('state')
-// Use state.count and state.message directly
+// 直接使用 state.count 和 state.message
 
-// Or use toRefs if you need destructured reactive refs
+// 或者如果你需要解构的响应式 refs，使用 toRefs
 const { count, message } = toRefs(state)
 </script>
 ```
 
-## Debugging Tip
+## 调试提示
 
-If your injected value isn't updating:
+如果你的注入值没有更新：
 
-1. Check if you provided `ref.value` instead of `ref`
-2. Check if you destructured a reactive object
-3. In Options API, ensure you used `computed()`
-4. Use Vue DevTools to inspect the provided values
+1. 检查你提供的是 `ref.value` 而不是 `ref`
+2. 检查你是否解构了一个响应式对象
+3. 在 Options API 中，确保你使用了 `computed()`
+4. 使用 Vue DevTools 检查提供的值
 
-## Reference
-- [Vue.js Provide/Inject - Working with Reactivity](https://vuejs.org/guide/components/provide-inject.html#working-with-reactivity)
-- [How to make provide/inject reactive - LogRocket Blog](https://blog.logrocket.com/how-to-make-provide-inject-reactive/)
-- [GitHub Issue: Inject/Provide is not reactive](https://github.com/vuejs/vue/issues/7017)
+## 参考
+
+- [Vue.js Provide/Inject - 处理响应性](https://vuejs.org/guide/components/provide-inject.html#working-with-reactivity)
+- [如何使 provide/inject 具有响应性 - LogRocket 博客](https://blog.logrocket.com/how-to-make-provide-inject-reactive/)
+- [GitHub Issue: Inject/Provide 不是响应式的](https://github.com/vuejs/vue/issues/7017)

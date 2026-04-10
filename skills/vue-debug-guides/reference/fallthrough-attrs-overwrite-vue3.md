@@ -1,17 +1,25 @@
-# Fallthrough Attributes Overwrite Explicit Attributes in Vue 3
+---
+title: Vue 3 中透传属性会覆盖显式属性
+impact: HIGH
+impactDescription: Vue 3 中透传属性会覆盖根元素上的显式属性（class 和 style 除外）
+type: gotcha
+tags: [vue3, components, attrs, fallthrough, migration, vue2]
+---
 
-## Rule
+# Vue 3 中透传属性会覆盖显式属性
 
-In Vue 3, fallthrough attributes overwrite explicitly set attributes on the root element (except `class` and `style` which are merged). This is a breaking change from Vue 2. To preserve explicit attribute values, use `inheritAttrs: false` and manually bind `$attrs` before the explicit attribute.
+## 规则
 
-## Why This Matters
+在 Vue 3 中，透传属性会覆盖根元素上显式设置的属性（`class` 和 `style` 除外，它们会被合并）。这是从 Vue 2 的一个破坏性变更。要保留显式属性值，请使用 `inheritAttrs: false` 并在显式属性之前手动绑定 `$attrs`。
 
-- Silent behavior change from Vue 2 to Vue 3
-- Can cause unexpected attribute values in migrated codebases
-- Only `class` and `style` merge intelligently; other attributes are overwritten
-- Affects component composition patterns and wrapper components
+## 为什么这很重要
 
-## Bad Code
+- 从 Vue 2 到 Vue 3 的静默行为变更
+- 可能导致迁移代码库中的意外属性值
+- 只有 `class` 和 `style` 会智能合并；其他属性会被覆盖
+- 影响组件组合模式和包装组件
+
+## 错误示例
 
 ```vue
 <!-- Parent.vue -->
@@ -19,21 +27,21 @@ In Vue 3, fallthrough attributes overwrite explicitly set attributes on the root
   <Child msg="Passed from Parent" />
 </template>
 
-<!-- Child.vue - UNEXPECTED BEHAVIOR -->
+<!-- Child.vue - 意外行为 -->
 <template>
   <GrandChild msg="Set in Child" />
 </template>
 
 <!--
-  Vue 3 Result: GrandChild receives msg="Passed from Parent"
-  The fallthrough attribute OVERWRITES the explicit one!
+  Vue 3 结果：GrandChild 接收 msg="Passed from Parent"
+  透传属性覆盖了显式属性！
 
-  Vue 2 Result: GrandChild receives msg="Set in Child"
-  The explicit attribute took precedence
+  Vue 2 结果：GrandChild 接收 msg="Set in Child"
+  显式属性优先
 -->
 ```
 
-### Another common case with data attributes
+### 另一个常见的数据属性案例
 
 ```vue
 <!-- Parent.vue -->
@@ -41,21 +49,21 @@ In Vue 3, fallthrough attributes overwrite explicitly set attributes on the root
   <Button data-testid="parent-button" />
 </template>
 
-<!-- Button.vue - WRONG: explicit data-testid is overwritten -->
+<!-- Button.vue - 错误：显式的 data-testid 被覆盖 -->
 <template>
-  <button data-testid="submit-btn">Submit</button>
+  <button data-testid="submit-btn">提交</button>
 </template>
 
-<!-- Result: <button data-testid="parent-button">Submit</button> -->
-<!-- The component's intended test ID is lost! -->
+<!-- 结果：<button data-testid="parent-button">提交</button> -->
+<!-- 组件预期的测试 ID 丢失了！ -->
 ```
 
-## Good Code
+## 正确示例
 
-### Option 1: Control attribute order with inheritAttrs: false
+### 方案 1：使用 inheritAttrs: false 控制属性顺序
 
 ```vue
-<!-- Child.vue - CORRECT: Control attribute precedence -->
+<!-- Child.vue - 正确：控制属性优先级 -->
 <script setup>
 defineOptions({
   inheritAttrs: false
@@ -63,17 +71,17 @@ defineOptions({
 </script>
 
 <template>
-  <!-- v-bind="$attrs" FIRST, then explicit attribute -->
+  <!-- v-bind="$attrs" 放前面，显式属性放后面 -->
   <GrandChild v-bind="$attrs" msg="Set in Child" />
 </template>
 
 <!--
-  Result: GrandChild receives msg="Set in Child"
-  Explicit attribute overrides fallthrough because it comes last
+  结果：GrandChild 接收 msg="Set in Child"
+  因为显式属性在最后，所以覆盖了透传属性
 -->
 ```
 
-### Option 2: Exclude specific attrs from fallthrough
+### 方案 2：从透传中排除特定属性
 
 ```vue
 <script setup>
@@ -85,7 +93,7 @@ defineOptions({
 
 const attrs = useAttrs()
 
-// Filter out attributes you want to control explicitly
+// 过滤出你想要显式控制的属性
 const filteredAttrs = computed(() => {
   const { msg, ...rest } = attrs
   return rest
@@ -97,10 +105,10 @@ const filteredAttrs = computed(() => {
 </template>
 ```
 
-### Option 3: For wrapper components, declare as prop
+### 方案 3：对于包装组件，声明为 prop
 
 ```vue
-<!-- Button.vue - BEST: Declare attributes you need to control -->
+<!-- Button.vue - 最佳：声明你需要控制的属性 -->
 <script setup>
 const props = defineProps({
   dataTestid: {
@@ -121,9 +129,9 @@ defineOptions({
 </template>
 ```
 
-## Class and Style Are Special
+## class 和 style 是特殊的
 
-Unlike other attributes, `class` and `style` merge rather than overwrite:
+与其他属性不同，`class` 和 `style` 是合并而非覆盖：
 
 ```vue
 <!-- Parent.vue -->
@@ -133,27 +141,27 @@ Unlike other attributes, `class` and `style` merge rather than overwrite:
 
 <!-- Button.vue -->
 <template>
-  <button class="btn" style="padding: 10px">Submit</button>
+  <button class="btn" style="padding: 10px">提交</button>
 </template>
 
 <!--
-  Result: <button class="btn large" style="padding: 10px; color: red">
-  Both classes and styles are MERGED, not overwritten
+  结果：<button class="btn large" style="padding: 10px; color: red">
+  class 和 style 都被合并了，而非覆盖
 -->
 ```
 
-## Vue 2 to Vue 3 Migration Checklist
+## Vue 2 到 Vue 3 迁移检查清单
 
-When migrating components that rely on attribute precedence:
+迁移依赖属性优先级的组件时：
 
-1. Identify components that set explicit attributes on root elements
-2. Check if parent components pass the same attributes
-3. If explicit values should take precedence:
-   - Add `inheritAttrs: false`
-   - Use `v-bind="$attrs"` before explicit attributes
+1. 识别在根元素上设置显式属性的组件
+2. 检查父组件是否传递相同的属性
+3. 如果显式值应该优先：
+   - 添加 `inheritAttrs: false`
+   - 在显式属性之前使用 `v-bind="$attrs"`
 
-## References
+## 参考
 
-- [Fallthrough Attributes](https://vuejs.org/guide/components/attrs.html)
-- [Vue 3 Migration Guide - Attribute Coercion Behavior](https://v3-migration.vuejs.org/breaking-changes/)
-- [Vue Fallthrough Attributes behaviour changes from Vue 2 to Vue 3](https://lukes.tips/posts/vue-3-fallthough-attributes-changes/)
+- [透传属性](https://vuejs.org/guide/components/attrs.html)
+- [Vue 3 迁移指南 - 属性强制行为](https://v3-migration.vuejs.org/breaking-changes/)
+- [Vue 透传属性从 Vue 2 到 Vue 3 的行为变化](https://lukes.tips/posts/vue-3-fallthough-attributes-changes/)

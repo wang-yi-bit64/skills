@@ -1,27 +1,27 @@
 ---
-title: Async Component Best Practices
+title: 异步组件最佳实践
 impact: MEDIUM
-impactDescription: Poor async component strategy can delay interactivity in SSR apps and create loading UI flicker
+impactDescription: 不良的异步组件策略可能延迟 SSR 应用中的交互性并产生加载 UI 闪烁
 type: best-practice
 tags: [vue3, async-components, ssr, hydration, performance, ux]
 ---
 
-# Async Component Best Practices
+# 异步组件最佳实践
 
-**Impact: MEDIUM** - Async components should reduce JavaScript cost without degrading perceived performance. Focus on hydration timing in SSR and stable loading UX.
+**影响级别：中等** - 异步组件应该在不降低感知性能的情况下减少 JavaScript 成本。重点关注 SSR 中的水合时序和稳定的加载 UX。
 
-## Task List
+## 任务清单
 
-- Use lazy hydration strategies for non-critical SSR component trees
-- Import only the hydration helpers you actually use
-- Keep `loadingComponent` delay near the default `200ms` unless real UX data suggests otherwise
-- Configure `delay` and `timeout` together for predictable loading behavior
+- 为非关键 SSR 组件树使用懒水合策略
+- 仅导入你实际使用的水合帮助器
+- 保持 `loadingComponent` 延迟接近默认的 `200ms`，除非真实 UX 数据另有建议
+- 同时配置 `delay` 和 `timeout` 以获得可预测的加载行为
 
-## Use Lazy Hydration Strategies in SSR
+## 在 SSR 中使用懒水合策略
 
-In Vue 3.5+, async components can delay hydration until idle time, visibility, media query match, or user interaction.
+在 Vue 3.5+ 中，异步组件可以延迟水合直到空闲时间、可见性、媒体查询匹配或用户交互。
 
-**BAD:**
+**错误：**
 ```vue
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
@@ -32,7 +32,7 @@ const AsyncComments = defineAsyncComponent({
 </script>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <script setup lang="ts">
 import {
@@ -53,11 +53,11 @@ const AsyncFooter = defineAsyncComponent({
 </script>
 ```
 
-## Prevent Loading Spinner Flicker
+## 防止加载动画闪烁
 
-Avoid showing loading UI immediately for components that usually resolve quickly.
+避免为通常快速解析的组件立即显示加载 UI。
 
-**BAD:**
+**错误：**
 ```vue
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
@@ -71,7 +71,7 @@ const AsyncDashboard = defineAsyncComponent({
 </script>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
@@ -88,10 +88,10 @@ const AsyncDashboard = defineAsyncComponent({
 </script>
 ```
 
-## Delay Guidelines
+## 延迟指南
 
-| Scenario | Recommended Delay |
+| 场景 | 推荐延迟 |
 |----------|-------------------|
-| Small component, fast network | `200ms` |
-| Known heavy component | `100ms` |
-| Background or non-critical UI | `300-500ms` |
+| 小组件，快速网络 | `200ms` |
+| 已知的重型组件 | `100ms` |
+| 后台或非关键 UI | `300-500ms` |

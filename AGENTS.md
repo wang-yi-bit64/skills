@@ -1,109 +1,109 @@
-# Vue Skills Development Guide
+# Vue Skills 开发指南
 
-## Branch Strategy
+## 分支策略
 
-> **IMPORTANT: Never develop on `main` branch!**
+> **重要：切勿在 `main` 分支上开发！**
 >
-> - `main` is the **publishing branch** — it only contains released skills
-> - `dev` is the **development branch** — all work happens here
-> - Use the "Sync to Main" GitHub Action to publish changes from `dev` to `main`
+> - `main` 是**发布分支** — 仅包含已发布的技能
+> - `dev` 是**开发分支** — 所有工作在此进行
+> - 使用 "Sync to Main" GitHub Action 将 `dev` 的变更发布到 `main`
 
-| Branch | Purpose | Direct commits |
+| 分支 | 用途 | 直接提交 |
 |--------|---------|----------------|
-| `main` | Publishing (`npx skills add vuejs-ai/skills`) | Forbidden |
-| `dev` | Development, tests, experiments | Via PR only |
+| `main` | 发布（`npx skills add vuejs-ai/skills`） | 禁止 |
+| `dev` | 开发、测试、实验 | 仅通过 PR |
 
-## Development Workflow
+## 开发工作流
 
-After completing any task, run:
+完成任何任务后，运行：
 
 ```bash
 pnpm typecheck
 ```
 
-This ensures TypeScript types are correct before committing.
+确保提交前 TypeScript 类型正确。
 
-## Skill Scopes
+## 技能范围
 
-| Skill | Scope |
+| 技能 | 范围 |
 |-------|-------|
-| **vue-best-practices** | Vue 3 with Composition API, `<script setup lang="ts">`, TypeScript, SSR. Includes render functions for cases where templates can't handle the requirement. |
-| **vue-options-api-best-practices** | Vue 3 Options API style (`data()`, `methods`, `this` context). Each rule shows Options API solution only. |
-| **vue-jsx-best-practices** | JSX syntax in Vue (e.g., `class` vs `className`, JSX plugin config). |
-| **vue-testing-best-practices** | Testing with Vitest, Vue Test Utils, and Playwright for E2E. |
-| **vue-router-best-practices** | Vue Router 4 patterns, navigation guards, route params, and route-component lifecycle interactions. |
-| **vue-pinia-best-practices** | Pinia stores, state management patterns, store setup, and reactivity with stores. |
-| **vue-debug-guides** | Debugging and troubleshooting Vue 3: runtime errors, warnings, async error handling, SSR hydration issues. |
-| **create-adaptable-composable** | Creating reusable composables with `MaybeRef`/`MaybeRefOrGetter` input patterns. |
+| **vue-best-practices** | Vue 3 组合式 API、`<script setup lang="ts">`、TypeScript、SSR。包括模板无法满足需求时使用的渲染函数。 |
+| **vue-options-api-best-practices** | Vue 3 选项式 API 风格（`data()`、`methods`、`this` 上下文）。每条规则仅展示选项式 API 的解决方案。 |
+| **vue-jsx-best-practices** | Vue 中的 JSX 语法（例如 `class` 与 `className`、JSX 插件配置）。 |
+| **vue-testing-best-practices** | 使用 Vitest、Vue Test Utils 和 Playwright 进行 E2E 测试。 |
+| **vue-router-best-practices** | Vue Router 4 模式、导航守卫、路由参数和路由-组件生命周期交互。 |
+| **vue-pinia-best-practices** | Pinia Store、状态管理模式、Store 设置和 Store 响应式。 |
+| **vue-debug-guides** | 调试和排查 Vue 3 问题：运行时错误、警告、异步错误处理、SSR 水合问题。 |
+| **create-adaptable-composable** | 使用 `MaybeRef`/`MaybeRefOrGetter` 输入模式创建可复用的组合式函数。 |
 
-## Common Pitfalls & Best Practices
+## 常见陷阱与最佳实践
 
-- **Vue-specific only:** Reference files must cover Vue patterns and gotchas, not general web/JS knowledge.
-- **No edge cases:** Avoid niche scenarios, tool-specific quirks, and obvious/well-known practices.
-- **Required structure:** Each reference file needs title, impact level, task checklist, and incorrect/correct code examples.
-- **SKILL.md is for coding agents:** Follow [official best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): be concise (context window is a public good), assume the coding agent is smart (only add what it doesn't know), no hardcoded counts or historical background. Use progressive disclosure — SKILL.md is an overview that points to reference files.
+- **仅限 Vue 特有内容：** 参考文件必须涵盖 Vue 模式和陷阱，而非通用 Web/JS 知识。
+- **避免边缘情况：** 避免小众场景、工具特定怪癖和显而易见/众所周知的实践。
+- **必需结构：** 每个参考文件需要标题、影响级别、任务清单以及错误/正确代码示例。
+- **SKILL.md 面向编码代理：** 遵循[官方最佳实践](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)：简洁（上下文窗口是公共资源），假设编码代理足够聪明（只添加它不知道的内容），不硬编码计数或历史背景。使用渐进式披露 — SKILL.md 是概览，指向参考文件。
 
-## Checklist for effective Skills
+## 高效技能检查清单
 
-Before sharing a Skill, verify:
+分享技能前，请验证：
 
-### Core quality
-- [ ] Description is specific and includes key terms
-- [ ] Description includes both what the Skill does and when to use it
-- [ ] SKILL.md body is under 500 lines
-- [ ] Additional details are in separate files (if needed)
-- [ ] No time-sensitive information (or in "old patterns" section)
-- [ ] Consistent terminology throughout
-- [ ] Examples are concrete, not abstract
-- [ ] File references are one level deep
-- [ ] Progressive disclosure used appropriately
-- [ ] Workflows have clear steps
+### 核心质量
+- [ ] 描述具体且包含关键术语
+- [ ] 描述同时包含技能的功能和使用场景
+- [ ] SKILL.md 正文不超过 500 行
+- [ ] 额外细节放在单独的文件中（如需要）
+- [ ] 不含时间敏感信息（或放在"旧模式"部分）
+- [ ] 术语全文一致
+- [ ] 示例具体，非抽象
+- [ ] 文件引用仅一层深度
+- [ ] 适当使用渐进式披露
+- [ ] 工作流有清晰步骤
 
-### Code and scripts
-- [ ] Scripts solve problems rather than punt to Claude
-- [ ] Error handling is explicit and helpful
-- [ ] No "voodoo constants" (all values justified)
-- [ ] Required packages listed in instructions and verified as available
-- [ ] Scripts have clear documentation
-- [ ] No Windows-style paths (all forward slashes)
-- [ ] Validation/verification steps for critical operations
-- [ ] Feedback loops included for quality-critical tasks
+### 代码和脚本
+- [ ] 脚本解决问题而非推给 Claude
+- [ ] 错误处理明确且有帮助
+- [ ] 无"魔法常量"（所有值有依据）
+- [ ] 必需的包已在说明中列出并验证可用
+- [ ] 脚本有清晰文档
+- [ ] 无 Windows 风格路径（全部使用正斜杠）
+- [ ] 关键操作有验证/确认步骤
+- [ ] 质量关键任务包含反馈循环
 
-## Evaluating Skills
+## 技能评估
 
-### Evaluation-Driven Development
+### 评估驱动开发
 
-Following [Anthropic's best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#evaluation-and-iteration):
+遵循 [Anthropic 最佳实践](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#evaluation-and-iteration)：
 
-1. **Create evaluations FIRST** - Before writing extensive documentation
-2. **Establish baseline** - Run without skill, document failures
-3. **Test with skill** - Run with skill loaded, compare improvement
-4. **Iterate** - Refine skill based on evaluation results
+1. **先创建评估** - 在编写大量文档之前
+2. **建立基线** - 无技能运行，记录失败
+3. **带技能测试** - 加载技能后运行，比较改进
+4. **迭代** - 根据评估结果优化技能
 
-### Eval Structure
+### 评估结构
 
-Each reference file requires 3 evals organized as scenarios:
+每个参考文件需要 3 个评估，按场景组织：
 
 ```
 evals/suites/skills/vue-best-practices/
-├── computed-vs-methods/           # Reference name
-│   ├── scenario-1/                # Eval 1 of 3
+├── computed-vs-methods/           # 参考名称
+│   ├── scenario-1/                # 评估 1/3
 │   │   ├── eval.json
 │   │   ├── eval.ts
-│   │   ├── results.json           # Tracks run results
+│   │   ├── results.json           # 跟踪运行结果
 │   │   └── src/...
-│   ├── scenario-2/                # Eval 2 of 3
-│   └── scenario-3/                # Eval 3 of 3
+│   ├── scenario-2/                # 评估 2/3
+│   └── scenario-3/                # 评估 3/3
 ```
 
-Each scenario is a self-contained Vue project:
+每个场景是一个自包含的 Vue 项目：
 
 ```
 evals/suites/skills/vue-best-practices/computed-vs-methods/scenario-1/
-├── eval.json           # Eval configuration with query and expected behavior
-├── eval.ts             # Vitest assertions (withheld from agent)
-├── results.json        # Tracks run results per model
-├── package.json        # Self-contained Vue project
+├── eval.json           # 评估配置，包含查询和预期行为
+├── eval.ts             # Vitest 断言（对代理隐藏）
+├── results.json        # 跟踪每个模型的运行结果
+├── package.json        # 自包含 Vue 项目
 ├── vite.config.ts
 ├── tsconfig.json
 ├── index.html
@@ -113,16 +113,16 @@ evals/suites/skills/vue-best-practices/computed-vs-methods/scenario-1/
     ├── App.vue
     ├── vite-env.d.ts
     └── components/
-        └── ProductList.vue   # Empty stub component
+        └── ProductList.vue   # 空的桩组件
 ```
 
-**Key files:**
-- `eval.json` - Eval configuration with query, skills, and expected_behavior
-- `eval.ts` - Vitest tests that validate the generated code (withheld from agent during generation)
-- `results.json` - Tracks run results per model (auto-generated)
-- `package.json` - Each suite is self-contained with all dependencies
+**关键文件：**
+- `eval.json` - 评估配置，包含查询、技能和 expected_behavior（预期行为）
+- `eval.ts` - 验证生成代码的 Vitest 测试（生成期间对代理隐藏）
+- `results.json` - 跟踪每个模型的运行结果（自动生成）
+- `package.json` - 每个套件自包含，含所有依赖
 
-**eval.json format:**
+**eval.json 格式：**
 ```json
 {
   "skills": ["vue-best-practices"],
@@ -135,22 +135,22 @@ evals/suites/skills/vue-best-practices/computed-vs-methods/scenario-1/
 }
 ```
 
-### Eval Tiers
+### 评估层级
 
-Each eval runs through 4 tiers to measure skill effectiveness:
+每个评估通过 4 个层级运行以衡量技能效果：
 
-| Tier | Prompt | Setup |
+| 层级 | 提示词 | 设置 |
 |------|--------|-------|
-| `baseline` | `[original prompt]` | No skill |
-| `with-skill` | `[original prompt]` | Skill installed |
-| `with-skill-prompt` | `use vue-best-practices skill, [original prompt]` | Skill installed |
-| `with-agents-md` | `[original prompt]` | Skill content embedded in project AGENTS.md |
+| `baseline` | `[原始提示词]` | 无技能 |
+| `with-skill` | `[原始提示词]` | 已安装技能 |
+| `with-skill-prompt` | `use vue-best-practices skill, [原始提示词]` | 已安装技能 |
+| `with-agents-md` | `[原始提示词]` | 技能内容嵌入项目 AGENTS.md |
 
-### Results Tracking
+### 结果跟踪
 
-Results are stored in `results.json` within each eval directory. Only the latest result per model is kept. Standalone runs with specific tiers are not recorded.
+结果存储在每个评估目录的 `results.json` 中。仅保留每个模型的最新结果。特定层级的独立运行不记录。
 
-**results.json format:**
+**results.json 格式：**
 ```json
 {
   "haiku": {
@@ -174,23 +174,23 @@ Results are stored in `results.json` within each eval directory. Only the latest
 }
 ```
 
-**Field definitions:**
-- Model keys: `haiku`, `sonnet`, `opus` (absent = not run yet)
-- `timestamp`: ISO 8601 format with seconds precision
-- `duration`: total milliseconds for both runs
-- `passed`: true = both runs passed, false = failed on run 1 or 2 (fail fast)
+**字段定义：**
+- 模型键：`haiku`、`sonnet`、`opus`（缺失 = 尚未运行）
+- `timestamp`：ISO 8601 格式，精确到秒
+- `duration`：两次运行的总毫秒数
+- `passed`：true = 两次运行均通过，false = 第 1 或第 2 次运行失败（快速失败）
 
-**Run logic (2 runs, fail fast):**
-1. Run 1: if fails → stop, record `passed: false`
-2. Run 1: if passes → proceed to run 2
-3. Run 2: if fails → record `passed: false`
-4. Run 2: if passes → record `passed: true`
+**运行逻辑（2 次运行，快速失败）：**
+1. 运行 1：如果失败 → 停止，记录 `passed: false`
+2. 运行 1：如果通过 → 继续运行 2
+3. 运行 2：如果失败 → 记录 `passed: false`
+4. 运行 2：如果通过 → 记录 `passed: true`
 
-New runs overwrite previous results for that model.
+新运行会覆盖该模型的先前结果。
 
-### Writing eval.ts
+### 编写 eval.ts
 
-Tests validate generated code using **file content pattern matching**:
+测试使用**文件内容模式匹配**验证生成代码：
 
 ```typescript
 import { expect, test } from "vitest";
@@ -203,107 +203,107 @@ test("Uses computed property for filtering", () => {
     "utf-8"
   );
 
-  // Assert pattern SHOULD exist
+  // 断言模式应该存在
   expect(content).toMatch(/const\s+\w+\s*=\s*computed\s*\(/);
 
-  // Assert pattern should NOT exist
+  // 断言模式不应存在
   expect(content).not.toMatch(/v-for="[^"]*\s+in\s+\w+\(\)"/);
 });
 ```
 
-### Eval Guidelines
+### 评估指南
 
-1. **Self-contained projects** - Each suite includes all files needed to build
-2. **Input stubs must be clean** - No comments, hints, TODOs, or any information suggesting how to solve the task. The query alone should define the work.
-3. **Tests read file content** - Use `readFileSync()` to get generated code
-4. **Use regex for flexibility** - Match patterns, not exact strings
-5. **Test what matters** - Focus on the specific pattern being tested
-6. **Binary scoring** - Build + eval.ts tests = Pass/Fail
-7. **Multi-model testing** - Test with Haiku, Sonnet, and Opus
+1. **自包含项目** - 每个套件包含构建所需的所有文件
+2. **输入桩必须干净** - 无注释、提示、TODO 或任何暗示如何解决问题的信息。仅查询本身定义工作内容。
+3. **测试读取文件内容** - 使用 `readFileSync()` 获取生成代码
+4. **使用正则表达式保持灵活性** - 匹配模式，而非精确字符串
+5. **测试重要内容** - 专注于被测试的特定模式
+6. **二进制评分** - 构建 + eval.ts 测试 = 通过/失败
+7. **多模型测试** - 使用 Haiku、Sonnet 和 Opus 进行测试
 
-### Running Evals
+### 运行评估
 
 ```bash
-# Full run - all 4 tiers (skips if results.json exists for model)
+# 完整运行 - 所有 4 个层级（如果 results.json 中已有该模型结果则跳过）
 pnpm eval computed-vs-methods
 
-# Force re-run even if results exist
+# 强制重新运行，即使结果已存在
 pnpm eval computed-vs-methods --force
 
-# Run all missing evals
+# 运行所有缺失的评估
 pnpm eval --all
 
-# Re-run everything
+# 重新运行所有
 pnpm eval --all --force
 
-# Select model (haiku, sonnet, opus)
+# 选择模型（haiku、sonnet、opus）
 pnpm eval computed-vs-methods --model haiku
 
-# Single tier run (for debugging, NOT recorded to results.json)
+# 单层级运行（用于调试，不记录到 results.json）
 pnpm eval computed-vs-methods --tier baseline
 pnpm eval computed-vs-methods --tier with-skill
 pnpm eval computed-vs-methods --tier with-skill-prompt
 pnpm eval computed-vs-methods --tier with-agents-md
 
-# Dry run (validate fixtures only, no LLM call)
+# 试运行（仅验证测试夹具，不调用 LLM）
 pnpm eval computed-vs-methods --dry
 
-# Verbose output (keep temp dir, show details)
+# 详细输出（保留临时目录，显示详情）
 pnpm eval computed-vs-methods --verbose
 
-# Type check evals library
+# 类型检查评估库
 pnpm --filter @vue-skills/evals typecheck
 ```
 
-**Skip logic:**
-- If `results.json` has an entry for the selected model → skip (unless `--force`)
-- Only full runs (all 4 tiers) are recorded
-- Single tier runs with `--tier` flag are for debugging and not tracked
+**跳过逻辑：**
+- 如果 `results.json` 中已有选定模型的条目 → 跳过（除非使用 `--force`）
+- 仅完整运行（所有 4 个层级）被记录
+- 使用 `--tier` 标志的单层级运行仅用于调试，不跟踪
 
-### How the Runner Works
+### 运行器工作原理
 
-1. Copies eval suite to temp directory (excludes eval.ts and eval.json)
-2. Installs skill via `npx skills add` (unless `--baseline`)
-3. Reads query from eval.json and runs Claude Code with safe tool permissions
-4. Copies eval.ts back to temp directory
-5. Runs `pnpm install` and `pnpm run build`
-6. Runs `vitest run eval.ts`
-7. Reports pass/fail based on build + test results
+1. 将评估套件复制到临时目录（排除 eval.ts 和 eval.json）
+2. 通过 `npx skills add` 安装技能（除非使用 `--baseline`）
+3. 从 eval.json 读取查询，使用安全工具权限运行 Claude Code
+4. 将 eval.ts 复制回临时目录
+5. 运行 `pnpm install` 和 `pnpm run build`
+6. 运行 `vitest run eval.ts`
+7. 基于构建 + 测试结果报告通过/失败
 
-### Available Evals
+### 可用评估
 
-| Eval | Skill | Tests |
+| 评估 | 技能 | 测试内容 |
 |------|-------|-------|
-| `computed-vs-methods` | vue-best-practices | Uses computed() for derived data |
-| `no-v-if-with-v-for` | vue-best-practices | Separates v-if and v-for |
-| `v-for-key-attribute` | vue-best-practices | Uses :key with unique id |
-| `testing-vitest` | vue-testing-best-practices | Uses Vitest + Vue Test Utils |
-| `testing-async-flushpromises` | vue-testing-best-practices | Uses flushPromises for async |
-| `router-param-change` | vue-router-best-practices | Watches route params |
-| `pinia-store-destructuring` | vue-pinia-best-practices | Uses storeToRefs |
-| `no-arrow-functions-methods` | vue-options-api-best-practices | Regular function syntax |
-| `jsx-vue-vs-react` | vue-jsx-best-practices | Uses class not className |
-| `create-composable` | vue-best-practices | Creates reusable composable |
+| `computed-vs-methods` | vue-best-practices | 使用 computed() 处理派生数据 |
+| `no-v-if-with-v-for` | vue-best-practices | 分离 v-if 和 v-for |
+| `v-for-key-attribute` | vue-best-practices | 使用 :key 配合唯一 id |
+| `testing-vitest` | vue-testing-best-practices | 使用 Vitest + Vue Test Utils |
+| `testing-async-flushpromises` | vue-testing-best-practices | 使用 flushPromises 处理异步 |
+| `router-param-change` | vue-router-best-practices | 监听路由参数变化 |
+| `pinia-store-destructuring` | vue-pinia-best-practices | 使用 storeToRefs |
+| `no-arrow-functions-methods` | vue-options-api-best-practices | 使用常规函数语法 |
+| `jsx-vue-vs-react` | vue-jsx-best-practices | 使用 class 而非 className |
+| `create-composable` | vue-best-practices | 创建可复用的组合式函数 |
 
-### Full Eval Matrix
+### 完整评估矩阵
 
-Each reference file requires:
+每个参考文件需要：
 
-3 evals × 4 tiers × 3 models × 2 runs = 72 runs (fail fast)
+3 个评估 × 4 个层级 × 3 个模型 × 2 次运行 = 72 次运行（快速失败）
 
-Example for one reference:
-- 3 evals (scenario-1, scenario-2, scenario-3)
-- × 4 tiers (baseline, with-skill, with-skill-prompt, with-agents-md)
-- × 3 models (haiku, sonnet, opus)
-- × 2 runs (both must pass, fail fast on first failure)
+一个参考的示例：
+- 3 个评估（scenario-1、scenario-2、scenario-3）
+- × 4 个层级（baseline、with-skill、with-skill-prompt、with-agents-md）
+- × 3 个模型（haiku、sonnet、opus）
+- × 2 次运行（均须通过，首次失败即停止）
 
-Only latest result per model is kept. Re-run with `--force` to update.
+仅保留每个模型的最新结果。使用 `--force` 重新运行以更新。
 
-### Validation Checklist
+### 验证检查清单
 
-Before considering a skill validated:
+在认为技能已验证之前：
 
-- [ ] 3 evals per reference file
-- [ ] Each eval has results for all 3 models (haiku, sonnet, opus)
-- [ ] Each model run covers all 4 tiers (baseline, with-skill, with-skill-prompt, with-agents-md)
-- [ ] Results show improvement over baseline
+- [ ] 每个参考文件 3 个评估
+- [ ] 每个评估包含所有 3 个模型（haiku、sonnet、opus）的结果
+- [ ] 每个模型运行覆盖所有 4 个层级（baseline、with-skill、with-skill-prompt、with-agents-md）
+- [ ] 结果显示相比基线有所改进

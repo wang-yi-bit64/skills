@@ -1,32 +1,32 @@
 ---
-title: State Management Strategy
+title: 状态管理策略
 impact: HIGH
-impactDescription: Choosing the wrong store pattern can cause SSR request leaks, brittle mutation flows, and poor scaling
+impactDescription: 选择错误的 store 模式可能导致 SSR 请求泄漏、脆弱的变更流程和糟糕的扩展性
 type: best-practice
 tags: [vue3, state-management, pinia, composables, ssr, vueuse]
 ---
 
-# State Management Strategy
+# 状态管理策略
 
-**Impact: HIGH** - Use the lightest state solution that fits your app architecture. SPA-only apps can use lightweight global composables, while SSR/Nuxt apps should default to Pinia for request-safe isolation and predictable tooling.
+**影响级别：高** - 使用最适合你的应用架构的最轻量级状态解决方案。纯 SPA 应用可以使用轻量级全局组合式函数，而 SSR/Nuxt 应用应默认使用 Pinia 以获得请求安全的隔离和可预测的工具。
 
-## Task List
+## 任务清单
 
-- Keep state local first, then promote to shared/global only when needed
-- Use singleton composables only in non-SSR applications
-- Expose global state as readonly and mutate through explicit actions
-- Prefer Pinia for SSR/Nuxt, large apps, and advanced debugging/plugin needs
-- Avoid exporting mutable module-level reactive state directly
+- 首先保持状态本地化，然后仅在需要时提升到共享/全局
+- 仅在非 SSR 应用中使用单例组合式函数
+- 将全局状态暴露为只读，并通过显式操作进行变更
+- 为 SSR/Nuxt、大型应用和高级调试/插件需求优先使用 Pinia
+- 避免直接导出可变模块级响应式状态
 
-## Choose the Lightest Store Approach
+## 选择最轻量级的 Store 方法
 
-- **Feature composable:** Default for reusable logic with local/feature-level state.
-- **Singleton composable or VueUse `createGlobalState`:** Small non-SSR apps needing shared app state.
-- **Pinia:** SSR/Nuxt apps, medium-to-large apps, and cases requiring DevTools, plugins, or action tracing.
+- **功能组合式函数：** 可复用逻辑与本地/功能级状态的默认选择。
+- **单例组合式函数或 VueUse `createGlobalState`：** 需要共享应用状态的小型非 SSR 应用。
+- **Pinia：** SSR/Nuxt 应用、中大型应用，以及需要 DevTools、插件或操作追踪的情况。
 
-## Avoid Exporting Mutable Module State
+## 避免导出可变模块状态
 
-**BAD:**
+**错误：**
 ```ts
 // store/cart.ts
 import { reactive } from 'vue'
@@ -36,7 +36,7 @@ export const cart = reactive({
 })
 ```
 
-**GOOD:**
+**正确：**
 ```ts
 // composables/useCartStore.ts
 import { reactive, readonly } from 'vue'
@@ -69,13 +69,13 @@ export function useCartStore() {
 }
 ```
 
-## Do Not Use Runtime Singletons in SSR
+## 不要在 SSR 中使用运行时单例
 
-Module singletons live for the runtime lifetime. In SSR this can leak state between requests.
+模块单例在运行时生命周期内存在。在 SSR 中这可能导致请求之间的状态泄漏。
 
-**BAD:**
+**错误：**
 ```ts
-// shared singleton reused across requests
+// 跨请求重用的共享单例
 const cartStore = useCartStore()
 
 export function useServerCart() {
@@ -83,9 +83,9 @@ export function useServerCart() {
 }
 ```
 
-**GOOD:**
+**正确：**
 
-> `pinia` dependency required.
+> 需要 `pinia` 依赖。
 
 ```ts
 // stores/cart.ts
@@ -108,11 +108,11 @@ export const useCartStore = defineStore('cart', {
 })
 ```
 
-## Use `createGlobalState` for Small SPA Global State
+## 为小型 SPA 全局状态使用 `createGlobalState`
 
-> `@vueuse/core` dependency required.
+> 需要 `@vueuse/core` 依赖。
 
-If the app is non-SSR and already uses VueUse, `createGlobalState` removes singleton boilerplate.
+如果应用是非 SSR 且已经使用 VueUse，`createGlobalState` 移除单例样板代码。
 
 ```ts
 import { createGlobalState } from '@vueuse/core'

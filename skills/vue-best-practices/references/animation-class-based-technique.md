@@ -1,34 +1,34 @@
 ---
-title: Use Class-based Animations for Non-Enter/Leave Effects
+title: 使用基于类的动画处理非进入/离开效果
 impact: LOW
-impactDescription: Class-based animations are simpler and more performant for elements that remain in the DOM
+impactDescription: 基于类的动画对于保持在 DOM 中的元素更简单、性能更好
 type: best-practice
 tags: [vue3, animation, css, class-binding, state]
 ---
 
-# Use Class-based Animations for Non-Enter/Leave Effects
+# 使用基于类的动画处理非进入/离开效果
 
-**Impact: LOW** - For animations on elements that are not entering or leaving the DOM, use CSS class-based animations triggered by Vue's reactive state. This is simpler than `<Transition>` and more appropriate for feedback animations like shake, pulse, or highlight effects.
+**影响级别：低** - 对于不在 DOM 中进入或离开的元素动画，使用由 Vue 响应式状态触发的基于 CSS 类的动画。这比 `<Transition>` 更简单，更适合反馈动画如抖动、脉冲或高亮效果。
 
-## Task List
+## 任务清单
 
-- Use class-based animations for elements staying in the DOM
-- Use `<Transition>` only for enter/leave animations
-- Combine CSS animations with Vue's class bindings (`:class`)
-- Consider using `setTimeout` to auto-remove animation classes
+- 为保持在 DOM 中的元素使用基于类的动画
+- 仅将 `<Transition>` 用于进入/离开动画
+- 将 CSS 动画与 Vue 的类绑定结合使用（`:class`）
+- 考虑使用 `setTimeout` 自动移除动画类
 
-**When to Use Class-based Animations:**
-- User feedback (shake on error, pulse on success)
-- Attention-grabbing effects (highlight changes)
-- Hover/focus states that need more than CSS transitions
-- Any animation where the element stays mounted
+**何时使用基于类的动画：**
+- 用户反馈（错误时抖动，成功时脉冲）
+- 吸引注意力的效果（高亮更改）
+- 需要比 CSS 过渡更多的悬停/聚焦状态
+- 元素保持挂载的任何动画
 
-**When to Use Transition Component:**
-- Elements entering/leaving the DOM (v-if/v-show)
-- Route transitions
-- List item additions/removals
+**何时使用 Transition 组件：**
+- 在 DOM 中进入/离开的元素（v-if/v-show）
+- 路由过渡
+- 列表项添加/移除
 
-## Basic Pattern
+## 基本模式
 
 ```vue
 <template>
@@ -45,13 +45,13 @@ const showError = ref(false)
 
 function submitForm() {
   if (!isValid()) {
-    // Trigger shake animation
+    // 触发抖动动画
     showError.value = true
 
-    // Auto-remove class after animation completes
+    // 动画完成后自动移除类
     setTimeout(() => {
       showError.value = false
-    }, 820)  // Match animation duration
+    }, 820)  // 匹配动画持续时间
   }
 }
 </script>
@@ -59,7 +59,7 @@ function submitForm() {
 <style>
 .shake {
   animation: shake 0.82s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-  transform: translate3d(0, 0, 0);  /* Enable GPU acceleration */
+  transform: translate3d(0, 0, 0);  /* 启用 GPU 加速 */
 }
 
 @keyframes shake {
@@ -71,9 +71,9 @@ function submitForm() {
 </style>
 ```
 
-## Common Animation Patterns
+## 常见动画模式
 
-### Pulse on Success
+### 成功时脉冲
 
 ```vue
 <template>
@@ -109,7 +109,7 @@ async function save() {
 </style>
 ```
 
-### Highlight on Change
+### 更改时高亮
 
 ```vue
 <template>
@@ -144,7 +144,7 @@ watch(value, () => {
 </style>
 ```
 
-### Bounce Attention
+### 弹跳吸引注意
 
 ```vue
 <template>
@@ -163,7 +163,7 @@ const needsAttention = ref(false)
 
 function notifyUser() {
   needsAttention.value = true
-  // No setTimeout needed - using animationend event
+  // 不需要 setTimeout - 使用 animationend 事件
 }
 </script>
 
@@ -179,9 +179,9 @@ function notifyUser() {
 </style>
 ```
 
-## Using animationend Event
+## 使用 animationend 事件
 
-Instead of `setTimeout`, use the `animationend` event for cleaner code:
+使用 `animationend` 事件而不是 `setTimeout` 以获得更简洁的代码：
 
 ```vue
 <template>
@@ -200,12 +200,12 @@ const isAnimating = ref(false)
 
 function triggerAnimation() {
   isAnimating.value = true
-  // Class is automatically removed when animation ends
+  // 动画结束时类自动移除
 }
 </script>
 ```
 
-## Composable for Reusable Animations
+## 用于可复用动画的组合式函数
 
 ```javascript
 // composables/useAnimation.js

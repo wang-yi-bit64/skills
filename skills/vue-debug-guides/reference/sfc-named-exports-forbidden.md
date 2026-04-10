@@ -1,34 +1,34 @@
 ---
-title: SFC Script Block Must Use Default Export Only
+title: SFC Script 块必须只使用默认导出
 impact: HIGH
-impactDescription: Named exports in SFC script blocks will fail silently or cause build errors - Vue expects exactly one default export
+impactDescription: SFC script 块中的命名导出将静默失败或导致构建错误 - Vue 期望只有一个默认导出
 type: gotcha
-tags: [vue3, sfc, export, script-block, composition-api]
+tags: [vue3, sfc, 导出, script 块, 组合式 API]
 ---
 
-# SFC Script Block Must Use Default Export Only
+# SFC Script 块必须只使用默认导出
 
-**Impact: HIGH** - Vue Single-File Components expect exactly one default export from the `<script>` block. Using named exports for your component will cause build failures or runtime errors because Vue's tooling is designed to process a single default-exported component definition per `.vue` file.
+**影响级别: HIGH** - Vue 单文件组件期望 `<script>` 块只有一个默认导出。为组件使用命名导出会导致构建失败或运行时错误，因为 Vue 的工具设计是处理每个 `.vue` 文件的单一默认导出的组件定义。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always use `export default` in `<script>` blocks (Options API)
-- [ ] Use `<script setup>` which handles exports automatically (Composition API)
-- [ ] Move shared utilities to separate `.js`/`.ts` files, not the component's script block
-- [ ] If you need to export types, use a separate `<script>` block alongside `<script setup>`
+- [ ] 在 `<script>` 块中始终使用 `export default`（选项式 API）
+- [ ] 使用 `<script setup>`，它会自动处理导出（组合式 API）
+- [ ] 将共享工具函数移到单独的 `.js`/`.ts` 文件中，而不是组件的 script 块
+- [ ] 如果需要导出类型，请在 `<script setup>` 旁边使用单独的 `<script>` 块
 
-**Problematic Code:**
+**有问题的代码：**
 ```vue
 <!-- MyComponent.vue -->
 <script>
-// BAD: Named exports don't work for the component itself
+// 错误：命名导出对组件本身不起作用
 export const MyComponent = {
   data() {
     return { count: 0 }
   }
 }
 
-// BAD: Exporting multiple things from component script
+// 错误：从组件脚本导出多个内容
 export const CONSTANT = 42
 export function helper() { }
 </script>
@@ -38,11 +38,11 @@ export function helper() { }
 </template>
 ```
 
-**Correct Code:**
+**正确的代码：**
 ```vue
-<!-- MyComponent.vue - Options API -->
+<!-- MyComponent.vue - 选项式 API -->
 <script>
-// GOOD: Single default export
+// 正确：单一默认导出
 export default {
   data() {
     return { count: 0 }
@@ -56,9 +56,9 @@ export default {
 ```
 
 ```vue
-<!-- MyComponent.vue - Composition API with script setup -->
+<!-- MyComponent.vue - 组合式 API 使用 script setup -->
 <script setup>
-// GOOD: No export needed, component is auto-exported
+// 正确：不需要导出，组件会被自动导出
 import { ref } from 'vue'
 
 const count = ref(0)
@@ -69,13 +69,13 @@ const count = ref(0)
 </template>
 ```
 
-## Exporting Types Alongside Script Setup
+## 与 Script Setup 一起导出类型
 
-For TypeScript, use a separate regular script block for type exports:
+对于 TypeScript，请使用单独的常规 script 块来导出类型：
 
 ```vue
 <script lang="ts">
-// Regular script block for exports
+// 常规 script 块用于导出
 export interface User {
   id: number
   name: string
@@ -85,7 +85,7 @@ export type Status = 'pending' | 'active' | 'inactive'
 </script>
 
 <script setup lang="ts">
-// Setup script for component logic
+// Setup script 用于组件逻辑
 import { ref } from 'vue'
 
 const users = ref<User[]>([])
@@ -98,9 +98,9 @@ const users = ref<User[]>([])
 </template>
 ```
 
-## Sharing Utilities Across Components
+## 跨组件共享工具函数
 
-Don't put shared code in component script blocks. Create separate files:
+不要在组件 script 块中放置共享代码。创建单独的文件：
 
 ```typescript
 // utils/constants.ts
@@ -120,7 +120,7 @@ export function formatCurrency(amount: number): string {
 ```vue
 <!-- ProductList.vue -->
 <script setup>
-// GOOD: Import shared utilities from external files
+// 正确：从外部文件导入共享工具函数
 import { ITEMS_PER_PAGE } from '@/utils/constants'
 import { formatCurrency } from '@/utils/helpers'
 import { ref } from 'vue'
@@ -129,40 +129,40 @@ const products = ref([])
 </script>
 ```
 
-## Why This Restriction Exists
+## 为什么存在此限制
 
-Vue's SFC compiler and build tools expect:
+Vue 的 SFC 编译器和构建工具期望：
 
-1. **One component per file**: The `.vue` file format is designed for single-component definitions
-2. **Predictable structure**: Tools like Volar, vue-tsc, and bundler plugins assume default export
-3. **Hot Module Replacement**: HMR relies on the single-component-per-file convention
+1. **每个文件一个组件**：`.vue` 文件格式设计为单组件定义
+2. **可预测的结构**：Volar、vue-tsc 和打包插件等工具假定默认导出
+3. **热模块替换**：HMR 依赖于每个文件单一组件的约定
 
 ```javascript
-// How Vue tooling processes SFCs internally
+// Vue 工具内部如何处理 SFC
 import MyComponent from './MyComponent.vue'
-// ^ Always expects the default export to be the component
+// ^ 始终期望默认导出是组件
 ```
 
-## Common Mistake: Reusing Code via SFC Exports
+## 常见错误：通过 SFC 导出复用代码
 
 ```vue
-<!-- BAD PATTERN: Trying to reuse code from components -->
+<!-- 错误模式：尝试从组件复用代码 -->
 <script>
-// This won't work as expected
+// 这不会按预期工作
 export const sharedLogic = () => { ... }
 
 export default {
-  // component definition
+  // 组件定义
 }
 </script>
 ```
 
-Instead, use composables:
+请改用组合式函数：
 
 ```typescript
 // composables/useSharedLogic.ts
 export function useSharedLogic() {
-  // Shared reactive logic
+  // 共享响应式逻辑
   const state = ref(0)
   const increment = () => state.value++
 
@@ -179,6 +179,7 @@ const { state, increment } = useSharedLogic()
 </script>
 ```
 
-## Reference
-- [Vue.js SFC Specification](https://vuejs.org/api/sfc-spec.html)
-- [Vue.js Composition API - Composables](https://vuejs.org/guide/reusability/composables.html)
+## 参考
+
+- [Vue.js SFC 规范](https://vuejs.org/api/sfc-spec.html)
+- [Vue.js 组合式 API - 组合式函数](https://vuejs.org/guide/reusability/composables.html)

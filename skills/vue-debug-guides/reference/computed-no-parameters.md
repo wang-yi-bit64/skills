@@ -1,26 +1,26 @@
 ---
-title: Computed Properties Cannot Accept Parameters
+title: 计算属性不能接受参数
 impact: MEDIUM
-impactDescription: Attempting to pass arguments to computed properties fails or defeats caching
+impactDescription: 尝试向计算属性传递参数会失败或破坏缓存
 type: capability
 tags: [vue3, computed, methods, parameters, common-mistake]
 ---
 
-# Computed Properties Cannot Accept Parameters
+# 计算属性不能接受参数
 
-**Impact: MEDIUM** - Computed properties are designed to derive values from reactive state without parameters. Attempting to pass arguments defeats the caching mechanism or causes errors. Use methods or computed properties that return functions instead.
+**影响级别：中等** - 计算属性设计为从响应式状态派生值，不需要参数。尝试传递参数会破坏缓存机制或导致错误。需要参数时使用方法或返回函数的计算属性。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use methods when you need to pass parameters
-- [ ] Consider if the parameter can be reactive state instead
-- [ ] If you must parameterize, understand that returning a function loses caching benefits
-- [ ] Prefer method calls in templates for parameterized operations
+- [ ] 需要参数时使用方法
+- [ ] 考虑参数是否可以改为响应式状态
+- [ ] 如果必须参数化，理解返回函数会失去缓存好处
+- [ ] 在模板中参数化操作优先使用方法调用
 
-**Incorrect:**
+**错误代码：**
 ```vue
 <template>
-  <!-- BAD: Computed properties don't accept parameters like this -->
+  <!-- 错误：计算属性不像这样接受参数 -->
   <p>{{ filteredItems('active') }}</p>
   <p>{{ formattedPrice(100, 'USD') }}</p>
 </template>
@@ -30,9 +30,9 @@ import { ref, computed } from 'vue'
 
 const items = ref([/* ... */])
 
-// BAD: This won't work as expected
-// Computed is called once, not per parameter
-const filteredItems = computed((status) => {  // status will be undefined or previous value
+// 错误：这不会按预期工作
+// 计算属性调用一次，而不是每个参数一次
+const filteredItems = computed((status) => {  // status 将是 undefined 或之前的值
   return items.value.filter(i => i.status === status)
 })
 </script>
@@ -45,8 +45,8 @@ export default {
     return { items: [/* ... */] }
   },
   computed: {
-    // BAD: Computed doesn't receive arguments
-    filteredItems(status) {  // 'status' is actually 'this' or undefined
+    // 错误：计算属性不接收参数
+    filteredItems(status) {  // 'status' 实际上是 'this' 或 undefined
       return this.items.filter(i => i.status === status)
     }
   }
@@ -54,14 +54,14 @@ export default {
 </script>
 ```
 
-**Correct:**
+**正确代码：**
 ```vue
 <template>
-  <!-- GOOD: Use method for parameterized operations -->
+  <!-- 正确：使用参数化操作的方法 -->
   <p>{{ getFilteredItems('active') }}</p>
   <p>{{ formatPrice(100, 'USD') }}</p>
 
-  <!-- GOOD: Or use computed with reactive filter state -->
+  <!-- 正确：或者使用响应式过滤状态的计算属性 -->
   <select v-model="statusFilter">
     <option value="active">Active</option>
     <option value="inactive">Inactive</option>
@@ -75,7 +75,7 @@ import { ref, computed } from 'vue'
 const items = ref([/* ... */])
 const statusFilter = ref('active')
 
-// GOOD: Method for parameterized operations
+// 正确：参数化操作的方法
 function getFilteredItems(status) {
   return items.value.filter(i => i.status === status)
 }
@@ -87,16 +87,16 @@ function formatPrice(amount, currency) {
   }).format(amount)
 }
 
-// GOOD: Computed with reactive parameter
+// 正确：带响应式参数的计算属性
 const filteredItems = computed(() => {
   return items.value.filter(i => i.status === statusFilter.value)
 })
 </script>
 ```
 
-## Workaround: Computed Returning a Function
+## 变通方法：返回函数的计算属性
 
-If you need something computed-like with parameters, you can return a function. **However, this defeats the caching benefit:**
+如果你需要带参数的类计算内容，可以返回函数。但是，这会破坏缓存好处：
 
 ```vue
 <template>
@@ -108,30 +108,30 @@ import { ref, computed } from 'vue'
 
 const items = ref([/* ... */])
 
-// This works but provides NO caching benefit
-// The inner function runs every time it's called
+// 这有效但提供无缓存好处
+// 内部函数每次调用时都运行
 const getItemsByStatus = computed(() => {
   return (status) => items.value.filter(i => i.status === status)
 })
 
-// This is essentially equivalent to just using a method
-// Only useful if you need to compose with other computed properties
+// 这本质上等同于使用普通方法
+// 仅在你需要与其他计算属性组合时有用
 </script>
 ```
 
-## When to Use Each Approach
+## 何时使用每种方法
 
-| Scenario | Approach | Caching |
-|----------|----------|---------|
-| Fixed filter based on reactive state | Computed | Yes |
-| Dynamic filter passed as argument | Method | No |
-| Filter options from user selection | Computed + reactive param | Yes |
-| Formatting with variable parameters | Method | No |
-| Composed derivation with argument | Computed returning function | Partial |
+| 场景 | 方法 | 缓存 |
+|------|------|------|
+| 基于响应式状态的固定过滤 | Computed | 有 |
+| 作为参数传递的动态过滤 | Method | 无 |
+| 来自用户选择的过滤选项 | Computed + 响应式参数 | 有 |
+| 带可变参数的格式化 | Method | 无 |
+| 带参数的组合派生 | 返回函数的 Computed | 部分 |
 
-## Make Parameters Reactive
+## 使参数成为响应式
 
-The best pattern is often to make the "parameter" a reactive value:
+通常最好的模式是将"参数"变成响应式值：
 
 ```vue
 <script setup>
@@ -139,21 +139,21 @@ import { ref, computed } from 'vue'
 
 const items = ref([/* ... */])
 
-// Instead of passing 'status' as a parameter:
+// 不要将 'status' 作为参数传递：
 const currentStatus = ref('active')
 
-// Make a computed that uses the reactive status
+// 使用响应式状态创建计算属性
 const filteredItems = computed(() => {
   return items.value.filter(i => i.status === currentStatus.value)
 })
 
-// Change the filter by updating the ref
+// 通过更新 ref 来更改过滤器
 function filterByStatus(status) {
   currentStatus.value = status
 }
 </script>
 ```
 
-## Reference
-- [Vue.js Computed Properties](https://vuejs.org/guide/essentials/computed.html)
-- [Vue.js Methods](https://vuejs.org/guide/essentials/reactivity-fundamentals.html#declaring-methods)
+## 参考资料
+- [Vue.js 计算属性](https://vuejs.org/guide/essentials/computed.html)
+- [Vue.js 方法](https://vuejs.org/guide/essentials/reactivity-fundamentals.html#declaring-methods)

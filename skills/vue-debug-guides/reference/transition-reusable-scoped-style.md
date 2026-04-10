@@ -1,23 +1,23 @@
 ---
-title: Avoid Scoped Styles in Reusable Transition Components
+title: 避免在可复用的过渡组件中使用 Scoped Styles
 impact: MEDIUM
-impactDescription: Scoped styles in transition wrapper components won't apply to slotted content, breaking the transition animation
+impactDescription: 过渡包装组件中的 scoped styles 不会应用到插槽内容，导致过渡动画静默失败
 type: gotcha
 tags: [vue3, transition, scoped-css, slot, reusable-component]
 ---
 
-# Avoid Scoped Styles in Reusable Transition Components
+# 避免在可复用的过渡组件中使用 Scoped Styles
 
-**Impact: MEDIUM** - When creating reusable transition wrapper components, using `<style scoped>` will prevent the transition CSS classes from applying to slotted content. Scoped styles only affect elements directly in the component's template, not content passed through slots. Your transition animations will silently fail.
+**影响级别: MEDIUM** - 创建可复用的过渡包装组件时，使用 `<style scoped>` 将阻止过渡 CSS 类应用到插槽内容。scoped styles 只影响组件模板中直接存在的元素，不影响通过插槽传入的内容。你的过渡动画会静默失败。
 
-## Task Checklist
+## 任务清单
 
-- [ ] In reusable transition components, use `<style>` without `scoped`
-- [ ] Alternatively, use unique class name prefixes to avoid global conflicts
-- [ ] Or use CSS modules with `:global()` for transition classes
-- [ ] Test that transitions work when component is used in different contexts
+- [ ] 在可复用的过渡组件中，使用不带 `scoped` 的 `<style>`
+- [ ] 或者，使用独特的类名前缀以避免全局冲突
+- [ ] 或者，对过渡类使用带有 `:global()` 的 CSS 模块
+- [ ] 测试组件在不同上下文中使用时过渡是否正常工作
 
-**Problematic Code:**
+**有问题的代码：**
 ```vue
 <!-- MyFadeTransition.vue -->
 <template>
@@ -26,7 +26,7 @@ tags: [vue3, transition, scoped-css, slot, reusable-component]
   </Transition>
 </template>
 
-<!-- BAD: Scoped styles won't apply to slot content! -->
+<!-- 错误: Scoped styles 不会应用到插槽内容! -->
 <style scoped>
 .my-fade-enter-active,
 .my-fade-leave-active {
@@ -41,20 +41,20 @@ tags: [vue3, transition, scoped-css, slot, reusable-component]
 ```
 
 ```vue
-<!-- Parent component using the transition -->
+<!-- 使用该过渡的父组件 -->
 <template>
   <MyFadeTransition>
-    <div v-if="show">This won't animate!</div>
+    <div v-if="show">这不会动画!</div>
   </MyFadeTransition>
 </template>
 
 <!--
-The <div> is slotted content, so .my-fade-* classes
-applied by Vue won't match the scoped CSS selectors
+<div> 是插槽内容，所以 Vue 应用 .my-fade-* 类
+不会匹配 scoped CSS 选择器
 -->
 ```
 
-**Correct Code:**
+**正确的代码：**
 ```vue
 <!-- MyFadeTransition.vue -->
 <template>
@@ -63,7 +63,7 @@ applied by Vue won't match the scoped CSS selectors
   </Transition>
 </template>
 
-<!-- GOOD: Unscoped styles apply to any element -->
+<!-- 正确: 不带 scoped 的 styles 应用到任何元素 -->
 <style>
 .my-fade-enter-active,
 .my-fade-leave-active {
@@ -77,9 +77,9 @@ applied by Vue won't match the scoped CSS selectors
 </style>
 ```
 
-## Alternative: Use Unique Prefixed Class Names
+## 替代方案：使用独特的带前缀的类名
 
-To avoid global style conflicts, use distinctive prefixes:
+为避免全局样式冲突，使用独特的前缀：
 
 ```vue
 <!-- FadeTransition.vue -->
@@ -90,7 +90,7 @@ To avoid global style conflicts, use distinctive prefixes:
 </template>
 
 <style>
-/* Unique prefix reduces collision risk */
+/* 独特的前缀减少冲突风险 */
 .v-fade-transition-enter-active,
 .v-fade-transition-leave-active {
   transition: opacity 0.3s ease;
@@ -103,7 +103,7 @@ To avoid global style conflicts, use distinctive prefixes:
 </style>
 ```
 
-## Alternative: CSS Modules with :global()
+## 替代方案：使用带 :global() 的 CSS 模块
 
 ```vue
 <!-- FadeTransition.vue -->
@@ -114,22 +114,22 @@ To avoid global style conflicts, use distinctive prefixes:
 </template>
 
 <style module>
-/* Use :global() for transition classes */
-:global(.fade-enter-active),
-:global(.fade-leave-active) {
+/* 对过渡类使用 :global() */
+::global(.fade-enter-active),
+::global(.fade-leave-active) {
   transition: opacity 0.3s ease;
 }
 
-:global(.fade-enter-from),
-:global(.fade-leave-to) {
+::global(.fade-enter-from),
+::global(.fade-leave-to) {
   opacity: 0;
 }
 </style>
 ```
 
-## Alternative: Custom Transition Classes
+## 替代方案：自定义过渡类
 
-Use the custom class props to apply scoped classes:
+使用自定义类 prop 来应用 scoped 类：
 
 ```vue
 <!-- FadeTransition.vue -->
@@ -157,7 +157,7 @@ Use the custom class props to apply scoped classes:
 </style>
 ```
 
-## Complete Reusable Transition Component Example
+## 完整的可复用过渡组件示例
 
 ```vue
 <!-- transitions/SlideTransition.vue -->
@@ -196,7 +196,7 @@ defineEmits([
 ])
 </script>
 
-<!-- Unscoped so styles apply to slotted content -->
+<!-- 不带 scoped 以便样式应用到插槽内容 -->
 <style>
 .slide-enter-active,
 .slide-leave-active {
@@ -215,31 +215,31 @@ defineEmits([
 </style>
 ```
 
-Usage:
+使用方式：
 ```vue
 <template>
   <SlideTransition>
     <div v-if="show" class="content">
-      This will properly animate!
+      这将正确动画!
     </div>
   </SlideTransition>
 </template>
 ```
 
-## Why This Happens
+## 为什么会这样
 
-Vue's scoped styles work by adding a unique data attribute (e.g., `data-v-7ba5bd90`) to elements and selectors:
+Vue 的 scoped styles 通过向元素和选择器添加独特的数据属性（如 `data-v-7ba5bd90`）来工作：
 
 ```css
-/* What you write */
+/* 你写的 */
 .my-fade-enter-active { ... }
 
-/* What Vue generates (scoped) */
+/* Vue 生成的 (scoped) */
 .my-fade-enter-active[data-v-7ba5bd90] { ... }
 ```
 
-Slotted content comes from the parent component and gets the parent's data attribute, not the transition component's attribute. So the selectors never match.
+插槽内容来自父组件，获得父组件的数据属性，而不是过渡组件的属性。所以选择器永远不会匹配。
 
-## Reference
-- [Vue.js Reusable Transitions](https://vuejs.org/guide/built-ins/transition.html#reusable-transitions)
+## 参考资料
+- [Vue.js 可复用过渡](https://vuejs.org/guide/built-ins/transition.html#reusable-transitions)
 - [Vue.js Scoped CSS](https://vuejs.org/api/sfc-css-features.html#scoped-css)

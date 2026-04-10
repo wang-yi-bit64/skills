@@ -1,20 +1,20 @@
-# Fallthrough Event Listeners Are Additive
+# 透传事件监听器是累加的
 
-## Rule
+## 规则
 
-When an event listener is passed to a component as a fallthrough attribute, it is added to the root element's existing listeners of the same type - both will trigger. This is different from props where values are replaced. Be aware that both the component's internal handler and the parent's handler will execute.
+当事件监听器作为透传属性传递给组件时，它会被添加到根元素上相同类型的现有监听器中——两者都会触发。这与 props 不同，props 的值会被替换。注意组件的内部处理程序和父级的处理程序都会执行。
 
-## Why This Matters
+## 为什么这很重要
 
-- Developers may expect event listeners to override like props
-- Both handlers execute, which can cause double submissions, duplicate API calls
-- Order of execution: internal handler first, then fallthrough handler
-- This is actually useful for composition but can cause bugs if unexpected
+- 开发者可能期望事件监听器像 props 一样覆盖
+- 两个处理程序都执行，可能导致双重提交、重复 API 调用
+- 执行顺序：先内部处理程序，然后透传处理程序
+- 这实际上对组合很有用，但如果意外可能会导致错误
 
-## Bad Code
+## 错误代码
 
 ```vue
-<!-- BaseButton.vue - Potential double-action bug -->
+<!-- BaseButton.vue - 潜在的双重操作错误 -->
 <template>
   <button @click="internalClick">
     <slot />
@@ -25,7 +25,7 @@ When an event listener is passed to a component as a fallthrough attribute, it i
 const emit = defineEmits(['action'])
 
 function internalClick() {
-  // This runs first
+  // 这先运行
   emit('action')
   console.log('Internal click handler')
 }
@@ -38,28 +38,28 @@ function internalClick() {
 
 <script setup>
 function parentClick() {
-  // This ALSO runs (after internal)
-  submitForm()  // Might cause double submission!
+  // 这也会运行（在内部之后）
+  submitForm()  // 可能导致双重提交！
   console.log('Parent click handler')
 }
 </script>
 
 <!--
-  RESULT: Both handlers fire!
-  Console output:
+  结果：两个处理程序都触发！
+  控制台输出：
   1. "Internal click handler"
   2. "Parent click handler"
 
-  If both trigger API calls, you get duplicate requests
+  如果两个都触发 API 调用，你会得到重复请求
 -->
 ```
 
-## Good Code
+## 正确代码
 
-### Option 1: Prevent fallthrough with inheritAttrs: false
+### 选项 1：使用 inheritAttrs: false 阻止透传
 
 ```vue
-<!-- BaseButton.vue - Control event handling explicitly -->
+<!-- BaseButton.vue - 显式控制事件处理 -->
 <script setup>
 defineOptions({
   inheritAttrs: false
@@ -68,9 +68,9 @@ defineOptions({
 const emit = defineEmits(['click'])
 
 function handleClick(event) {
-  // Component controls all click behavior
+  // 组件控制所有点击行为
   console.log('Handled internally')
-  emit('click', event)  // Explicitly forward if needed
+  emit('click', event)  // 如需要显式转发
 }
 </script>
 
@@ -81,22 +81,22 @@ function handleClick(event) {
 </template>
 ```
 
-### Option 2: Document the additive behavior
+### 选项 2：记录累加行为
 
 ```vue
-<!-- BaseButton.vue - Design for composition -->
+<!-- BaseButton.vue - 为组合设计 -->
 <script setup>
 /**
- * BaseButton - A composable button component
+ * BaseButton - 一个可组合的按钮组件
  *
- * Note: Click handlers passed to this component are ADDITIVE.
- * The internal handler runs first, then any parent @click handler.
- * Use @action event if you only want to respond to the action.
+ * 注意：传递给此组件的点击处理程序是累加的。
+ * 内部处理程序先运行，然后是任何父级 @click 处理程序。
+ * 如果你只想响应 action，使用 @action 事件。
  */
 const emit = defineEmits(['action'])
 
 function internalClick() {
-  // Internal logic (e.g., ripple effect, analytics)
+  // 内部逻辑（例如，波纹效果、分析）
   emit('action')
 }
 </script>
@@ -107,17 +107,17 @@ function internalClick() {
   </button>
 </template>
 
-<!-- Parent.vue - Use the custom event instead -->
+<!-- Parent.vue - 使用自定义事件代替 -->
 <template>
-  <!-- Use @action, not @click, to avoid double handling -->
+  <!-- 使用 @action 而不是 @click 以避免双重处理 -->
   <BaseButton @action="handleAction">Submit</BaseButton>
 </template>
 ```
 
-### Option 3: Use stopPropagation if needed
+### 选项 3：必要时使用 stopPropagation
 
 ```vue
-<!-- BaseButton.vue - Stop event propagation when needed -->
+<!-- BaseButton.vue - 必要时停止事件传播 -->
 <script setup>
 const props = defineProps({
   stopPropagation: Boolean
@@ -127,7 +127,7 @@ function handleClick(event) {
   if (props.stopPropagation) {
     event.stopPropagation()
   }
-  // Internal handling...
+  // 内部处理...
 }
 </script>
 
@@ -138,12 +138,12 @@ function handleClick(event) {
 </template>
 ```
 
-## Using Additive Behavior Intentionally
+## 有意使用累加行为
 
-The additive behavior can be useful for extending functionality:
+累加行为可用于扩展功能：
 
 ```vue
-<!-- EnhancedButton.vue - Leveraging additive listeners -->
+<!-- EnhancedButton.vue - 利用累加监听器 -->
 <template>
   <button
     @click="trackClick"
@@ -156,7 +156,7 @@ The additive behavior can be useful for extending functionality:
 <script setup>
 function trackClick() {
   analytics.track('button_click')
-  // Parent's @click will also run - that's intentional!
+  // 父级的 @click 也会运行 - 这是故意的！
 }
 
 function trackFocus() {
@@ -166,16 +166,16 @@ function trackFocus() {
 
 <!-- Parent.vue -->
 <template>
-  <!-- Both analytics AND form submission happen -->
+  <!-- 分析和表单提交都会发生 -->
   <EnhancedButton @click="submitForm">Submit</EnhancedButton>
 </template>
 ```
 
-## Execution Order
+## 执行顺序
 
 ```vue
 <script setup>
-// Component
+// 组件
 function componentHandler() {
   console.log('1. Component handler (first)')
 }
@@ -185,21 +185,21 @@ function componentHandler() {
   <button @click="componentHandler">Click</button>
 </template>
 
-<!-- Parent passes @click -->
-<!-- Execution order:
-     1. componentHandler (defined in component)
-     2. parentHandler (passed as fallthrough)
+<!-- 父级传递 @click -->
+<!-- 执行顺序：
+     1. componentHandler（在组件中定义）
+     2. parentHandler（作为透传传递）
 -->
 ```
 
-## Best Practices
+## 最佳实践
 
-1. **For UI components**: Use `inheritAttrs: false` and emit custom events
-2. **For HOCs/wrappers**: Document that listeners are additive
-3. **For analytics/tracking**: Leverage additive behavior intentionally
-4. **Avoid side effects**: Don't assume your handler is the only one running
+1. **对于 UI 组件**：使用 `inheritAttrs: false` 并发出自定义事件
+2. **对于 HOC/包装器**：记录监听器是累加的
+3. **对于分析/跟踪**：有意利用累加行为
+4. **避免副作用**：不要假设你的处理程序是唯一运行的
 
-## References
+## 参考资料
 
-- [Fallthrough Attributes - v-on Listener Inheritance](https://vuejs.org/guide/components/attrs.html#v-on-listener-inheritance)
-- [Component Events](https://vuejs.org/guide/components/events.html)
+- [透传属性 - v-on 监听器继承](https://vuejs.org/guide/components/attrs.html#v-on-listener-inheritance)
+- [组件事件](https://vuejs.org/guide/components/events.html)

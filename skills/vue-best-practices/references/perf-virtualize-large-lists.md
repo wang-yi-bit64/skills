@@ -1,38 +1,38 @@
 ---
-title: Virtualize Large Lists to Avoid DOM Overload
+title: 虚拟化大列表以避免 DOM 过载
 impact: HIGH
-impactDescription: Rendering thousands of list items creates excessive DOM nodes, causing slow renders and high memory usage
+impactDescription: 渲染数千个列表项创建过多的 DOM 节点，导致渲染缓慢和高内存使用
 type: efficiency
 tags: [vue3, performance, virtual-list, large-data, dom, optimization]
 ---
 
-# Virtualize Large Lists to Avoid DOM Overload
+# 虚拟化大列表以避免 DOM 过载
 
-**Impact: HIGH** - Rendering all items in a large list (hundreds or thousands) creates massive amounts of DOM nodes. Each node consumes memory, slows down initial render, and makes updates expensive. List virtualization only renders visible items, dramatically improving performance.
+**影响级别：高** - 在大列表（数百或数千个）中渲染所有项会创建大量 DOM 节点。每个节点消耗内存，减慢初始渲染，并使更新变得昂贵。列表虚拟化仅渲染可见项，显著提高性能。
 
-Use a virtualization library when dealing with lists that could exceed 50-100 items, especially if items have complex content.
+在处理可能超过 50-100 项的列表时使用虚拟化库，特别是如果项有复杂内容。
 
-## Task List
+## 任务清单
 
-- Identify lists that render more than 50-100 items
-- Install a virtualization library (vue-virtual-scroller, @tanstack/vue-virtual)
-- Replace standard `v-for` with virtualized component
-- Ensure list items have consistent or estimable heights
-- Test with realistic data volumes during development
+- 识别渲染超过 50-100 项的列表
+- 安装虚拟化库（vue-virtual-scroller、@tanstack/vue-virtual）
+- 用虚拟化组件替换标准 `v-for`
+- 确保列表项具有一致或可估计的高度
+- 在开发期间使用真实数据量进行测试
 
-## Recommended Libraries
+## 推荐库
 
-| Library | Best For | Notes |
+| 库 | 最佳用途 | 备注 |
 |---------|----------|-------|
-| `vue-virtual-scroller` | General use, easy setup | Most popular, good defaults |
-| `@tanstack/vue-virtual` | Complex layouts, headless | Framework-agnostic, flexible |
-| `vue-virtual-scroll-grid` | Grid layouts | 2D virtualization |
-| `vueuc/VVirtualList` | Naive UI projects | Part of Naive UI ecosystem |
+| `vue-virtual-scroller` | 通用，易于设置 | 最流行，默认良好 |
+| `@tanstack/vue-virtual` | 复杂布局，无头 | 框架无关，灵活 |
+| `vue-virtual-scroll-grid` | 网格布局 | 2D 虚拟化 |
+| `vueuc/VVirtualList` | Naive UI 项目 | Naive UI 生态的一部分 |
 
-**BAD:**
+**错误：**
 ```vue
 <template>
-  <!-- BAD: Renders ALL 10,000 items immediately -->
+  <!-- 错误：立即渲染所有 10,000 项 -->
   <div class="user-list">
     <UserCard
       v-for="user in users"
@@ -49,16 +49,16 @@ import UserCard from './UserCard.vue'
 const users = ref([])
 
 onMounted(async () => {
-  // 10,000 DOM nodes created, browser struggles
+  // 创建 10,000 个 DOM 节点，浏览器吃力
   users.value = await fetchAllUsers()
 })
 </script>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
-  <!-- GOOD: Only renders ~20 visible items at a time -->
+  <!-- 正确：一次仅渲染约 20 个可见项 -->
   <RecycleScroller
     class="user-list"
     :items="users"
@@ -79,19 +79,19 @@ import UserCard from './UserCard.vue'
 const users = ref([])
 
 onMounted(async () => {
-  // 10,000 items in memory, but only ~20 DOM nodes
+  // 10,000 项在内存中，但只有约 20 个 DOM 节点
   users.value = await fetchAllUsers()
 })
 </script>
 
 <style scoped>
 .user-list {
-  height: 600px; /* Container must have fixed height */
+  height: 600px; /* 容器必须有固定高度 */
 }
 </style>
 ```
 
-## Using @tanstack/vue-virtual
+## 使用 @tanstack/vue-virtual
 
 ```vue
 <template>
@@ -130,8 +130,8 @@ const parentRef = ref(null)
 const rowVirtualizer = useVirtualizer({
   count: users.value.length,
   getScrollElement: () => parentRef.value,
-  estimateSize: () => 80,  // Estimated row height
-  overscan: 5  // Render 5 extra items above/below viewport
+  estimateSize: () => 80,  // 估计行高
+  overscan: 5  // 在视口上方/下方额外渲染 5 项
 })
 </script>
 
@@ -143,11 +143,11 @@ const rowVirtualizer = useVirtualizer({
 </style>
 ```
 
-## Dynamic Heights with vue-virtual-scroller
+## 使用 vue-virtual-scroller 处理动态高度
 
 ```vue
 <template>
-  <!-- For variable height items, use DynamicScroller -->
+  <!-- 对于可变高度项，使用 DynamicScroller -->
   <DynamicScroller
     :items="messages"
     :min-item-size="54"
@@ -170,18 +170,18 @@ import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller'
 </script>
 ```
 
-## Performance Comparison
+## 性能比较
 
-| Approach | 100 Items | 1,000 Items | 10,000 Items |
+| 方法 | 100 项 | 1,000 项 | 10,000 项 |
 |----------|-----------|-------------|--------------|
-| Regular v-for | ~100 DOM nodes | ~1,000 DOM nodes | ~10,000 DOM nodes |
-| Virtualized | ~20 DOM nodes | ~20 DOM nodes | ~20 DOM nodes |
-| Initial render | Fast | Slow | Very slow / crashes |
-| Virtualized render | Fast | Fast | Fast |
+| 常规 v-for | ~100 个 DOM 节点 | ~1,000 个 DOM 节点 | ~10,000 个 DOM 节点 |
+| 虚拟化 | ~20 个 DOM 节点 | ~20 个 DOM 节点 | ~20 个 DOM 节点 |
+| 初始渲染 | 快 | 慢 | 非常慢 / 崩溃 |
+| 虚拟化渲染 | 快 | 快 | 快 |
 
-## When NOT to Virtualize
+## 何时不使用虚拟化
 
-- Lists under 50 items with simple content
-- Lists where all items must be accessible to screen readers simultaneously
-- Print layouts where all content must render
-- SEO-critical content that must be in initial HTML
+- 具有简单内容且少于 50 项的列表
+- 所有项必须同时对屏幕阅读器可访问的列表
+- 必须渲染所有内容的打印布局
+- 必须位于初始 HTML 中的 SEO 关键内容

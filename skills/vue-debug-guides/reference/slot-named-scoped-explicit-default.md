@@ -1,66 +1,66 @@
 ---
-title: Use Explicit Default Template When Mixing Named and Scoped Slots
+title: 混合命名插槽和作用域插槽时使用显式默认模板
 impact: HIGH
-impactDescription: Mixing v-slot on component with named slots inside causes ambiguous scope and compilation errors
+impactDescription: 在组件上混合 v-slot 与内部命名插槽会导致作用域不明确和编译错误
 type: gotcha
-tags: [vue3, slots, scoped-slots, named-slots, compilation-error]
+tags: [vue3, 插槽, 作用域插槽, 命名插槽, 编译错误]
 ---
 
-# Use Explicit Default Template When Mixing Named and Scoped Slots
+# 混合命名插槽和作用域插槽时使用显式默认模板
 
-**Impact: HIGH** - When a component uses both the default scoped slot and named slots, you must use an explicit `<template #default>` for the default slot. Using `v-slot` directly on the component while having nested named slot templates causes scope ambiguity and compilation errors.
+**影响级别: HIGH** - 当组件同时使用默认作用域插槽和命名插槽时，你必须为默认插槽使用显式 `<template #default>`。在组件元素上直接使用 `v-slot` 同时在内部使用命名插槽模板会导致作用域不明确和编译错误。
 
-## Task Checklist
+## 任务清单
 
-- [ ] When using named slots alongside a default slot with props, always use explicit `<template #default>`
-- [ ] Never mix `v-slot` on the component element with `<template #name>` inside
-- [ ] Keep slot scope clear and unambiguous
+- [ ] 当使用命名插槽以及带属性的默认插槽时，始终使用显式 `<template #default>`
+- [ ] 永远不要在组件元素上混合 `v-slot` 和内部的 `<template #name>`
+- [ ] 保持插槽作用域清晰明确
 
-**Incorrect:**
+**错误：**
 ```vue
 <script setup>
 import MyComponent from './MyComponent.vue'
 </script>
 
 <template>
-  <!-- BAD: v-slot on component + named template inside causes ambiguity -->
+  <!-- 错误：在组件上使用 v-slot + 内部命名模板会导致不明确 -->
   <MyComponent v-slot="{ message }">
     <p>{{ message }}</p>
 
     <template #footer>
-      <!-- Ambiguous: Is 'message' available here? Vue can't determine -->
+      <!-- 不明确：'message' 在这里可用吗？Vue 无法确定 -->
       <p>Footer: {{ message }}</p>
     </template>
   </MyComponent>
 </template>
 ```
 
-This causes a compilation error because Vue cannot determine:
-1. Whether `message` from the default slot should be available in the footer slot
-2. Which scope applies to the non-template content
+这会导致编译错误，因为 Vue 无法确定：
+1. 默认插槽中的 `message` 是否应该在 footer 插槽中可用
+2. 非模板内容应用哪个作用域
 
-**Correct:**
+**正确：**
 ```vue
 <script setup>
 import MyComponent from './MyComponent.vue'
 </script>
 
 <template>
-  <!-- GOOD: Explicit template for each slot with clear scope -->
+  <!-- 正确：每个插槽使用显式模板，作用域明确 -->
   <MyComponent>
     <template #default="{ message }">
       <p>{{ message }}</p>
     </template>
 
     <template #footer>
-      <!-- Clear: footer slot has its own scope, no access to default's 'message' -->
+      <!-- 明确：footer 插槽有自己的作用域，无法访问默认插槽的 'message' -->
       <p>Footer content here</p>
     </template>
   </MyComponent>
 </template>
 ```
 
-**Correct - When Footer Also Has Props:**
+**正确 - 当 Footer 也有属性时：**
 ```vue
 <script setup>
 import MyComponent from './MyComponent.vue'
@@ -73,23 +73,24 @@ import MyComponent from './MyComponent.vue'
     </template>
 
     <template #footer="{ year }">
-      <!-- Each slot receives its own props -->
+      <!-- 每个插槽接收自己的属性 -->
       <p>Copyright {{ year }}</p>
     </template>
   </MyComponent>
 </template>
 ```
 
-## The Rule
+## 规则
 
-When you have **any** named slots (`<template #name>`), always use explicit templates for **all** slots, including the default slot. This makes scope boundaries clear and prevents compilation errors.
+当你有**任何**命名插槽（`<template #name>`）时，始终为**所有**插槽使用显式模板，包括默认插槽。这使作用域边界清晰，防止编译错误。
 
-| Pattern | Valid? | Notes |
-|---------|--------|-------|
-| `v-slot` on component only | Yes | Single default scoped slot |
-| Named templates only | Yes | Multiple named slots |
-| `v-slot` on component + named templates | No | Ambiguous scope |
-| All explicit templates | Yes | Clear scope for each slot |
+| 模式 | 有效？ | 说明 |
+|------|--------|------|
+| 只在组件上使用 `v-slot` | 是 | 单一默认作用域插槽 |
+| 只有命名模板 | 是 | 多个命名插槽 |
+| 在组件上使用 `v-slot` + 命名模板 | 否 | 作用域不明确 |
+| 所有显式模板 | 是 | 每个插槽作用域清晰 |
 
-## Reference
-- [Vue.js Slots - Named Scoped Slots](https://vuejs.org/guide/components/slots.html#named-scoped-slots)
+## 参考
+
+- [Vue.js 插槽 - 命名作用域插槽](https://vuejs.org/guide/components/slots.html#named-scoped-slots)

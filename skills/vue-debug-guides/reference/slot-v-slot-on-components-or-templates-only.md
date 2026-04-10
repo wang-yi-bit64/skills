@@ -1,52 +1,52 @@
 ---
-title: v-slot Can Only Be Used on Components or Template Tags
+title: v-slot 只能用于组件或 template 标签
 impact: HIGH
-impactDescription: Using v-slot on HTML elements causes compilation errors
+impactDescription: 在 HTML 元素上使用 v-slot 会导致编译错误
 type: gotcha
-tags: [vue3, slots, v-slot, compilation-error, common-mistake]
+tags: [vue3, 插槽, v-slot, 编译错误, 常见错误]
 ---
 
-# v-slot Can Only Be Used on Components or Template Tags
+# v-slot 只能用于组件或 template 标签
 
-**Impact: HIGH** - The `v-slot` directive (and its shorthand `#`) can only be used on Vue components or `<template>` tags. Using it on native HTML elements like `<div>` or `<span>` causes a Vue compilation error.
+**影响级别: HIGH** - `v-slot` 指令（及其简写 `#`）只能用于 Vue 组件或 `<template>` 标签。在原生 HTML 元素（如 `<div>` 或 `<span>`）上使用它会导致 Vue 编译错误。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Only use `v-slot` on component elements or `<template>` tags
-- [ ] When using default scoped slot shorthand, apply to the component itself
-- [ ] For named slots, always use `<template #name>` syntax
+- [ ] 只在组件元素或 `<template>` 标签上使用 `v-slot`
+- [ ] 当使用默认作用域插槽简写时，将其应用于组件本身
+- [ ] 对于命名插槽，始终使用 `<template #name>` 语法
 
-**Incorrect:**
+**错误：**
 ```vue
 <template>
-  <!-- BAD: v-slot on a native HTML element -->
+  <!-- 错误：在原生 HTML 元素上使用 v-slot -->
   <div v-slot:header>
     <h1>Title</h1>
   </div>
 
-  <!-- BAD: Shorthand on HTML element -->
+  <!-- 错误：在 HTML 元素上使用简写 -->
   <span #default="{ item }">
     {{ item.name }}
   </span>
 
-  <!-- BAD: v-slot inside a plain HTML element -->
+  <!-- 错误：在普通 HTML 元素内部使用 v-slot -->
   <div>
     <p v-slot:content>Some text</p>
   </div>
 </template>
 ```
 
-These cause the error: `v-slot can only be used on components or <template> tags`
+这些会导致错误：`v-slot can only be used on components or <template> tags`
 
-**Correct:**
+**正确：**
 ```vue
 <template>
-  <!-- GOOD: v-slot on component element (default scoped slot) -->
+  <!-- 正确：在组件元素上使用 v-slot（默认作用域插槽） -->
   <MyComponent v-slot="{ item }">
     {{ item.name }}
   </MyComponent>
 
-  <!-- GOOD: Named slots use template tags -->
+  <!-- 正确：命名插槽使用 template 标签 -->
   <BaseLayout>
     <template #header>
       <h1>Title</h1>
@@ -61,27 +61,28 @@ These cause the error: `v-slot can only be used on components or <template> tags
     </template>
   </BaseLayout>
 
-  <!-- GOOD: Shorthand on component for default slot -->
+  <!-- 正确：在组件上使用简写作为默认插槽 -->
   <FancyList #default="{ item }">
     <div>{{ item.name }}</div>
   </FancyList>
 </template>
 ```
 
-## Common Scenarios
+## 常见场景
 
-### Wrapping Slot Content in HTML
-If you need HTML wrappers around slot content, put them inside the template:
+### 在 HTML 中包装插槽内容
+
+如果你需要在插槽内容周围添加 HTML 包装器，请将它们放在模板内部：
 
 ```vue
-<!-- WRONG -->
+<!-- 错误 -->
 <MyComponent>
   <div v-slot:header class="header-wrapper">
     <h1>Title</h1>
   </div>
 </MyComponent>
 
-<!-- CORRECT -->
+<!-- 正确 -->
 <MyComponent>
   <template #header>
     <div class="header-wrapper">
@@ -91,32 +92,34 @@ If you need HTML wrappers around slot content, put them inside the template:
 </MyComponent>
 ```
 
-### Multiple v-slot on Same Element
-Another error occurs when you have multiple v-slot directives - only the first is recognized:
+### 在同一元素上使用多个 v-slot
+
+当有多个 v-slot 指令时会出现另一个错误 - 只有第一个被识别：
 
 ```vue
-<!-- BAD: Multiple v-slot directives -->
+<!-- 错误：多个 v-slot 指令 -->
 <MyComponent v-slot:header v-slot:footer>
   Content
 </MyComponent>
 
-<!-- GOOD: Separate template for each slot -->
+<!-- 正确：为每个插槽使用单独的模板 -->
 <MyComponent>
   <template #header>Header</template>
   <template #footer>Footer</template>
 </MyComponent>
 ```
 
-## Valid v-slot Locations
+## 有效的 v-slot 位置
 
-| Element Type | v-slot Allowed? | Example |
-|--------------|-----------------|---------|
-| Component | Yes | `<MyComponent v-slot="props">` |
-| `<template>` | Yes | `<template #header>` |
-| `<div>` | No | Compilation error |
-| `<span>` | No | Compilation error |
-| Any HTML element | No | Compilation error |
+| 元素类型 | 允许使用 v-slot？ | 示例 |
+|----------|------------------|------|
+| 组件 | 是 | `<MyComponent v-slot="props">` |
+| `<template>` | 是 | `<template #header>` |
+| `<div>` | 否 | 编译错误 |
+| `<span>` | 否 | 编译错误 |
+| 任何 HTML 元素 | 否 | 编译错误 |
 
-## Reference
-- [Vue.js Slots](https://vuejs.org/guide/components/slots.html)
+## 参考
+
+- [Vue.js 插槽](https://vuejs.org/guide/components/slots.html)
 - [DeepScan - vue-misused-v-slot](https://deepscan.io/docs/rules/vue-misused-v-slot)

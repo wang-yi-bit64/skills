@@ -1,61 +1,61 @@
 ---
-title: Reactivity Core Patterns (ref, reactive, shallowRef, computed, watch)
+title: 响应式核心模式（ref、reactive、shallowRef、computed、watch）
 impact: MEDIUM
-impactDescription: Clear reactivity choices keep state predictable and reduce unnecessary updates in Vue 3 apps
+impactDescription: 清晰的响应式选择保持状态可预测，减少 Vue 3 应用中不必要的更新
 type: efficiency
 tags: [vue3, reactivity, ref, reactive, shallowRef, computed, watch, watchEffect, external-state, best-practice]
 ---
 
-# Reactivity Core Patterns (ref, reactive, shallowRef, computed, watch)
+# 响应式核心模式（ref、reactive、shallowRef、computed、watch）
 
-**Impact: MEDIUM** - Choose the right reactive primitive first, derive with `computed`, and use watchers only for side effects.
+**影响级别：中等** - 首先选择正确的响应式原语，用 `computed` 派生值，仅在副作用时使用侦听器。
 
-This reference covers the core reactivity decisions for local state, external data, derived values, and effects.
+本参考涵盖本地状态、外部数据、派生值和效果的核响应式决策。
 
-## Task List
+## 任务清单
 
-- Declare reactive state correctly
-  - Always use `shallowRef()` instead of `ref()` for primitive values
-  - Choose the correct reactive declaration method for objects/arrays/map/set
-- Follow best practices for `reactive`
-  - Avoid destructuring from `reactive()` directly
-  - Watch correctly for `reactive`
-- Follow best practices for `computed`
-  - Prefer `computed` over watcher-assigned derived refs
-  - Keep filtered/sorted derivations out of templates
-  - Use `computed` for reusable class/style logic
-  - Keep computed getters pure (no side effects) and put side effects in watchers
-- Follow best practices for watchers
-  - Use `immediate: true` instead of duplicate initial calls
-  - Clean up async effects for watchers
+- 正确声明响应式状态
+  - 对于原始值，始终使用 `shallowRef()` 而不是 `ref()`
+  - 为对象/数组/map/set 选择正确的响应式声明方法
+- 遵循 `reactive` 最佳实践
+  - 避免直接从 `reactive()` 解构
+  - 正确侦听 `reactive`
+- 遵循 `computed` 最佳实践
+  - 优先使用 `computed` 而不是通过 watcher 赋值的派生 ref
+  - 将过滤/排序派生逻辑移出模板
+  - 使用 `computed` 处理可复用的 class/style 逻辑
+  - 保持计算属性 getter 纯（无副作用），将副作用放入 watcher
+- 遵循 watcher 最佳实践
+  - 使用 `immediate: true` 而不是重复的初始调用
+  - 清理 watcher 的异步副作用
 
-## Declare reactive state correctly
+## 正确声明响应式状态
 
-### Always use `shallowRef()` instead of `ref()` for primitive values (string, number, boolean, null, etc.) for better performance.
+### 对于原始值（string、number、boolean、null 等），始终使用 `shallowRef()` 而不是 `ref()`，以获得更好的性能。
 
-**Incorrect:**
+**错误：**
 ```ts
 import { ref } from 'vue'
 const count = ref(0)
 ```
 
-**Correct:**
+**正确：**
 ```ts
 import { shallowRef } from 'vue'
 const count = shallowRef(0)
 ```
 
-### Choose the correct reactive declaration method for objects/arrays/map/set
+### 为对象/数组/map/set 选择正确的响应式声明方法
 
-Use `ref()` when you often **replace the entire value** (`state.value = newObj`) and still want deep reactivity inside it, usually used for:
+当经常**替换整个值**（`state.value = newObj`）且仍希望内部具有深度响应式时，使用 `ref()`，通常用于：
 
-- Frequently reassigned state (replace fetched object/list, reset to defaults, switch presets).
-- Composable return values where updates happen mostly via `.value` reassignment.
+- 频繁重新赋值的状态（替换获取的对象/列表、重置为默认值、切换预设）。
+- 组合式函数返回值，其中更新主要通过 `.value` 重新赋值发生。
 
-Use `reactive()` when you mainly **mutate properties** and full replacement is uncommon, usually used for:
+当主要**变更属性**且完全替换不常见时，使用 `reactive()`，通常用于：
 
-- “Single state object” patterns (stores/forms): `state.count++`, `state.items.push(...)`, `state.user.name = ...`.
-- Situations where you want to avoid `.value` and update nested fields in place.
+- "单一状态对象"模式（stores/表单）：`state.count++`、`state.items.push(...)`、`state.user.name = ...`。
+- 希望避免 `.value` 并就地更新嵌套字段的情况。
 
 ```ts
 import { reactive } from 'vue'
@@ -65,30 +65,30 @@ const state = reactive({
   user: { name: 'Alice', age: 30 }
 })
 
-state.count++ // ✅ reactive
-state.user.age = 31 // ✅ reactive
-// ❌ avoid replacing the reactive object reference:
+state.count++ // ✅ 响应式
+state.user.age = 31 // ✅ 响应式
+// ❌ 避免替换响应式对象引用：
 // state = reactive({ count: 1 })
 ```
 
-Use `shallowRef()` when the value is **opaque / should not be proxied** (class instances, external library objects, very large nested data) and you only want updates to trigger when you **replace** `state.value` (no deep tracking), usually used for:
+当值为**不透明的/不应被代理**时（类实例、外部库对象、非常大的嵌套数据），且仅希望在**替换** `state.value` 时触发更新（无深度追踪），使用 `shallowRef()`，通常用于：
 
-- Storing external instances/handles (SDK clients, class instances) without Vue proxying internals.
-- Large data where you update by replacing the root reference (immutable-style updates).
+- 存储外部实例/句柄（SDK 客户端、类实例）而不让 Vue 代理内部。
+- 通过替换根引用更新的大型数据（不可变风格的更新）。
 
 ```ts
 import { shallowRef } from 'vue'
 
 const user = shallowRef({ name: 'Alice', age: 30 })
 
-user.value.age = 31 // ❌ not reactive
-user.value = { name: 'Bob', age: 25 } // ✅ triggers update
+user.value.age = 31 // ❌ 非响应式
+user.value = { name: 'Bob', age: 25 } // ✅ 触发更新
 ```
 
-Use `shallowReactive()` when you want **only top-level properties** reactive; nested objects remain raw, usually used for:
+当希望**仅顶层属性**具有响应式，嵌套对象保持原始状态时，使用 `shallowReactive()`，通常用于：
 
-- Container objects where only top-level keys change and nested payloads should stay unmanaged/unproxied.
-- Mixed structures where Vue tracks the wrapper object, but not deeply nested or foreign objects.
+- 仅顶层键更改且嵌套 payload 应保持不受管理/未代理的容器对象。
+- Vue 追踪包装对象但不深入追踪嵌套或外来对象的混合结构。
 
 ```ts
 import { shallowReactive } from 'vue'
@@ -98,57 +98,57 @@ const state = shallowReactive({
   user: { name: 'Alice', age: 30 }
 })
 
-state.count++ // ✅ reactive
-state.user.age = 31 // ❌ not reactive
+state.count++ // ✅ 响应式
+state.user.age = 31 // ❌ 非响应式
 ```
 
-## Best practices for `reactive`
+## `reactive` 最佳实践
 
-### Avoid destructuring from `reactive()` directly
+### 避免直接从 `reactive()` 解构
 
-**BAD:**
+**错误：**
 
 ```ts
 import { reactive } from 'vue'
 
 const state = reactive({ count: 0 })
-const { count } = state // ❌ disconnected from reactivity
+const { count } = state // ❌ 与响应式断开连接
 ```
 
-### Watch correctly for reactive
+### 正确侦听 reactive
 
-**BAD:**
+**错误：**
 
-passing a non-getter value into `watch()`
+向 `watch()` 传递非 getter 值：
 
 ```ts
 import { reactive, watch } from 'vue'
 
 const state = reactive({ count: 0 })
 
-// ❌ watch expects a getter, ref, reactive object, or array of these
+// ❌ watch 期望 getter、ref、响应式对象或这些的数组
 watch(state.count, () => { /* ... */ })
 ```
 
-**GOOD:**
+**正确：**
 
-preserve reactivity with `toRefs()` and use a getter for `watch()`
+使用 `toRefs()` 保持响应式，并在 `watch()` 中使用 getter：
 
 ```ts
 import { reactive, toRefs, watch } from 'vue'
 
 const state = reactive({ count: 0 })
-const { count } = toRefs(state) // ✅ count is a ref
+const { count } = toRefs(state) // ✅ count 是一个 ref
 
 watch(count, () => { /* ... */ }) // ✅
 watch(() => state.count, () => { /* ... */ }) // ✅
 ```
 
-## Best practices for `computed`
+## `computed` 最佳实践
 
-### Prefer `computed` over watcher-assigned derived refs
+### 优先使用 `computed` 而不是通过 watcher 赋值的派生 ref
 
-**BAD:**
+**错误：**
 ```ts
 import { ref, watchEffect } from 'vue'
 
@@ -160,7 +160,7 @@ watchEffect(() => {
 })
 ```
 
-**GOOD:**
+**正确：**
 ```ts
 import { ref, computed } from 'vue'
 
@@ -170,9 +170,9 @@ const total = computed(() =>
 )
 ```
 
-### Keep filtered/sorted derivations out of templates
+### 将过滤/排序派生逻辑移出模板
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <li v-for="item in items.filter(item => item.active)" :key="item.id">
@@ -198,7 +198,7 @@ function getSortedItems() {
 </script>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <script setup>
 import { ref, computed } from 'vue'
@@ -222,9 +222,9 @@ const visibleItems = computed(() =>
 </template>
 ```
 
-### Use `computed` for reusable class/style logic
+### 使用 `computed` 处理可复用的 class/style 逻辑
 
-**BAD:**
+**错误：**
 ```vue
 <template>
   <button :class="{ btn: true, 'btn-primary': type === 'primary' && !disabled, 'btn-disabled': disabled }">
@@ -233,7 +233,7 @@ const visibleItems = computed(() =>
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <script setup>
 import { computed } from 'vue'
@@ -258,28 +258,28 @@ const buttonClasses = computed(() => ({
 </template>
 ```
 
-### Keep computed getters pure (no side effects) and put side effects in watchers instead
+### 保持计算属性 getter 纯（无副作用），将副作用放入 watcher
 
-A computed getter should only derive a value. No mutation, no API calls, no storage writes, no event emits.
-([Reference](https://vuejs.org/guide/essentials/computed.html#best-practices))
+计算属性 getter 应仅派生值。不变更、不 API 调用、不存储写入、不事件触发。
+（[参考](https://vuejs.org/guide/essentials/computed.html#best-practices)）
 
-**BAD:**
+**错误：**
 
-side effects inside computed
+在 computed 内部有副作用：
 
 ```ts
 const count = ref(0)
 
 const doubled = computed(() => {
-  // ❌ side effect
+  // ❌ 副作用
   if (count.value > 10) console.warn('Too big!')
   return count.value * 2
 })
 ```
 
-**GOOD:**
+**正确：**
 
-pure computed + `watch()` for side effects
+纯 computed + `watch()` 处理副作用：
 
 ```ts
 const count = ref(0)
@@ -290,11 +290,11 @@ watch(count, (value) => {
 })
 ```
 
-## Best practices for watchers
+## Watcher 最佳实践
 
-### Use `immediate: true` instead of duplicate initial calls
+### 使用 `immediate: true` 而不是重复的初始调用
 
-**BAD:**
+**错误：**
 ```ts
 import { ref, watch, onMounted } from 'vue'
 
@@ -308,7 +308,7 @@ onMounted(() => loadUser(userId.value))
 watch(userId, (id) => loadUser(id))
 ```
 
-**GOOD:**
+**正确：**
 ```ts
 import { ref, watch } from 'vue'
 
@@ -321,11 +321,11 @@ watch(
 )
 ```
 
-### Clean up async effects for watchers
+### 清理 watcher 的异步副作用
 
-When reacting to rapid changes (search boxes, filters), cancel the previous request.
+当响应快速变更（搜索框、过滤器）时，取消前一个请求。
 
-**GOOD:**
+**正确：**
 
 ```ts
 const query = ref('')

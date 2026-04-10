@@ -1,44 +1,44 @@
 ---
-title: Use Type Casting in Templates for Union Types
+title: 在模板中对联合类型使用类型转换
 impact: MEDIUM
-impactDescription: Template expressions with union types cause TypeScript errors even when the runtime type is known
+impactDescription: 具有联合类型的模板表达式导致 TypeScript 错误，即使运行时类型已知
 type: gotcha
 tags: [typescript, templates, type-casting, union-types, script-setup]
 ---
 
-# Use Type Casting in Templates for Union Types
+# 在模板中对联合类型使用类型转换
 
-**Impact: MEDIUM** - When using `lang="ts"` in Vue Single File Components, template expressions get strict type checking. If a variable has a union type, you may need inline type casting to access type-specific methods or properties.
+**影响级别: MEDIUM** - 在 Vue 单文件组件中使用 `lang="ts"` 时，模板表达式会获得严格的类型检查。如果变量具有联合类型，你可能需要内联类型转换来访问特定类型的方法或属性。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `(value as Type)` syntax for type casting in templates
-- [ ] Consider narrowing types in script before using in template
-- [ ] Remember template type checking requires `lang="ts"` attribute
-- [ ] For Vue CLI/webpack: ensure vue-loader >= 16.8.0
+- [ ] 在模板中使用 `(value as Type)` 语法进行类型转换
+- [ ] 考虑在脚本中先收窄类型再在模板中使用
+- [ ] 记住模板类型检查需要 `lang="ts"` 属性
+- [ ] 对于 Vue CLI/webpack：确保 vue-loader >= 16.8.0
 
-## The Problem
+## 问题
 
-When a variable has a union type, TypeScript cannot know which specific type it is at template compile time:
+当变量具有联合类型时，TypeScript 无法在模板编译时知道它是哪种具体类型：
 
-**Template with type error:**
+**有类型错误的模板：**
 ```vue
 <script setup lang="ts">
-// Union type: could be string OR number
+// 联合类型：可能是 string 或 number
 let x: string | number = 1
 </script>
 
 <template>
-  <!-- ERROR: Property 'toFixed' does not exist on type 'string | number' -->
+  <!-- 错误: 属性 'toFixed' 在类型 'string | number' 上不存在 -->
   {{ x.toFixed(2) }}
 </template>
 ```
 
-TypeScript correctly identifies that `toFixed()` only exists on `number`, not `string`.
+TypeScript 正确识别 `toFixed()` 只存在于 `number` 上，不存在于 `string`。
 
-## Solution 1: Inline Type Casting
+## 解决方案 1：内联类型转换
 
-Use `(value as Type)` syntax directly in the template:
+直接在模板中使用 `(value as Type)` 语法：
 
 ```vue
 <script setup lang="ts">
@@ -46,14 +46,14 @@ let x: string | number = 1
 </script>
 
 <template>
-  <!-- CORRECT: Cast to number to access toFixed -->
+  <!-- 正确: 转换为 number 以访问 toFixed -->
   {{ (x as number).toFixed(2) }}
 </template>
 ```
 
-## Solution 2: Computed Property (Preferred)
+## 解决方案 2：计算属性（首选）
 
-Create a computed property that narrows or transforms the type:
+创建收窄或转换类型的计算属性：
 
 ```vue
 <script setup lang="ts">
@@ -70,14 +70,14 @@ const formattedValue = computed(() => {
 </script>
 
 <template>
-  <!-- Clean template, type-safe logic in script -->
+  <!-- 模板干净，类型安全逻辑在脚本中 -->
   {{ formattedValue }}
 </template>
 ```
 
-## Solution 3: Type Guard Function
+## 解决方案 3：类型守卫函数
 
-Define a type guard and use it in the template:
+定义类型守卫并在模板中使用：
 
 ```vue
 <script setup lang="ts">
@@ -104,9 +104,9 @@ function formatNumber(val: number): string {
 </template>
 ```
 
-## Common Use Cases
+## 常见用例
 
-### API Response Data
+### API 响应数据
 
 ```vue
 <script setup lang="ts">
@@ -121,13 +121,13 @@ const response = ref<ApiResponse | null>(null)
 
 <template>
   <div v-if="response?.status === 'success'">
-    <!-- Cast to access data safely -->
+    <!-- 转换以安全访问 data -->
     {{ (response as { data: UserData }).data.name }}
   </div>
 </template>
 ```
 
-**Better approach with computed:**
+**更好的方法使用 computed：**
 ```vue
 <script setup lang="ts">
 const userData = computed(() => {
@@ -145,12 +145,12 @@ const userData = computed(() => {
 </template>
 ```
 
-### Event Handlers with Event Types
+### 事件处理器与事件类型
 
 ```vue
 <script setup lang="ts">
 function handleInput(event: Event) {
-  // Cast to HTMLInputElement to access 'value'
+  // 转换为 HTMLInputElement 以访问 'value'
   const value = (event.target as HTMLInputElement).value
   console.log(value)
 }
@@ -161,7 +161,7 @@ function handleInput(event: Event) {
 </template>
 ```
 
-### Array Item Access
+### 数组项访问
 
 ```vue
 <script setup lang="ts">
@@ -171,7 +171,7 @@ const items = ref<(string | number)[]>([1, 'two', 3])
 <template>
   <ul>
     <li v-for="item in items" :key="item">
-      <!-- Cast when you know the type -->
+      <!-- 当你知道类型时进行转换 -->
       <span v-if="typeof item === 'number'">
         Number: {{ (item as number).toFixed(1) }}
       </span>
@@ -183,32 +183,31 @@ const items = ref<(string | number)[]>([1, 'two', 3])
 </template>
 ```
 
-## When Type Casting is Needed
+## 何时需要类型转换
 
-| Scenario | Solution |
-|----------|----------|
-| Union types | Cast to specific type |
-| Nullable types | Use optional chaining or cast after null check |
-| Event targets | Cast `event.target` to specific element type |
-| Array methods | Cast when TS can't narrow array item types |
+| 场景 | 解决方案 |
+|------|----------|
+| 联合类型 | 转换为特定类型 |
+| 可空类型 | 使用可选链或在 null 检查后转换 |
+| 事件目标 | 将 `event.target` 转换为特定元素类型 |
+| 数组方法 | 当 TS 无法收窄数组项类型时转换 |
 
-## Important Notes
+## 重要说明
 
-### Template Type Checking Requirements
+### 模板类型检查要求
 
-Template type checking is enabled when:
-1. `<script lang="ts">` or `<script setup lang="ts">` is used
-2. Vue Language Server (Volar) is active in your IDE
-3. For webpack: vue-loader >= 16.8.0 is required
+模板类型检查在以下情况下启用：
+1. 使用了 `<script lang="ts">` 或 `<script setup lang="ts">`
+2. IDE 中激活了 Vue Language Server (Volar)
+3. 对于 webpack：需要 vue-loader >= 16.8.0
 
-### Avoid Excessive Casting
+### 避免过度转换
 
-If you find yourself casting frequently in templates, consider:
-- Moving logic to computed properties
-- Using type guards in the script section
-- Refactoring data structures to be more specific
+如果你发现在模板中频繁转换，考虑：
+- 将逻辑移到计算属性中
+- 在脚本部分使用类型守卫
+- 重构数据结构以更具体
 
-## Reference
-
-- [Vue.js TypeScript Overview - TypeScript in Templates](https://vuejs.org/guide/typescript/overview.html#typescript-in-templates)
-- [Vue.js TypeScript with Composition API](https://vuejs.org/guide/typescript/composition-api.html)
+## 参考资料
+- [Vue.js TypeScript 概述 - 模板中的 TypeScript](https://vuejs.org/guide/typescript/overview.html#typescript-in-templates)
+- [Vue.js TypeScript 与组合式 API](https://vuejs.org/guide/typescript/composition-api.html)

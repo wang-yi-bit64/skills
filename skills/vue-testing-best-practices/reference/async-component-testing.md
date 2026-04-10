@@ -1,24 +1,24 @@
 ---
-title: Use flushPromises for Testing Async Components
+title: 使用 flushPromises 测试异步组件
 impact: HIGH
-impactDescription: Without awaiting async operations, tests make assertions before the component has rendered, causing false negatives
+impactDescription: 不等待异步操作会导致在组件渲染之前进行断言，产生假阴性
 type: gotcha
 tags: [vue3, testing, async, defineAsyncComponent, flushPromises, vitest]
 ---
 
-# Use flushPromises for Testing Async Components
+# 使用 flushPromises 测试异步组件
 
-**Impact: HIGH** - When testing async components created with `defineAsyncComponent`, you must use `await flushPromises()` to ensure the component has loaded before making assertions. Vue updates asynchronously, so tests that don't account for this will make assertions before the component has rendered.
+**影响级别：高** - 测试使用 `defineAsyncComponent` 创建的异步组件时，必须使用 `await flushPromises()` 确保组件加载后再进行断言。Vue 异步更新 DOM，所以不等待这些更新的测试会在组件渲染之前进行断言。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `async/await` in test functions for async components
-- [ ] Call `await flushPromises()` after mounting async components
-- [ ] Test loading states by making assertions before `flushPromises()`
-- [ ] Test error states using rejected promises in `defineAsyncComponent`
-- [ ] Use `trigger()` with `await` as it returns a Promise
+- [ ] 在测试异步组件的函数中使用 `async/await`
+- [ ] 在挂载异步组件后调用 `await flushPromises()`
+- [ ] 在 `flushPromises()` 之前进行断言来测试加载状态
+- [ ] 使用 `defineAsyncComponent` 中被拒绝的 Promise 测试错误状态
+- [ ] 使用 `await` 调用 `trigger()`，因为它返回 Promise
 
-**Incorrect:**
+**错误示例：**
 
 ```javascript
 import { mount } from '@vue/test-utils'
@@ -31,12 +31,12 @@ const AsyncWidget = defineAsyncComponent(() =>
 test('renders async component', () => {
   const wrapper = mount(AsyncWidget)
 
-  // FAILS: Component hasn't loaded yet
+  // 失败：组件尚未加载
   expect(wrapper.text()).toContain('Widget Content')
 })
 ```
 
-**Correct:**
+**正确示例：**
 
 ```javascript
 import { mount, flushPromises } from '@vue/test-utils'
@@ -49,7 +49,7 @@ const AsyncWidget = defineAsyncComponent(() =>
 test('renders async component', async () => {
   const wrapper = mount(AsyncWidget)
 
-  // Wait for async component to load
+  // 等待异步组件加载
   await flushPromises()
 
   expect(wrapper.text()).toContain('Widget Content')
@@ -64,18 +64,18 @@ test('shows loading state initially', async () => {
 
   const wrapper = mount(AsyncWithLoading)
 
-  // Check loading state immediately
+  // 立即检查加载状态
   expect(wrapper.text()).toContain('Loading...')
 
-  // Wait for component to load
+  // 等待组件加载
   await flushPromises()
 
-  // Check final state
+  // 检查最终状态
   expect(wrapper.text()).toContain('Widget Content')
 })
 ```
 
-## Testing with Suspense
+## 使用 Suspense 测试
 
 ```javascript
 import { mount, flushPromises } from '@vue/test-utils'
@@ -98,18 +98,18 @@ test('renders async component with Suspense', async () => {
     `
   })
 
-  // Initially shows fallback
+  // 初始显示 fallback
   expect(wrapper.text()).toContain('Loading...')
 
-  // Wait for async resolution
+  // 等待异步解析
   await flushPromises()
 
-  // Now shows actual content
+  // 现在显示实际内容
   expect(wrapper.text()).toContain('Widget Content')
 })
 ```
 
-## Testing Error States
+## 测试错误状态
 
 ```javascript
 import { mount, flushPromises } from '@vue/test-utils'
@@ -129,35 +129,35 @@ test('shows error component on load failure', async () => {
 })
 ```
 
-## Utilities Reference
+## 工具函数参考
 
-| Utility | Purpose |
+| 工具函数 | 用途 |
 |---------|---------|
-| `await flushPromises()` | Resolves all pending promises |
-| `await nextTick()` | Waits for Vue's next DOM update cycle |
-| `await wrapper.trigger('click')` | Triggers event and waits for update |
+| `await flushPromises()` | 解析所有待处理的 Promise |
+| `await nextTick()` | 等待 Vue 的下一个 DOM 更新周期 |
+| `await wrapper.trigger('click')` | 触发事件并等待更新 |
 
-## Dynamic Import Handling
+## 动态导入处理
 
-**Note:** Dynamic imports (`import('./File.vue')`) may require additional handling beyond `flushPromises()` in test environments. Test runners like Vitest handle module resolution differently than runtime bundlers, which can cause timing issues with dynamic imports. If `flushPromises()` alone doesn't resolve the component, consider:
+**注意：** 动态导入（`import('./File.vue')`）可能需要在测试环境中除了 `flushPromises()` 之外进行额外处理。Vitest 等测试运行器处理模块解析的方式与运行时打包器不同，这可能导致动态导入的时序问题。如果单独的 `flushPromises()` 不能解析组件，考虑：
 
-- Mocking the dynamic import to return the component synchronously
-- Using multiple `await flushPromises()` calls in sequence
-- Wrapping assertions in `waitFor()` or retry utilities
-- Configuring your test runner's module resolution settings
+- 模拟动态导入以同步返回组件
+- 连续使用多个 `await flushPromises()` 调用
+- 在 `waitFor()` 或重试工具中包装断言
+- 配置测试运行器的模块解析设置
 
 ```javascript
-// If flushPromises() isn't sufficient, mock the import
+// 如果 flushPromises() 不够，模拟导入
 vi.mock('./Widget.vue', () => ({
   default: { template: '<div>Widget Content</div>' }
 }))
 
-// Or use multiple flush calls for nested async operations
+// 或者为嵌套异步操作使用多个 flush 调用
 await flushPromises()
 await flushPromises()
 ```
 
-## References
+## 参考资料
 
-- [Vue Test Utils - Asynchronous Behavior](https://test-utils.vuejs.org/guide/advanced/async-suspense)
-- [Vue.js Async Components Documentation](https://vuejs.org/guide/components/async)
+- [Vue Test Utils - 异步行为](https://test-utils.vuejs.org/guide/advanced/async-suspense)
+- [Vue.js 异步组件文档](https://vuejs.org/guide/components/async)

@@ -1,33 +1,33 @@
 ---
-title: Use Pinia for Large-Scale Vue Applications
+title: 大型 Vue 应用使用 Pinia
 impact: MEDIUM
-impactDescription: Hand-rolled reactive stores lack DevTools integration, TypeScript support, and debugging capabilities needed for production apps
+impactDescription: 手写的响应式 stores 缺少生产应用所需的 DevTools 集成、TypeScript 支持和调试功能
 type: best-practice
 tags: [vue3, pinia, state-management, devtools, architecture, scalability]
 ---
 
-# Use Pinia for Large-Scale Vue Applications
+# 大型 Vue 应用使用 Pinia
 
-**Impact: MEDIUM** - While Vue's Composition API allows creating simple reactive stores with `reactive()` and `ref()`, these hand-rolled solutions lack the tooling, conventions, and debugging capabilities needed for large-scale production applications. Pinia is the official Vue state management solution and should be used for any non-trivial application.
+**影响级别：中等** - 虽然 Vue 的组合式 API 允许使用 `reactive()` 和 `ref()` 创建简单的响应式 stores，但这些手写解决方案缺少大规模生产应用所需的工具、约定和调试功能。Pinia 是 Vue 官方状态管理解决方案，任何非平凡的应用都应使用它。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use Pinia for applications with shared state across multiple components
-- [ ] Use Pinia when team collaboration requires consistent patterns
-- [ ] Use Pinia when you need Vue DevTools state debugging
-- [ ] Hand-rolled `reactive()` is acceptable only for simple, single-developer apps
-- [ ] Migrate from Vuex to Pinia (Vuex is in maintenance mode)
+- [ ] 在跨多个组件共享状态的应用中使用 Pinia
+- [ ] 当团队协作需要一致模式时使用 Pinia
+- [ ] 当你需要 Vue DevTools 状态调试时使用 Pinia
+- [ ] 手写 `reactive()` 仅对简单、单开发者应用可接受
+- [ ] 从 Vuex 迁移到 Pinia（Vuex 处于维护模式）
 
-## When Hand-Rolled State is Acceptable
+## 何时手写状态可以接受
 
-Simple reactive state is fine for:
-- Prototypes and proof-of-concepts
-- Very small applications with minimal shared state
-- Single-developer projects with limited scope
-- Learning purposes
+简单的响应式状态适用于：
+- 原型和概念验证
+- 共享状态最少的非常小的应用
+- 范围有限的单开发者项目
+- 学习目的
 
 ```javascript
-// Simple hand-rolled store - OK for small apps
+// 简单手写 store - 小应用可以
 import { reactive, readonly } from 'vue'
 
 export const store = reactive({
@@ -38,38 +38,38 @@ export const store = reactive({
 })
 ```
 
-## When to Use Pinia
+## 何时使用 Pinia
 
-Use Pinia when you have any of these requirements:
+当你有以下任何需求时使用 Pinia：
 
-### 1. DevTools Integration
+### 1. DevTools 集成
 
-Pinia provides rich Vue DevTools support:
-- Timeline of state changes
-- State inspection and editing
-- Time-travel debugging
-- Action tracking
+Pinia 提供丰富的 Vue DevTools 支持：
+- 状态变化时间线
+- 状态检查和编辑
+- 时间旅行调试
+- Action 追踪
 
 ```javascript
-// Pinia store - fully visible in DevTools
+// Pinia store - 在 DevTools 中完全可见
 import { defineStore } from 'pinia'
 
 export const useCounterStore = defineStore('counter', {
   state: () => ({ count: 0 }),
   actions: {
     increment() {
-      this.count++  // Tracked in DevTools timeline
+      this.count++  // 在 DevTools 时间线中追踪
     }
   }
 })
 ```
 
-### 2. TypeScript Support
+### 2. TypeScript 支持
 
-Pinia has excellent TypeScript inference:
+Pinia 有出色的 TypeScript 推断：
 
 ```typescript
-// Full type inference without extra configuration
+// 无需额外配置即可获得完整类型推断
 import { defineStore } from 'pinia'
 
 export const useUserStore = defineStore('user', {
@@ -82,12 +82,12 @@ export const useUserStore = defineStore('user', {
   }),
 
   getters: {
-    // Return type is inferred
+    // 返回类型被推断
     displayName: (state) => state.name || 'Anonymous'
   },
 
   actions: {
-    // Full parameter type checking
+    // 完整参数类型检查
     setUser(name: string, age: number) {
       this.name = name
       this.age = age
@@ -95,19 +95,19 @@ export const useUserStore = defineStore('user', {
   }
 })
 
-// Usage is fully typed
+// 用法完全类型化
 const userStore = useUserStore()
 userStore.name  // string
 userStore.displayName  // string
-userStore.setUser('John', 30)  // Type-checked
+userStore.setUser('John', 30)  // 类型检查
 ```
 
-### 3. Team Collaboration
+### 3. 团队协作
 
-Pinia enforces conventions that help teams:
+Pinia 强制执行帮助团队的约定：
 
 ```javascript
-// Consistent structure across all stores
+// 所有 stores 的一致结构
 // stores/products.js
 export const useProductsStore = defineStore('products', {
   state: () => ({ /* ... */ }),
@@ -115,7 +115,7 @@ export const useProductsStore = defineStore('products', {
   actions: { /* ... */ }
 })
 
-// stores/cart.js - Same structure
+// stores/cart.js - 相同结构
 export const useCartStore = defineStore('cart', {
   state: () => ({ /* ... */ }),
   getters: { /* ... */ },
@@ -123,28 +123,28 @@ export const useCartStore = defineStore('cart', {
 })
 ```
 
-### 4. Hot Module Replacement (HMR)
+### 4. 热模块替换（HMR）
 
-Pinia supports HMR out of the box - state persists during development:
-
-```javascript
-// State survives code changes during development
-// No need to re-login or re-create state after every edit
-```
-
-### 5. Server-Side Rendering (SSR)
-
-Pinia handles SSR state correctly:
+Pinia 开箱即用地支持 HMR - 状态在开发期间持久化：
 
 ```javascript
-// Automatic per-request state isolation
-// State serialization for hydration
-// No cross-request pollution
+// 状态在代码更改期间保持
+// 每次编辑后无需重新登录或重新创建状态
 ```
 
-### 6. Plugin Ecosystem
+### 5. 服务端渲染（SSR）
 
-Pinia supports plugins for common needs:
+Pinia 正确处理 SSR 状态：
+
+```javascript
+// 自动的每请求状态隔离
+// 用于水合的状态序列化
+// 无跨请求污染
+```
+
+### 6. 插件生态系统
+
+Pinia 支持常见需求的插件：
 
 ```javascript
 import { createPinia } from 'pinia'
@@ -153,36 +153,36 @@ import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 const pinia = createPinia()
 pinia.use(piniaPluginPersistedstate)
 
-// Now stores can persist to localStorage
+// 现在 stores 可以持久化到 localStorage
 export const useSettingsStore = defineStore('settings', {
   state: () => ({
     theme: 'light',
     language: 'en'
   }),
-  persist: true  // Automatically saved/restored
+  persist: true  // 自动保存/恢复
 })
 ```
 
-## Pinia vs Hand-Rolled Comparison
+## Pinia vs 手写对比
 
-| Feature | Hand-Rolled `reactive()` | Pinia |
+| 功能 | 手写 `reactive()` | Pinia |
 |---------|-------------------------|-------|
-| DevTools integration | No | Yes |
-| TypeScript inference | Manual | Automatic |
-| HMR support | No | Yes |
-| SSR support | Manual | Built-in |
-| Plugins | No | Yes |
-| Time-travel debugging | No | Yes |
-| Learning curve | Lower | Slightly higher |
-| Bundle size | Smaller | ~1KB |
-| Team conventions | None | Enforced |
+| DevTools 集成 | 否 | 是 |
+| TypeScript 推断 | 手动 | 自动 |
+| HMR 支持 | 否 | 是 |
+| SSR 支持 | 手动 | 内置 |
+| 插件 | 否 | 是 |
+| 时间旅行调试 | 否 | 是 |
+| 学习曲线 | 较低 | 稍高 |
+| 捆绑大小 | 更小 | ~1KB |
+| 团队约定 | 无 | 强制执行 |
 
-## Migration from Vuex
+## 从 Vuex 迁移
 
-Vuex is now in maintenance mode. Migrate to Pinia for new features:
+Vuex 现在处于维护模式。迁移到 Pinia 以获取新功能：
 
 ```javascript
-// Vuex (legacy)
+// Vuex（遗留）
 export default createStore({
   state: { count: 0 },
   mutations: {
@@ -193,27 +193,27 @@ export default createStore({
   }
 })
 
-// Pinia (recommended)
+// Pinia（推荐）
 export const useCounterStore = defineStore('counter', {
   state: () => ({ count: 0 }),
   actions: {
-    increment() { this.count++ }  // No mutations needed!
+    increment() { this.count++ }  // 不需要 mutations！
   }
 })
 ```
 
-**Pinia advantages over Vuex:**
-- No mutations (simpler mental model)
-- Better TypeScript support
-- No nested modules complexity
-- Smaller bundle size
-- Composition API style available
+**Pinia 相比 Vuex 的优势：**
+- 不需要 mutations（更简单的心智模型）
+- 更好的 TypeScript 支持
+- 没有嵌套模块的复杂性
+- 更小的捆绑大小
+- 可用的组合式 API 风格
 
-## Pinia Store Styles
+## Pinia Store 风格
 
-Choose the style that fits your team:
+选择适合你团队的风格：
 
-### Options Style (Similar to Options API)
+### Options 风格（类似于 Options API）
 
 ```javascript
 export const useCounterStore = defineStore('counter', {
@@ -227,7 +227,7 @@ export const useCounterStore = defineStore('counter', {
 })
 ```
 
-### Setup Style (Composition API)
+### Setup 风格（组合式 API）
 
 ```javascript
 export const useCounterStore = defineStore('counter', () => {
@@ -239,7 +239,7 @@ export const useCounterStore = defineStore('counter', () => {
 })
 ```
 
-## Quick Start
+## 快速入门
 
 ```bash
 npm install pinia
@@ -256,7 +256,7 @@ app.use(createPinia())
 app.mount('#app')
 ```
 
-## Reference
-- [Vue.js - State Management](https://vuejs.org/guide/scaling-up/state-management.html)
-- [Pinia Documentation](https://pinia.vuejs.org/)
+## 参考资料
+- [Vue.js - 状态管理](https://vuejs.org/guide/scaling-up/state-management.html)
+- [Pinia 文档](https://pinia.vuejs.org/)
 - [Pinia vs Vuex](https://pinia.vuejs.org/introduction.html#comparison-with-vuex)

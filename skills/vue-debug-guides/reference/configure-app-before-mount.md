@@ -1,26 +1,26 @@
 ---
-title: Configure Vue App Before Calling mount()
+title: 在调用 mount() 之前配置 Vue 应用
 impact: HIGH
-impactDescription: App configurations after mount() are silently ignored, causing missing plugins and handlers
+impactDescription: mount() 之后的应用配置被静默忽略，导致缺失的插件和处理器
 type: capability
 tags: [vue3, createApp, mount, configuration, setup]
 ---
 
-# Configure Vue App Before Calling mount()
+# 在调用 mount() 之前配置 Vue 应用
 
-**Impact: HIGH** - Any app configurations applied after `.mount()` is called are silently ignored. This includes error handlers, global components, directives, and plugins, leading to mysterious missing functionality.
+**影响级别：高** - 在调用 `.mount()` 之后应用的任何应用配置都会被静默忽略。这包括错误处理器、全局组件、指令和插件，导致神秘的缺失功能。
 
-The `.mount()` method should always be called after all app configurations and asset registrations are done. This is a critical ordering requirement that, when violated, produces no errors but causes features to silently fail.
+`.mount()` 方法应该始终在所有应用配置和资产注册完成后调用。这是一个关键的排序要求，违反时不会产生错误，但会导致功能静默失败。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Register all plugins (router, store, etc.) before mount()
-- [ ] Configure error handlers before mount()
-- [ ] Register global components and directives before mount()
-- [ ] Set all `app.config` properties before mount()
-- [ ] Call `.mount()` as the final step in app initialization
+- [ ] 在 mount() 之前注册所有插件（router、store 等）
+- [ ] 在 mount() 之前配置错误处理器
+- [ ] 在 mount() 之前注册全局组件和指令
+- [ ] 在 mount() 之前设置所有 `app.config` 属性
+- [ ] 在应用初始化中作为最后一步调用 `.mount()`
 
-**Incorrect:**
+**错误代码：**
 ```javascript
 import { createApp } from 'vue'
 import App from './App.vue'
@@ -28,10 +28,10 @@ import router from './router'
 
 const app = createApp(App)
 
-// WRONG: Mounting first, then configuring
+// 错误：先挂载，然后配置
 app.mount('#app')
 
-// These are silently IGNORED - app is already mounted!
+// 这些被静默忽略 - 应用已经挂载了！
 app.use(router)
 app.config.errorHandler = (err) => {
   console.error('Global error:', err)
@@ -39,7 +39,7 @@ app.config.errorHandler = (err) => {
 app.component('GlobalButton', GlobalButton)
 ```
 
-**Correct:**
+**正确代码：**
 ```javascript
 import { createApp } from 'vue'
 import App from './App.vue'
@@ -49,41 +49,41 @@ import GlobalButton from './components/GlobalButton.vue'
 
 const app = createApp(App)
 
-// Configure everything FIRST
+// 首先配置一切
 app.use(router)
 app.use(createPinia())
 
-// Set up error handling
+// 设置错误处理
 app.config.errorHandler = (err, instance, info) => {
   console.error('Global error:', err)
   console.log('Component:', instance)
   console.log('Error info:', info)
 }
 
-// Register global components
+// 注册全局组件
 app.component('GlobalButton', GlobalButton)
 
-// Mount LAST - after all configuration is complete
+// 最后挂载 - 在所有配置完成后
 app.mount('#app')
 ```
 
-## Common Mistake: Chaining with Mount
+## 常见错误：与 Mount 链接
 
 ```javascript
-// WRONG: Chaining mount in the middle of configuration
+// 错误：在配置中间链接 mount
 createApp(App)
   .use(router)
-  .mount('#app')  // Everything after this line is a problem
-  .use(pinia)     // This doesn't even work - mount returns component instance!
+  .mount('#app')  // 这行之后的所有内容都有问题
+  .use(pinia)     // 这甚至不工作 - mount 返回组件实例！
 
-// CORRECT: Either complete chain before mount, or use intermediate variable
+// 正确：要么在 mount 前完成链接，要么使用中间变量
 createApp(App)
   .use(router)
   .use(pinia)
   .component('GlobalButton', GlobalButton)
-  .mount('#app')  // Mount at the very end
+  .mount('#app')  // 最后挂载
 ```
 
-## Reference
-- [Vue.js - Creating a Vue Application](https://vuejs.org/guide/essentials/application.html)
-- [Vue.js Application API](https://vuejs.org/api/application.html)
+## 参考资料
+- [Vue.js - 创建 Vue 应用](https://vuejs.org/guide/essentials/application.html)
+- [Vue.js 应用 API](https://vuejs.org/api/application.html)

@@ -1,25 +1,25 @@
 ---
-title: Slot Content Only Has Access to Parent Component Scope
+title: 插槽内容只能访问父组件的作用域
 impact: HIGH
-impactDescription: Attempting to access child component data in slot content results in undefined values or errors
+impactDescription: 尝试在插槽内容中访问子组件数据会导致 undefined 值或错误
 type: gotcha
-tags: [vue3, slots, scope, reactivity, common-mistake]
+tags: [vue3, 插槽, 作用域, 响应式, 常见错误]
 ---
 
-# Slot Content Only Has Access to Parent Component Scope
+# 插槽内容只能访问父组件的作用域
 
-**Impact: HIGH** - Slot content is compiled in the parent component's scope and cannot access data defined in the child component. This follows JavaScript's lexical scoping rules and is a common source of confusion.
+**影响级别: HIGH** - 插槽内容在父组件的作用域中编译，无法访问子组件中定义的数据。这遵循 JavaScript 的词法作用域规则，是一个常见的混淆来源。
 
-When you provide content for a slot, that content is defined in your parent template and can only access data available in the parent component. The child component's internal state is not accessible unless explicitly passed via scoped slots.
+当你为插槽提供内容时，该内容是在你的父模板中定义的，只能访问父组件中可用的数据。子组件的内部状态不可访问，除非通过作用域插槽显式传递。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Remember that slot content is compiled in parent scope
-- [ ] Never try to access child component data directly in slot content
-- [ ] Use scoped slots when child data needs to be exposed to parent
-- [ ] Check that all template expressions reference data available in the current component
+- [ ] 记住插槽内容在父作用域中编译
+- [ ] 永远不要尝试在插槽内容中直接访问子组件数据
+- [ ] 当子数据需要暴露给父时使用作用域插槽
+- [ ] 检查所有模板表达式是否引用了当前组件中可用的数据
 
-**Incorrect:**
+**错误：**
 ```vue
 <!-- Parent.vue -->
 <script setup>
@@ -27,10 +27,10 @@ import SubmitButton from './SubmitButton.vue'
 </script>
 
 <template>
-  <!-- BAD: Trying to access child's buttonText - this will be undefined -->
+  <!-- 错误：尝试访问子组件的 buttonText - 这将是 undefined -->
   <SubmitButton>{{ buttonText }}</SubmitButton>
 
-  <!-- BAD: Trying to access child's isLoading state -->
+  <!-- 错误：尝试访问子组件的 isLoading 状态 -->
   <SubmitButton>
     <span v-if="isLoading">Loading...</span>
     <span v-else>Submit</span>
@@ -39,12 +39,12 @@ import SubmitButton from './SubmitButton.vue'
 ```
 
 ```vue
-<!-- SubmitButton.vue (Child) -->
+<!-- SubmitButton.vue（子组件） -->
 <script setup>
 import { ref } from 'vue'
 
-const buttonText = ref('Click me')  // Not accessible in parent's slot content
-const isLoading = ref(false)        // Not accessible in parent's slot content
+const buttonText = ref('Click me')  // 在父插槽内容中不可访问
+const isLoading = ref(false)        // 在父插槽内容中不可访问
 </script>
 
 <template>
@@ -54,9 +54,9 @@ const isLoading = ref(false)        // Not accessible in parent's slot content
 </template>
 ```
 
-**Correct - Use Scoped Slots:**
+**正确 - 使用作用域插槽：**
 ```vue
-<!-- SubmitButton.vue (Child) - Expose data via slot props -->
+<!-- SubmitButton.vue（子组件）- 通过插槽属性暴露数据 -->
 <script setup>
 import { ref } from 'vue'
 
@@ -66,7 +66,7 @@ const isLoading = ref(false)
 
 <template>
   <button>
-    <!-- Pass child data as slot props -->
+    <!-- 将子数据作为插槽属性传递 -->
     <slot :text="buttonText" :loading="isLoading"></slot>
   </button>
 </template>
@@ -79,7 +79,7 @@ import SubmitButton from './SubmitButton.vue'
 </script>
 
 <template>
-  <!-- GOOD: Receive child data via scoped slot -->
+  <!-- 正确：通过作用域插槽接收子数据 -->
   <SubmitButton v-slot="{ text, loading }">
     <span v-if="loading">Loading...</span>
     <span v-else>{{ text }}</span>
@@ -87,20 +87,20 @@ import SubmitButton from './SubmitButton.vue'
 </template>
 ```
 
-**Correct - Use Parent Data:**
+**正确 - 使用父组件数据：**
 ```vue
 <!-- Parent.vue -->
 <script setup>
 import { ref } from 'vue'
 import SubmitButton from './SubmitButton.vue'
 
-// Define data in parent where slot content is compiled
+// 在父组件中定义数据，插槽内容在这里编译
 const message = ref('Submit Form')
 const isSubmitting = ref(false)
 </script>
 
 <template>
-  <!-- GOOD: Using parent's own data in slot content -->
+  <!-- 正确：在插槽内容中使用父组件自己的数据 -->
   <SubmitButton>
     <span v-if="isSubmitting">Processing...</span>
     <span v-else>{{ message }}</span>
@@ -108,28 +108,29 @@ const isSubmitting = ref(false)
 </template>
 ```
 
-## The Function Analogy
+## 函数类比
 
-Think of slots as function parameters:
+把插槽想象成函数参数：
 
 ```javascript
-// Slot content is like a callback defined in parent scope
+// 插槽内容就像在父作用域中定义的回调
 function Parent() {
   const parentData = 'Hello'
 
-  // This callback can only see parentData, not childData
+  // 这个回调只能看到 parentData，看不到 childData
   Child((slotProps) => {
     return parentData + (slotProps?.text || '')
   })
 }
 
 function Child(slotCallback) {
-  const childData = 'World'  // Not visible to callback
+  const childData = 'World'  // 对回调不可见
 
-  // Must explicitly pass data via slot props
+  // 必须通过插槽属性显式传递数据
   return slotCallback({ text: childData })
 }
 ```
 
-## Reference
-- [Vue.js Slots - Render Scope](https://vuejs.org/guide/components/slots.html#render-scope)
+## 参考
+
+- [Vue.js 插槽 - 渲染作用域](https://vuejs.org/guide/components/slots.html#render-scope)

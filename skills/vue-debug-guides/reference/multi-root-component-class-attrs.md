@@ -1,68 +1,76 @@
-# Multi-Root Component Class Attribute Inheritance
+---
+title: 多根组件的 Class 属性继承
+impact: MEDIUM
+impactDescription: 多根组件不会自动继承父组件的 class 和 style 属性
+type: gotcha
+tags: [vue3, components, fragments, multi-root, attrs, class, style]
+---
 
-## Rule
+# 多根组件的 Class 属性继承
 
-When a Vue 3 component has multiple root elements, class and style bindings from the parent will NOT automatically fall through. You must explicitly bind `$attrs.class` or `$attrs.style` to the target element.
+## 规则
 
-## Why This Matters
+当 Vue 3 组件有多个根元素时，父组件的 class 和 style 绑定**不会**自动透传。你必须显式地将 `$attrs.class` 或 `$attrs.style` 绑定到目标元素。
 
-- Vue 3 components can have multiple root elements (fragments)
-- Unlike single-root components, multi-root components have no automatic attribute fallthrough
-- Without explicit handling, classes and styles passed from parent are silently ignored
-- Vue will emit a runtime warning, but styles/classes simply won't apply
+## 为什么这很重要
 
-## Bad Code
+- Vue 3 组件可以有多个根元素（片段）
+- 与单根组件不同，多根组件没有自动属性透传
+- 没有显式处理，从父组件传递的类和样式会被静默忽略
+- Vue 会发出运行时警告，但样式/类 просто不会应用
+
+## 错误示例
 
 ```vue
-<!-- ChildComponent.vue - WRONG: classes from parent won't apply -->
+<!-- ChildComponent.vue - 错误：来自父组件的类不会应用 -->
 <template>
-  <header>Header</header>
-  <main>Content</main>
-  <footer>Footer</footer>
+  <header>头部</header>
+  <main>内容</main>
+  <footer>底部</footer>
 </template>
 
-<!-- Parent usage -->
+<!-- 父组件使用 -->
 <ChildComponent class="my-custom-class" />
-<!-- Result: my-custom-class is NOT applied to any element -->
+<!-- 结果：my-custom-class 没有应用到任何元素 -->
 ```
 
-## Good Code
+## 正确示例
 
 ```vue
-<!-- ChildComponent.vue - CORRECT: explicitly bind $attrs.class -->
+<!-- ChildComponent.vue - 正确：显式绑定 $attrs.class -->
 <template>
-  <header>Header</header>
-  <main :class="$attrs.class" :style="$attrs.style">Content</main>
-  <footer>Footer</footer>
+  <header>头部</header>
+  <main :class="$attrs.class" :style="$attrs.style">内容</main>
+  <footer>底部</footer>
 </template>
 
-<!-- Or bind all attrs to one element -->
+<!-- 或者将所有 attrs 绑定到一个元素 -->
 <template>
-  <header>Header</header>
-  <main v-bind="$attrs">Content</main>
-  <footer>Footer</footer>
+  <header>头部</header>
+  <main v-bind="$attrs">内容</main>
+  <footer>底部</footer>
 </template>
 ```
 
-## Accessing $attrs in script setup
+## 在 script setup 中访问 $attrs
 
 ```vue
 <script setup>
 import { useAttrs } from 'vue'
 const attrs = useAttrs()
-// attrs.class and attrs.style are available
+// attrs.class 和 attrs.style 可用
 </script>
 
 <template>
-  <header>Header</header>
-  <main :class="attrs.class">Content</main>
-  <footer>Footer</footer>
+  <header>头部</header>
+  <main :class="attrs.class">内容</main>
+  <footer>底部</footer>
 </template>
 ```
 
-## Disabling Automatic Inheritance
+## 禁用自动继承
 
-For single-root components where you want to control attribute placement:
+对于你想控制属性放置的单根组件：
 
 ```vue
 <script>
@@ -83,11 +91,11 @@ const attrs = useAttrs()
 </template>
 ```
 
-## Vue 2 to Vue 3 Migration Note
+## Vue 2 到 Vue 3 迁移注意事项
 
-In Vue 2, `$attrs` did NOT include `class` and `style`. In Vue 3, `$attrs` contains ALL attributes including `class` and `style`. This is a breaking change that affects how you handle attribute forwarding.
+在 Vue 2 中，`$attrs` **不包括** `class` 和 `style`。在 Vue 3 中，`$attrs` 包含**所有**属性，包括 `class` 和 `style`。这是一个破坏性变更，影响你处理属性转发的方式。
 
-## References
+## 参考
 
-- [Fallthrough Attributes](https://vuejs.org/guide/components/attrs.html)
-- [Vue 3 Migration Guide - $attrs includes class & style](https://v3-migration.vuejs.org/breaking-changes/attrs-includes-class-style)
+- [透传属性](https://vuejs.org/guide/components/attrs.html)
+- [Vue 3 迁移指南 - $attrs 包含 class 和 style](https://v3-migration.vuejs.org/breaking-changes/attrs-includes-class-style)

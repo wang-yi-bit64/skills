@@ -1,20 +1,28 @@
-# Use inheritAttrs: false for Wrapper Components
+---
+title: 为包装组件使用 inheritAttrs: false
+impact: HIGH
+impactDescription: 默认情况下 Vue 将所有非 prop 属性应用到根元素，导致包装组件的可访问性和功能问题
+type: best-practice
+tags: [vue3, components, attrs, inheritAttrs, accessibility, wrapper-components]
+---
 
-## Rule
+# 为包装组件使用 inheritAttrs: false
 
-When building wrapper components where attributes should be applied to an inner element instead of the root element, always set `inheritAttrs: false` and explicitly bind `$attrs` to the target element.
+## 规则
 
-## Why This Matters
+构建属性应该应用于内部元素而非根元素的包装组件时，始终设置 `inheritAttrs: false` 并显式将 `$attrs` 绑定到目标元素。
 
-- By default, Vue applies all non-prop attributes to the root element
-- Wrapper components often have a non-semantic root (div wrapper, label wrapper)
-- Attributes like `id`, `aria-*`, `data-*`, and event listeners should target the functional element
-- Without `inheritAttrs: false`, accessibility and functionality can break
+## 为什么这很重要
 
-## Bad Code
+- 默认情况下，Vue 将所有非 prop 属性应用到根元素
+- 包装组件通常有非语义的根（div 包装器、label 包装器）
+- `id`、`aria-*`、`data-*` 和事件监听器等属性应该针对功能元素
+- 没有 `inheritAttrs: false`，可访问性和功能可能出问题
+
+## 错误示例
 
 ```vue
-<!-- BaseInput.vue - WRONG: attrs go to wrapper div, not input -->
+<!-- BaseInput.vue - 错误：attrs 到了包装 div，而不是 input -->
 <template>
   <div class="input-wrapper">
     <label>{{ label }}</label>
@@ -26,27 +34,27 @@ When building wrapper components where attributes should be applied to an inner 
 defineProps(['label'])
 </script>
 
-<!-- Parent usage -->
+<!-- 父组件使用 -->
 <BaseInput
   id="email"
-  placeholder="Enter email"
+  placeholder="输入邮箱"
   aria-describedby="email-help"
   @focus="handleFocus"
 />
 
 <!--
-  RESULT: All attrs go to the wrapper div!
-  <div class="input-wrapper" id="email" placeholder="Enter email" ...>
+  结果：所有 attrs 都到了包装 div！
+  <div class="input-wrapper" id="email" placeholder="输入邮箱" ...>
     <label>...</label>
-    <input type="text" />  <!-- No id, placeholder, or aria! -->
+    <input type="text" />  <!-- 没有 id、placeholder 或 aria！ -->
   </div>
 -->
 ```
 
-## Good Code
+## 正确示例
 
 ```vue
-<!-- BaseInput.vue - CORRECT: attrs bound to input element -->
+<!-- BaseInput.vue - 正确：attrs 绑定到 input 元素 -->
 <script setup>
 defineProps(['label'])
 
@@ -62,27 +70,27 @@ defineOptions({
   </div>
 </template>
 
-<!-- Parent usage -->
+<!-- 父组件使用 -->
 <BaseInput
   id="email"
-  placeholder="Enter email"
+  placeholder="输入邮箱"
   aria-describedby="email-help"
   @focus="handleFocus"
 />
 
 <!--
-  RESULT: Attrs correctly applied to input
+  结果：Attrs 正确应用到 input
   <div class="input-wrapper">
     <label>...</label>
-    <input type="text" id="email" placeholder="Enter email"
+    <input type="text" id="email" placeholder="输入邮箱"
            aria-describedby="email-help" />
   </div>
 -->
 ```
 
-## Setting inheritAttrs in Different Syntaxes
+## 在不同语法中设置 inheritAttrs
 
-### Script Setup (Vue 3.3+)
+### Script Setup（Vue 3.3+）
 
 ```vue
 <script setup>
@@ -92,7 +100,7 @@ defineOptions({
 </script>
 ```
 
-### Script Setup (Before Vue 3.3)
+### Script Setup（Vue 3.3 之前）
 
 ```vue
 <script>
@@ -102,24 +110,24 @@ export default {
 </script>
 
 <script setup>
-// Your setup code here
+// 你的 setup 代码在这里
 </script>
 ```
 
-### Options API
+### 选项式 API
 
 ```vue
 <script>
 export default {
   inheritAttrs: false,
-  // other options...
+  // 其他选项...
 }
 </script>
 ```
 
-## Common Wrapper Component Patterns
+## 常见的包装组件模式
 
-### Form Input Wrapper
+### 表单输入包装器
 
 ```vue
 <script setup>
@@ -136,7 +144,7 @@ defineOptions({
 
 const attrs = useAttrs()
 
-// Separate class/style for wrapper vs input
+// 分离包装器和 input 的 class/style
 const inputAttrs = computed(() => {
   const { class: _, style: __, ...rest } = attrs
   return rest
@@ -152,7 +160,7 @@ const inputAttrs = computed(() => {
 </template>
 ```
 
-### Button with Icon Wrapper
+### 带图标的按钮包装器
 
 ```vue
 <script setup>
@@ -178,7 +186,7 @@ defineOptions({
 </template>
 ```
 
-### Link Wrapper Component
+### 链接包装组件
 
 ```vue
 <script setup>
@@ -208,23 +216,23 @@ defineOptions({
 </template>
 ```
 
-## When NOT to Use inheritAttrs: false
+## 何时不使用 inheritAttrs: false
 
-- Simple components with a single semantic root element
-- Components where the root element should receive all attributes
-- Components that don't wrap other functional elements
+- 根元素是单一语义元素的简单组件
+- 根元素应该接收所有属性的组件
+- 不包装其他功能元素的组件
 
 ```vue
-<!-- SimpleCard.vue - No need for inheritAttrs: false -->
+<!-- SimpleCard.vue - 不需要 inheritAttrs: false -->
 <template>
   <article class="card">
     <slot />
   </article>
 </template>
-<!-- Passing class, id, or data-* to the root article is fine -->
+<!-- 将 class、id 或 data-* 传递给根 article 是可以的 -->
 ```
 
-## References
+## 参考
 
-- [Fallthrough Attributes - Disabling Attribute Inheritance](https://vuejs.org/guide/components/attrs.html#disabling-attribute-inheritance)
-- [Build Advanced Components in Vue 3 using $attrs](https://www.thisdot.co/blog/build-advanced-components-in-vue-3-using-usdattrs)
+- [透传属性 - 禁用属性继承](https://vuejs.org/guide/components/attrs.html#disabling-attribute-inheritance)
+- [使用 $attrs 在 Vue 3 中构建高级组件](https://www.thisdot.co/blog/build-advanced-components-in-vue-3-using-usdattrs)

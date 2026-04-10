@@ -1,89 +1,89 @@
 ---
-title: Check for Null/Undefined Before Accessing Properties in v-if
+title: 在 v-if 中访问属性前先检查 Null/Undefined
 impact: MEDIUM
-impactDescription: Accessing properties on null/undefined causes runtime errors and crashes
+impactDescription: 访问 null/undefined 对象的属性会导致运行时错误和应用崩溃
 type: capability
 tags: [vue3, conditional-rendering, v-if, null-check, defensive-programming]
 ---
 
-# Check for Null/Undefined Before Accessing Properties in v-if
+# 在 v-if 中访问属性前先检查 Null/Undefined
 
-**Impact: MEDIUM** - Accessing properties on null or undefined objects in `v-if` conditions causes "Cannot read property of undefined" runtime errors. This commonly occurs when data is loaded asynchronously or when optional object properties are accessed without null checks.
+**影响程度：中等** - 在 `v-if` 条件中访问 null 或 undefined 对象的属性会导致"无法读取 undefined 的属性"运行时错误。这常见于异步加载数据时或访问可选对象属性而没有空值检查时。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always check that an object exists before accessing its properties
-- [ ] Use optional chaining (?.) in Vue 3 templates for cleaner null checks
-- [ ] Consider using computed properties for complex conditional logic
-- [ ] Handle loading states explicitly rather than relying on undefined checks
+- [ ] 访问对象属性前始终检查对象是否存在
+- [ ] 在 Vue 3 模板中使用可选链（?.）进行更简洁的空值检查
+- [ ] 对于复杂的条件逻辑，考虑使用计算属性
+- [ ] 显式处理加载状态，而不是依赖 undefined 检查
 
-**Incorrect:**
+**错误：**
 ```html
-<!-- WRONG: Accessing property before checking object exists -->
+<!-- 错误：在检查对象存在之前访问属性 -->
 <template>
   <div v-if="user.isAdmin">
-    Admin Panel
+    管理面板
   </div>
-  <!-- Error if user is null/undefined: Cannot read property 'isAdmin' of undefined -->
+  <!-- 如果 user 为 null/undefined 会报错：无法读取 undefined 的属性 'isAdmin' -->
 </template>
 ```
 
 ```html
-<!-- WRONG: Nested property access without checks -->
+<!-- 错误：嵌套属性访问没有检查 -->
 <template>
   <div v-if="order.customer.address.city === 'NYC'">
-    Local delivery available
+    本地配送可用
   </div>
-  <!-- Error if any level is undefined -->
+  <!-- 如果任何层级为 undefined 都会报错 -->
 </template>
 ```
 
 ```html
-<!-- WRONG: Array access without existence check -->
+<!-- 错误：数组访问没有存在性检查 -->
 <template>
   <div v-if="items[0].name === 'Featured'">
     {{ items[0].description }}
   </div>
-  <!-- Error if items is empty array -->
+  <!-- 如果 items 是空数组会报错 -->
 </template>
 ```
 
-**Correct:**
+**正确：**
 ```html
-<!-- CORRECT: Check object exists first with && -->
+<!-- 正确：先用 && 检查对象存在 -->
 <template>
   <div v-if="user && user.isAdmin">
-    Admin Panel
+    管理面板
   </div>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Optional chaining (Vue 3) -->
+<!-- 正确：可选链（Vue 3） -->
 <template>
   <div v-if="user?.isAdmin">
-    Admin Panel
+    管理面板
   </div>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Optional chaining for nested properties -->
+<!-- 正确：嵌套属性的可选链 -->
 <template>
   <div v-if="order?.customer?.address?.city === 'NYC'">
-    Local delivery available
+    本地配送可用
   </div>
 </template>
 ```
 
 ```html
-<!-- CORRECT: Array length check before access -->
+<!-- 正确：访问前检查数组长度 -->
 <template>
   <div v-if="items.length > 0 && items[0].name === 'Featured'">
     {{ items[0].description }}
   </div>
 
-  <!-- Or with optional chaining -->
+  <!-- 或使用可选链 -->
   <div v-if="items?.[0]?.name === 'Featured'">
     {{ items[0].description }}
   </div>
@@ -91,22 +91,22 @@ tags: [vue3, conditional-rendering, v-if, null-check, defensive-programming]
 ```
 
 ```html
-<!-- CORRECT: Explicit loading state handling -->
+<!-- 正确：显式处理加载状态 -->
 <template>
-  <div v-if="isLoading">Loading...</div>
-  <div v-else-if="error">Error: {{ error.message }}</div>
+  <div v-if="isLoading">加载中...</div>
+  <div v-else-if="error">错误：{{ error.message }}</div>
   <div v-else-if="user">
-    <h1>Welcome, {{ user.name }}</h1>
-    <div v-if="user.isAdmin">Admin Panel</div>
+    <h1>欢迎，{{ user.name }}</h1>
+    <div v-if="user.isAdmin">管理面板</div>
   </div>
-  <div v-else>No user data</div>
+  <div v-else>无用户数据</div>
 </template>
 ```
 
-## Using Computed Properties for Complex Checks
+## 使用计算属性进行复杂检查
 
 ```javascript
-// CORRECT: Move complex checks to computed properties
+// 正确：将复杂检查移到计算属性
 <script setup>
 import { computed } from 'vue'
 
@@ -121,22 +121,22 @@ const canAccessAdmin = computed(() => {
 const userDisplayName = computed(() => {
   return props.user?.profile?.displayName ||
          props.user?.name ||
-         'Anonymous'
+         '匿名用户'
 })
 </script>
 
 <template>
   <div v-if="canAccessAdmin">
-    Admin Panel
+    管理面板
   </div>
   <span>{{ userDisplayName }}</span>
 </template>
 ```
 
-## Common Async Data Pattern
+## 常见异步数据模式
 
 ```javascript
-// CORRECT: Handle async data loading properly
+// 正确：正确处理异步数据加载
 <script setup>
 import { ref, onMounted } from 'vue'
 
@@ -156,16 +156,16 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="isLoading">Loading user...</div>
-  <div v-else-if="error">Failed to load user</div>
+  <div v-if="isLoading">正在加载用户...</div>
+  <div v-else-if="error">加载用户失败</div>
   <div v-else-if="user">
-    <!-- Safe to access user properties here -->
+    <!-- 在这里安全访问 user 属性 -->
     <h1>{{ user.name }}</h1>
     <p v-if="user.bio">{{ user.bio }}</p>
   </div>
 </template>
 ```
 
-## Reference
-- [Vue.js Conditional Rendering](https://vuejs.org/guide/essentials/conditional.html)
-- [MDN - Optional Chaining](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining)
+## 参考资料
+- [Vue.js 条件渲染](https://vuejs.org/guide/essentials/conditional.html)
+- [MDN - 可选链](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining)

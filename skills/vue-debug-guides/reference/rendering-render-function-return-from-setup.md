@@ -1,22 +1,22 @@
 ---
-title: Return Render Function from setup(), Not Direct VNodes
+title: 从 setup() 返回渲染函数，而不是直接返回 VNode
 impact: HIGH
-impactDescription: Returning a vnode directly from setup makes it static; returning a function enables reactive updates
+impactDescription: 直接从 setup 返回 vnode 会使其变为静态；返回函数可以启用响应式更新
 type: gotcha
 tags: [vue3, render-function, composition-api, setup, reactivity]
 ---
 
-# Return Render Function from setup(), Not Direct VNodes
+# 从 setup() 返回渲染函数，而不是直接返回 VNode
 
-**Impact: HIGH** - When using render functions with the Composition API, you must return a function that returns vnodes, not the vnodes directly. Returning vnodes directly creates a static render that never updates when reactive state changes.
+**影响等级：高** - 当将渲染函数与组合式 API 一起使用时，你必须返回一个返回 vnodes 的函数，而不是直接返回 vnodes。直接返回 vnodes 会创建一个静态渲染，在响应式状态变化时永远不会更新。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always return an arrow function from setup() when using render functions
-- [ ] Never return h() calls directly from setup()
-- [ ] Ensure reactive values are accessed inside the returned function
+- [ ] 在使用渲染函数时始终从 setup() 返回箭头函数
+- [ ] 永远不要直接从 setup() 返回 h() 调用
+- [ ] 确保在返回的函数内部访问响应式值
 
-**Incorrect:**
+**错误示例：**
 ```js
 import { h, ref } from 'vue'
 
@@ -25,17 +25,17 @@ export default {
     const count = ref(0)
     const increment = () => count.value++
 
-    // WRONG: Returns a static vnode, created once
-    // Clicking the button updates count.value, but the DOM never changes!
+    // 错误：返回一个静态 vnode，只创建一次
+    // 点击按钮更新 count.value，但 DOM 永远不会改变！
     return h('div', [
-      h('p', `Count: ${count.value}`),  // Captures count.value at setup time (0)
-      h('button', { onClick: increment }, 'Increment')
+      h('p', `Count: ${count.value}`),  // 在 setup 时捕获 count.value (0)
+      h('button', { onClick: increment }, '递增')
     ])
   }
 }
 ```
 
-**Correct:**
+**正确示例：**
 ```js
 import { h, ref } from 'vue'
 
@@ -44,34 +44,34 @@ export default {
     const count = ref(0)
     const increment = () => count.value++
 
-    // CORRECT: Returns a render function
-    // Vue calls this function on every reactive update
+    // 正确：返回渲染函数
+    // Vue 在每次响应式更新时调用此函数
     return () => h('div', [
-      h('p', `Count: ${count.value}`),  // Re-evaluated each render
-      h('button', { onClick: increment }, 'Increment')
+      h('p', `Count: ${count.value}`),  // 每次渲染时重新求值
+      h('button', { onClick: increment }, '递增')
     ])
   }
 }
 ```
 
-## Why This Happens
+## 为什么这会发生
 
 ```js
-// What Vue does internally:
+// Vue 内部做了什么：
 
-// WRONG approach - setup runs once:
+// 错误方法 - setup 运行一次：
 const result = setup()
-// result is a vnode { type: 'div', children: [...] }
-// Vue renders this once, then has no way to re-render
+// result 是一个 vnode { type: 'div', children: [...] }
+// Vue 只渲染一次，然后没有办法重新渲染
 
-// CORRECT approach - setup returns a function:
+// 正确方法 - setup 返回一个函数：
 const renderFn = setup()
-// renderFn is () => h('div', ...)
-// Vue calls renderFn() on mount
-// Vue calls renderFn() again whenever dependencies change
+// renderFn 是 () => h('div', ...)
+// Vue 在挂载时调用 renderFn()
+// Vue 在依赖变化时再次调用 renderFn()
 ```
 
-## Common Mistake: Mixing Template and Render Function
+## 常见错误：混合模板和渲染函数
 
 ```vue
 <script setup>
@@ -79,18 +79,18 @@ import { h, ref } from 'vue'
 
 const count = ref(0)
 
-// WRONG: Can't use render functions in script setup with templates
-// This h() call does nothing
+// 错误：无法在带模板的 script setup 中使用渲染函数
+// 这个 h() 调用什么也不做
 const node = h('div', count.value)
 </script>
 
 <template>
-  <!-- Template is used, render function is ignored -->
+  <!-- 使用模板，渲染函数被忽略 -->
   <div>{{ count }}</div>
 </template>
 ```
 
-If you need a render function with Composition API, don't use `<script setup>`:
+如果你需要组合式 API 的渲染函数，不要使用 `<script setup>`：
 
 ```vue
 <script>
@@ -103,10 +103,10 @@ export default {
   }
 }
 </script>
-<!-- No template - render function is used -->
+<!-- 没有模板 - 使用渲染函数 -->
 ```
 
-## Exposing Values While Using Render Functions
+## 在使用渲染函数时暴露值
 
 ```js
 import { h, ref } from 'vue'
@@ -116,16 +116,16 @@ export default {
     const count = ref(0)
     const reset = () => { count.value = 0 }
 
-    // Expose methods for parent refs
+    // 暴露方法给父组件 refs
     expose({ reset })
 
-    // Still return the render function
+    // 仍然返回渲染函数
     return () => h('div', count.value)
   }
 }
 ```
 
-## With Slots
+## 结合插槽
 
 ```js
 import { h, ref } from 'vue'
@@ -136,13 +136,14 @@ export default {
 
     return () => h('div', [
       h('p', `Count: ${count.value}`),
-      // Slots must also be called inside the render function
+      // 插槽也必须在渲染函数内部调用
       slots.default?.()
     ])
   }
 }
 ```
 
-## Reference
-- [Vue.js Render Functions with Composition API](https://vuejs.org/guide/extras/render-function.html#render-functions-jsx)
-- [Vue.js Composition API setup()](https://vuejs.org/api/composition-api-setup.html)
+## 参考
+
+- [Vue.js 与组合式 API 的渲染函数](https://vuejs.org/guide/extras/render-function.html#render-functions-jsx)
+- [Vue.js 组合式 API setup()](https://vuejs.org/api/composition-api-setup.html)

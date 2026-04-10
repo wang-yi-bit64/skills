@@ -1,22 +1,22 @@
 ---
-title: Teleported Content Requires Special Testing Approach
+title: Teleported 内容需要特殊测试方法
 impact: MEDIUM
-impactDescription: Vue Test Utils cannot find teleported content using standard wrapper.find() methods
+impactDescription: Vue Test Utils 无法使用标准 wrapper.find() 方法找到 teleported 内容
 type: gotcha
 tags: [vue3, teleport, testing, vue-test-utils]
 ---
 
-# Teleported Content Requires Special Testing Approach
+# Teleported 内容需要特殊测试方法
 
-**Impact: MEDIUM** - Vue Test Utils scopes queries to the mounted component. Teleported content renders outside the component's DOM tree, so `wrapper.find()` cannot locate it. This leads to failing tests and confusion.
+**影响级别：中等** - Vue Test Utils 将查询作用域限定在挂载的组件。Teleported 内容在组件 DOM 树外渲染，所以 `wrapper.find()` 无法定位它。这导致测试失败和困惑。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Stub Teleport in unit tests to keep content in component tree
-- [ ] Use `document.body` queries for integration tests with real Teleport
-- [ ] Consider using `getComponent()` instead of DOM queries for teleported components
+- [ ] 在单元测试中存根 Teleport 以将内容保留在组件树中
+- [ ] 对于使用真实 Teleport 的集成测试，使用 `document.body` 查询
+- [ ] 考虑使用 `getComponent()` 而不是 DOM 查询来查找 teleported 组件
 
-**Problem - Standard Testing Fails:**
+**问题 - 标准测试失败：**
 ```vue
 <!-- Modal.vue -->
 <template>
@@ -30,7 +30,7 @@ tags: [vue3, teleport, testing, vue-test-utils]
 ```
 
 ```ts
-// Modal.spec.ts - BROKEN
+// Modal.spec.ts - 问题
 import { mount } from '@vue/test-utils'
 import Modal from './Modal.vue'
 
@@ -38,12 +38,12 @@ test('modal input exists', async () => {
   const wrapper = mount(Modal)
   await wrapper.find('button').trigger('click')
 
-  // FAILS: Teleported content is not in wrapper's DOM tree
+  // 失败：Teleported 内容不在 wrapper 的 DOM 树中
   expect(wrapper.find('[data-testid="modal-input"]').exists()).toBe(true)
 })
 ```
 
-**Solution 1 - Stub Teleport:**
+**解决方案 1 - 存根 Teleport：**
 ```ts
 import { mount } from '@vue/test-utils'
 import Modal from './Modal.vue'
@@ -52,7 +52,7 @@ test('modal input exists', async () => {
   const wrapper = mount(Modal, {
     global: {
       stubs: {
-        // Stub teleport to render content inline
+        // 存根 teleport 以内联渲染内容
         Teleport: true
       }
     }
@@ -60,42 +60,42 @@ test('modal input exists', async () => {
 
   await wrapper.find('button').trigger('click')
 
-  // Works: Content renders inside wrapper
+  // 有效：内容在 wrapper 内渲染
   expect(wrapper.find('[data-testid="modal-input"]').exists()).toBe(true)
 })
 ```
 
-**Solution 2 - Query Document Body:**
+**解决方案 2 - 查询 Document Body：**
 ```ts
 import { mount } from '@vue/test-utils'
 import Modal from './Modal.vue'
 
 test('modal renders to body', async () => {
   const wrapper = mount(Modal, {
-    attachTo: document.body  // Required for Teleport to work
+    attachTo: document.body  // Teleport 工作需要
   })
 
   await wrapper.find('button').trigger('click')
 
-  // Query the actual DOM
+  // 查询实际 DOM
   const modal = document.querySelector('[data-testid="modal"]')
   expect(modal).toBeTruthy()
 
   const input = document.querySelector('[data-testid="modal-input"]')
   expect(input).toBeTruthy()
 
-  // Cleanup
+  // 清理
   wrapper.unmount()
 })
 ```
 
-**Solution 3 - Custom Teleport Stub with Content Access:**
+**解决方案 3 - 带内容访问的自定义 Teleport 存根：**
 ```ts
 import { mount, config } from '@vue/test-utils'
 import { h, Teleport } from 'vue'
 import Modal from './Modal.vue'
 
-// Custom stub that renders content in a testable way
+// 自定义存根以可测试的方式渲染内容
 const TeleportStub = {
   setup(props, { slots }) {
     return () => h('div', { class: 'teleport-stub' }, slots.default?.())
@@ -113,24 +113,24 @@ test('modal with custom stub', async () => {
 
   await wrapper.find('button').trigger('click')
 
-  // Content is inside .teleport-stub
+  // 内容在 .teleport-stub 内
   expect(wrapper.find('.teleport-stub [data-testid="modal-input"]').exists()).toBe(true)
 })
 ```
 
-## Testing Vue Final Modal and UI Libraries
+## 测试 Vue Final Modal 和 UI 库
 
-Libraries like Vue Final Modal use Teleport internally, causing test failures:
+Vue Final Modal 等库在内部使用 Teleport，导致测试失败：
 
 ```ts
-// Problem: Vue Final Modal teleports to body
+// 问题：Vue Final Modal teleports 到 body
 import { VueFinalModal } from 'vue-final-modal'
 
 test('modal content', async () => {
   const wrapper = mount(MyComponent, {
     global: {
       stubs: {
-        // Stub the modal component to avoid teleport issues
+        // 存根 modal 组件以避免 teleport 问题
         VueFinalModal: true
       }
     }
@@ -138,9 +138,9 @@ test('modal content', async () => {
 })
 ```
 
-## E2E Testing (Cypress, Playwright)
+## E2E 测试（Cypress、Playwright）
 
-E2E tests query the real DOM, so Teleport works naturally:
+E2E 测试查询实际 DOM，所以 Teleport 自然工作：
 
 ```ts
 // Cypress
@@ -148,11 +148,11 @@ it('opens modal', () => {
   cy.visit('/page-with-modal')
   cy.get('button').click()
 
-  // Works: Cypress queries the real DOM
+  // 有效：Cypress 查询实际 DOM
   cy.get('[data-testid="modal"]').should('be.visible')
 })
 ```
 
-## Reference
+## 参考资料
 - [Vue Test Utils - Teleport](https://test-utils.vuejs.org/guide/advanced/teleport)
 - [Vue Test Utils - Stubs](https://test-utils.vuejs.org/guide/advanced/stubs-shallow-mount)

@@ -1,182 +1,151 @@
 ---
-title: Call toValue() Inside watchEffect for Proper Dependency Tracking
+title: 在 watchEffect 中使用 toValue() 访问 MaybeRef 值
 impact: HIGH
-impactDescription: Calling toValue() outside watchEffect prevents reactive dependency tracking, causing the effect to never re-run
-type: gotcha
-tags: [vue3, composables, composition-api, watchEffect, toValue, reactivity]
+impactDescription: 在 watchEffect 中直接访问 MaybeRef 不会建立正确的响应式依赖
+type: capability
+tags: [vue3, composables, watchEffect, MaybeRef, toValue, 响应式]
 ---
 
-# Call toValue() Inside watchEffect for Proper Dependency Tracking
+# 在 watchEffect 中使用 toValue() 访问 MaybeRef 值
 
-**Impact: HIGH** - When writing composables that accept `MaybeRefOrGetter` arguments, you must call `toValue()` inside the `watchEffect` callback, not outside. If you extract the value before the watchEffect, Vue cannot track the dependency and the effect will never re-run when the source changes.
+**影响级别: HIGH** - 当组合式函数接收 `MaybeRef` 或 `MaybeRefOrGetter` 作为参数时，在 `watchEffect` 内部直接访问它们不会建立正确的响应式依赖。你需要使用 `toValue()` 来正确跟踪依赖。
 
-This is a subtle but critical mistake that leads to composables that work with initial values but never update.
+## 任务清单
 
-## Task Checklist
+- [ ] 在 watchEffect 中使用 `toValue()` 访问 MaybeRef 参数
+- [ ] 在组合式函数中使用 `toValue()` 处理 MaybeRef/MaybeRefOrGetter
+- [ ] 使用 `isRef()` 检查并相应处理
 
-- [ ] Always call `toValue()` inside `watchEffect` callbacks, not before
-- [ ] Similarly, access `.value` on refs inside watchEffect, not outside
-- [ ] For `watch()`, use a getter function that calls `toValue()`
-- [ ] Test that composables update when their inputs change
+**错误代码：**
+```javascript
+import { watchEffect } from 'vue'
 
-**Incorrect:**
+// 错误：直接访问 ref 不建立依赖
+function useSearch(query) {
+  watchEffect(() => {
+    // 错误：query 是 MaybeRef，但直接访问它
+    // 不会在 query 改变时触发重新运行
+    const results = searchAPI(query.value) // 如果 query 是 ref
+    // 或者如果 query 是 ref，query.value 也不会被跟踪
+  })
+}
+
+// 错误：在 watchEffect 中对 MaybeRef 使用 .value
+function useFilteredItems(items) {
+  watchEffect(() => {
+    // 问题：items 可能是 ref 或普通值
+    const filtered = items.value?.filter(i => i.active) // 仅在 items 是 ref 时工作
+  })
+}
+```
+
+**正确代码：**
+```javascript
+import { watchEffect, toValue, isRef } from 'vue'
+
+// 正确：使用 toValue() 处理 MaybeRef
+function useSearch(query) {
+  watchEffect(() => {
+    // toValue() 正确处理 ref 和普通值
+    const q = toValue(query)
+    const results = searchAPI(q)
+  })
+}
+
+// 正确：完整的 MaybeRef/MaybeRefOrGetter 支持
+export function useFilteredItems(items) {
+  watchEffect(() => {
+    // toValue() 处理任何类型的值
+    const currentItems = toValue(items)
+    if (!currentItems) return
+
+    const filtered = currentItems.filter(item => item.active)
+    console.log('Filtered:', filtered.length)
+  })
+}
+
+// 使用 - ref 或普通值都可以
+const items = ref([...])
+const filtered = useFilteredItems(items) // 正确跟踪
+
+const plainArray = [...]
+const filtered2 = useFilteredItems(plainArray) // 也正确工作
+```
+
+## toValue() 的工作原理
+
+```javascript
+import { ref, toValue } from 'vue'
+
+const count = ref(1)
+
+// toValue() 统一处理所有类型
+toValue(ref(1))    // => 1（解包 ref）
+toValue(1)         // => 1（保持原始值）
+toValue(() => 2)    // => 2（调用 getter 函数）
+
+// 对于 MaybeRefOrGetter
+const getter = () => computeExpensiveValue()
+toValue(getter)    // => 调用函数并返回结果
+```
+
+## 在 watchEffect 外部使用 toValue()
+
+```javascript
+import { computed, watchEffect, toValue } from 'vue'
+
+export function useDebouncedValue(value, delay = 300) {
+  const debounced = ref(value.value)
+
+  // 在 watchEffect 中使用 toValue()
+  watchEffect(() => {
+    const current = toValue(value)
+
+    // 防抖逻辑
+    setTimeout(() => {
+      debounced.value = current
+    }, delay)
+  })
+
+  // 也可用于 computed
+  const upper = computed(() => toValue(value).toUpperCase())
+
+  return { debounced, upper }
+}
+```
+
+## 组合式函数示例：useLocalStorage
+
 ```javascript
 import { ref, watchEffect, toValue } from 'vue'
 
-export function useFetch(url) {
-  const data = ref(null)
-  const error = ref(null)
-
-  // WRONG: toValue called outside watchEffect
-  // This extracts the value ONCE and passes a static string
-  const urlValue = toValue(url)
-
-  watchEffect(async () => {
-    try {
-      // urlValue is a static string - no dependency tracked!
-      const response = await fetch(urlValue)
-      data.value = await response.json()
-    } catch (e) {
-      error.value = e
-    }
-  })
-
-  return { data, error }
-}
-
-// When used like this:
-const apiUrl = ref('/api/users')
-const { data } = useFetch(apiUrl)
-
-// Later...
-apiUrl.value = '/api/products'  // useFetch will NOT refetch!
-```
-
-**Correct:**
-```javascript
-import { ref, watchEffect, toValue } from 'vue'
-
-export function useFetch(url) {
-  const data = ref(null)
-  const error = ref(null)
-
-  watchEffect(async () => {
-    // CORRECT: toValue called INSIDE watchEffect
-    // Vue tracks this as a dependency
-    const urlValue = toValue(url)
-
-    try {
-      const response = await fetch(urlValue)
-      data.value = await response.json()
-    } catch (e) {
-      error.value = e
-    }
-  })
-
-  return { data, error }
-}
-
-// Now when used:
-const apiUrl = ref('/api/users')
-const { data } = useFetch(apiUrl)
-
-// Later...
-apiUrl.value = '/api/products'  // useFetch WILL refetch!
-```
-
-## The Same Applies to Direct Ref Access
-
-```javascript
-// WRONG: Accessing .value outside the effect
-export function useDebounce(source, delay = 300) {
-  // This captures the initial value, not a reactive dependency
-  const initialValue = source.value  // or toValue(source)
-
-  watchEffect(() => {
-    // initialValue is static - this only runs once
-    console.log('Value:', initialValue)
-  })
-}
-
-// CORRECT: Access inside the effect
-export function useDebounce(source, delay = 300) {
-  watchEffect(() => {
-    // Vue tracks source.value or toValue(source) as dependency
-    console.log('Value:', toValue(source))
-  })
-}
-```
-
-## Pattern: Using watch() with Getter Functions
-
-For `watch()`, wrap `toValue()` in a getter:
-
-```javascript
-import { ref, watch, toValue } from 'vue'
-
-export function useLocalStorage(key, defaultValue) {
-  const data = ref(defaultValue)
-
-  // CORRECT: Use getter function with watch
-  watch(
-    () => toValue(key),  // Getter calls toValue, tracks dependency
-    (newKey) => {
-      const stored = localStorage.getItem(newKey)
-      data.value = stored ? JSON.parse(stored) : defaultValue
-    },
-    { immediate: true }
+export function useLocalStorage(key, initialValue) {
+  // MaybeRefOrGetter 模式
+  const storageValue = ref(
+    typeof initialValue === 'function' ? initialValue() : initialValue
   )
 
-  return data
-}
-```
-
-## Why This Happens
-
-Vue's reactivity tracking works by detecting property accesses during effect execution:
-
-```javascript
-watchEffect(() => {
-  // When this runs, Vue is "recording" what reactive sources are accessed
-  const value = someRef.value  // Vue records: "this effect depends on someRef"
-})
-
-// But if you extract the value before:
-const value = someRef.value  // Vue isn't recording yet
-watchEffect(() => {
-  console.log(value)  // Just using a plain JavaScript variable
-})
-```
-
-`toValue()` works the same way - it accesses `.value` internally, so it must happen during effect execution for tracking to work.
-
-## Quick Checklist for Composable Authors
-
-When accepting `MaybeRefOrGetter` inputs:
-
-1. Store the raw argument (don't call `toValue` during setup)
-2. Call `toValue()` inside any reactive context (`watchEffect`, `watch`, `computed`)
-3. Test with both static values AND refs that change
-
-```javascript
-export function useMyComposable(input) {
-  // Store raw - don't extract value here
-  // const value = toValue(input)  // WRONG
-
-  const result = computed(() => {
-    // Extract value inside reactive context
-    return transform(toValue(input))  // CORRECT
-  })
-
+  // 在 watchEffect 中使用 toValue() 正确跟踪
   watchEffect(() => {
-    // Extract value inside reactive context
-    doSomething(toValue(input))  // CORRECT
+    const value = toValue(storageValue)
+    localStorage.setItem(key, JSON.stringify(value))
   })
 
-  return { result }
+  // 从 localStorage 初始化
+  const stored = localStorage.getItem(key)
+  if (stored !== null) {
+    storageValue.value = JSON.parse(stored)
+  }
+
+  return storageValue
 }
+
+// 使用
+const theme = useLocalStorage('theme', 'light') // ref
+const count = useLocalStorage('count', () => 0) // getter
 ```
 
-## Reference
-- [Vue.js Reactivity API - toValue](https://vuejs.org/api/reactivity-utilities.html#tovalue)
-- [Vue.js Composables - Accepting Ref Arguments](https://vuejs.org/guide/reusability/composables.html#accepting-reactive-state)
+## 参考
+
+- [Vue.js toValue()](https://vuejs.org/api/reactivity-core.html#tovalue)
+- [VueUse - toValue](https://vueuse.org/core/toValue/)

@@ -1,23 +1,31 @@
-# Suspense SSR Hydration Issues and Workarounds
+---
+title: Suspense SSR 水合问题和工作区
+impact: HIGH
+impactDescription: Suspense 与 SSR 水合有已知问题，特别是异步组件会导致闪烁或运行时崩溃
+type: gotcha
+tags: [vue3, suspense, ssr, 水合, hydration]
+---
 
-## Rule
+# Suspense SSR 水合问题和工作区
 
-`<Suspense>` has known issues with SSR hydration, particularly with async components. During initial hydration, Suspense may not properly include child components within its "cloak of suspense," leading to hydration mismatches, flickering, or runtime crashes.
+## 规则
 
-## Why This Matters
+`<Suspense>` 与 SSR 水合有已知问题，特别是异步组件。在初始水合期间，Suspense 可能无法正确将子组件包含在其"suspense 的遮罩"中，导致水合不匹配、闪烁或运行时崩溃。
 
-In SSR applications, hydration mismatches cause:
-- Visual flickering as the client re-renders
-- Loss of state in affected components
-- Console warnings in development (silent failures in production)
-- Potential runtime crashes in edge cases
-- Poor user experience, especially on slower networks
+## 为什么这很重要
 
-## Bad Code
+在 SSR 应用程序中，水合不匹配会导致：
+- 客户端重新渲染时的视觉闪烁
+- 相关组件的状态丢失
+- 开发中的控制台警告（生产中静默失败）
+- 边缘情况下的潜在运行时崩溃
+- 较差的用户体验，尤其是在较慢的网络上
+
+## 错误代码
 
 ```vue
 <template>
-  <!-- Async component directly in Suspense can fail hydration -->
+  <!-- 直接在 Suspense 中的异步组件可能导致水合失败 -->
   <Suspense>
     <AsyncDashboard />
     <template #fallback>
@@ -35,13 +43,13 @@ const AsyncDashboard = defineAsyncComponent(
 </script>
 ```
 
-## Good Code
+## 正确代码
 
-### Solution 1: Wrap Async Components with Suspense
+### 解决方案 1：用 Suspense 包装异步组件
 
 ```vue
 <template>
-  <!-- Each async component wrapped in its own Suspense -->
+  <!-- 每个异步组件包装在自己的 Suspense 中 -->
   <div class="dashboard">
     <Suspense>
       <AsyncHeader />
@@ -56,11 +64,11 @@ const AsyncDashboard = defineAsyncComponent(
 </template>
 ```
 
-### Solution 2: Use ClientOnly Wrapper (Nuxt/SSR Frameworks)
+### 解决方案 2：使用 ClientOnly 包装器（Nuxt/SSR 框架）
 
 ```vue
 <template>
-  <!-- Prevent SSR for problematic async components -->
+  <!-- 防止问题异步组件的 SSR -->
   <ClientOnly>
     <Suspense>
       <AsyncDashboard />
@@ -76,27 +84,27 @@ const AsyncDashboard = defineAsyncComponent(
 </template>
 ```
 
-### Solution 3: Prefetch with Proper Stale Time (with TanStack Query)
+### 解决方案 3：使用适当的 Stale Time 预取（配合 TanStack Query）
 
 ```vue
 <script setup>
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 
-// IMPORTANT: All useQuery calls must be BEFORE any await
+// 重要：所有 useQuery 调用必须在任何 await 之前
 const { data, suspense } = useQuery({
   queryKey: ['dashboard'],
   queryFn: fetchDashboardData,
-  staleTime: 1000 * 60 * 5, // 5 minutes - prevents refetch after hydration
+  staleTime: 1000 * 60 * 5, // 5 分钟 - 防止水合后重新获取
 })
 
-// Wait for suspense AFTER all useQuery calls
+// 在所有 useQuery 调用后等待 suspense
 await suspense()
 
-// Now safe to use data
+// 现在可以安全使用 data
 </script>
 ```
 
-### Solution 4: Handle Hydration Errors Gracefully
+### 解决方案 4：优雅处理水合错误
 
 ```vue
 <script setup>
@@ -119,7 +127,7 @@ onErrorCaptured((err) => {
 
 <template>
   <div v-if="hydrationError" class="hydration-recovery">
-    <!-- Force client-only re-render -->
+    <!-- 强制仅客户端重新渲染 -->
     <Suspense v-if="isClient">
       <AsyncContent />
       <template #fallback>Recovering...</template>
@@ -133,27 +141,27 @@ onErrorCaptured((err) => {
 </template>
 ```
 
-## Common SSR + Suspense Issues
+## 常见 SSR + Suspense 问题
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| Hydration mismatch | Async chunk not loaded in time | Wrap with Suspense or use ClientOnly |
-| Empty flash on Safari | Slow chunk loading | Preload critical chunks, use skeleton |
-| useQuery after await error | Vue context lost after await | Put all useQuery calls before any await |
-| Immediate refetch after hydration | staleTime too low | Set appropriate staleTime value |
+| 问题 | 原因 | 解决方案 |
+|------|------|----------|
+| 水合不匹配 | 异步 chunk 未及时加载 | 用 Suspense 包装或使用 ClientOnly |
+| Safari 上的空白闪烁 | 慢速 chunk 加载 | 预加载关键 chunk，使用骨架屏 |
+| await 后使用 useQuery 错误 | await 后 Vue 上下文丢失 | 在任何 await 之前放置所有 useQuery 调用 |
+| 水合后立即重新获取 | staleTime 太低 | 设置适当的 staleTime 值 |
 
-## Key Points
+## 关键点
 
-1. Suspense + SSR has known edge cases - test thoroughly
-2. Safari has slower chunk loading that triggers more hydration issues
-3. With data-fetching libraries, ensure queries are set up before awaiting suspense
-4. Consider ClientOnly wrappers for non-critical async content
-5. Set appropriate staleTime to prevent unnecessary refetches after hydration
-6. Use skeleton screens that match server-rendered content structure
+1. Suspense + SSR 有已知的边缘情况 - 需要彻底测试
+2. Safari 的 chunk 加载较慢，会触发更多水合问题
+3. 使用数据获取库时，确保在 await suspense 之前设置查询
+4. 为非关键异步内容考虑 ClientOnly 包装器
+5. 设置适当的 staleTime 以防止水合后不必要的重新获取
+6. 使用与服务器渲染内容结构匹配的骨架屏
 
-## References
+## 参考
 
-- [Vue.js Suspense Documentation](https://vuejs.org/guide/built-ins/suspense)
-- [Vue Issue #6638 - Suspense hydration](https://github.com/vuejs/core/issues/6638)
+- [Vue.js Suspense 文档](https://vuejs.org/guide/built-ins/suspense)
+- [Vue Issue #6638 - Suspense 水合](https://github.com/vuejs/core/issues/6638)
 - [Vue Issue #7672 - defineAsyncComponent SSR](https://github.com/vuejs/core/issues/7672)
-- [TanStack Query SSR Discussion](https://github.com/TanStack/query/discussions/4870)
+- [TanStack Query SSR 讨论](https://github.com/TanStack/query/discussions/4870)

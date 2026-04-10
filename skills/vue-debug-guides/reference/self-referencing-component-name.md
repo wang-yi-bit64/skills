@@ -1,22 +1,22 @@
 ---
-title: Self-Referencing Components Use Filename as Implicit Name
+title: 自引用组件使用文件名作为隐式名称
 impact: LOW
-impactDescription: Understanding this avoids confusion with recursive components
+impactDescription: 了解这一点可以避免对递归组件的混淆
 type: gotcha
-tags: [vue3, component-registration, self-reference, recursive-components, sfc]
+tags: [vue3, 组件注册, 自引用, 递归组件, sfc]
 ---
 
-# Self-Referencing Components Use Filename as Implicit Name
+# 自引用组件使用文件名作为隐式名称
 
-**Impact: LOW** - In Single-File Components (SFC), a component can reference itself in its own template using its filename as the component name. This is useful for recursive components like tree structures or nested comments. However, this implicit registration has lower priority than explicitly imported components, which can cause confusion.
+**影响级别: LOW** - 在单文件组件（SFC）中，组件可以在其模板中使用文件名作为组件名来自引用自身。这对于树结构或嵌套评论等递归组件很有用。然而，这种隐式注册的优先级低于显式导入的组件，可能会造成混淆。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use the filename (without extension) to self-reference a component
-- [ ] Be aware that imported components take precedence over self-reference
-- [ ] For clarity in recursive components, consider explicit naming
+- [ ] 使用文件名（不带扩展名）来自引用组件
+- [ ] 注意导入的组件优先于自引用
+- [ ] 为了清晰起见，在递归组件中考虑使用显式命名
 
-**Example:**
+**示例：**
 ```vue
 <!-- TreeItem.vue -->
 <script setup>
@@ -28,7 +28,7 @@ defineProps({
 <template>
   <div class="tree-item">
     <span>{{ item.name }}</span>
-    <!-- Self-reference using filename -->
+    <!-- 使用文件名自引用 -->
     <TreeItem
       v-for="child in item.children"
       :key="child.id"
@@ -39,7 +39,7 @@ defineProps({
 ```
 
 ```vue
-<!-- Comment.vue - recursive comments -->
+<!-- Comment.vue - 递归评论 -->
 <script setup>
 defineProps({
   comment: Object
@@ -50,7 +50,7 @@ defineProps({
   <div class="comment">
     <p>{{ comment.text }}</p>
     <div class="replies" v-if="comment.replies?.length">
-      <!-- Self-reference for nested replies -->
+      <!-- 自引用用于嵌套回复 -->
       <Comment
         v-for="reply in comment.replies"
         :key="reply.id"
@@ -61,46 +61,45 @@ defineProps({
 </template>
 ```
 
-## Priority: Imports Override Self-Reference
+## 优先级：导入覆盖自引用
 
 ```vue
 <!-- FooBar.vue -->
 <script setup>
-// If you import a component named FooBar, it takes precedence
+// 如果你导入名为 FooBar 的组件，它会优先
 import FooBar from './different/FooBar.vue'
 </script>
 
 <template>
-  <!-- This renders the IMPORTED FooBar, not this file -->
+  <!-- 这会渲染导入的 FooBar，而不是当前文件 -->
   <FooBar />
 </template>
 ```
 
-To explicitly self-reference when there's a naming conflict:
+当存在命名冲突时显式自引用：
 
 ```vue
 <!-- FooBar.vue -->
 <script setup>
 import OtherFooBar from './different/FooBar.vue'
-// No way to explicitly import "self" in script setup
-// Must rename the import to avoid conflict
+// 在 script setup 中无法显式导入"自身"
+// 必须重命名导入以避免冲突
 </script>
 
 <template>
   <OtherFooBar />
-  <!-- FooBar still refers to self (this file) because
-       the import was aliased -->
+  <!-- FooBar 仍然指向自身（当前文件），因为导入被别名化了 -->
   <FooBar />
 </template>
 ```
 
-## Options API: Explicit Name Option
+## 选项式 API：显式 name 选项
 
 ```vue
 <!-- RecursiveList.vue -->
 <script>
 export default {
-  name: 'RecursiveList', // Explicit name for self-reference
+  name: 'RecursiveList', // 用于自引用的显式名称
   props: {
     items: Array
   }
@@ -117,14 +116,14 @@ export default {
 </template>
 ```
 
-## Common Use Cases for Self-Reference
+## 自引用的常见用例
 
-1. **Tree structures** - File explorers, org charts
-2. **Nested comments** - Reddit-style comment threads
-3. **Menu navigation** - Recursive dropdown menus
-4. **Category hierarchies** - Product categories, taxonomies
+1. **树结构** - 文件浏览器、组织结构图
+2. **嵌套评论** - Reddit 风格的评论线程
+3. **菜单导航** - 递归下拉菜单
+4. **分类层级** - 产品分类、分类法
 
-## Avoid Infinite Recursion
+## 避免无限递归
 
 ```vue
 <!-- TreeNode.vue -->
@@ -139,7 +138,7 @@ defineProps({
 <template>
   <div class="node">
     {{ node.name }}
-    <!-- Guard against infinite recursion -->
+    <!-- 防止无限递归 -->
     <template v-if="node.children && currentDepth < maxDepth">
       <TreeNode
         v-for="child in node.children"
@@ -153,5 +152,6 @@ defineProps({
 </template>
 ```
 
-## Reference
-- [Vue.js Component Registration](https://vuejs.org/guide/components/registration.html)
+## 参考
+
+- [Vue.js 组件注册](https://vuejs.org/guide/components/registration.html)

@@ -1,25 +1,25 @@
 ---
-title: defineExpose Must Be Called Before Any Await
+title: defineExpose 必须在任何 await 之前调用
 impact: HIGH
-impactDescription: Properties exposed after await are inaccessible to parent component refs
+impactDescription: await 之后暴露的属性对父组件 ref 不可访问
 type: gotcha
 tags: [vue3, script-setup, defineExpose, async, component-refs]
 ---
 
-# defineExpose Must Be Called Before Any Await
+# defineExpose 必须在任何 await 之前调用
 
-**Impact: HIGH** - In `<script setup>`, if you call `defineExpose()` after an `await` statement, the exposed properties will NOT be accessible to parent components using template refs. This is a subtle async timing issue that causes silent failures.
+**影响级别：高** - 在 `<script setup>` 中，如果你在 `await` 语句后调用 `defineExpose()`，暴露的属性将无法被使用模板 ref 的父组件访问。这是一个导致静默失败的微妙异步时序问题。
 
-The compiler transforms top-level await, and code after await runs in a different execution context where defineExpose cannot properly register with the component instance.
+编译器转换顶层 await，await 后的代码在不同的执行上下文中运行，defineExpose 无法正确注册到组件实例。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always call defineExpose() at the top of script setup, before any await
-- [ ] If async data is needed in exposed methods, fetch it separately
-- [ ] Structure code so expose declarations come first
-- [ ] Test parent ref access when using async setup
+- [ ] 始终在脚本 setup 顶部，在任何 await 之前调用 defineExpose()
+- [ ] 如果暴露的方法中需要异步数据，单独获取
+- [ ] 优先声明 expose
+- [ ] 使用异步 setup 时测试父级 ref 访问
 
-**Incorrect:**
+**错误代码：**
 ```vue
 <!-- ChildComponent.vue -->
 <script setup>
@@ -32,11 +32,11 @@ function increment() {
   count.value++
 }
 
-// WRONG: await before defineExpose
+// 错误：await 在 defineExpose 之前
 const response = await fetch('/api/data')
 data.value = await response.json()
 
-// BROKEN: This won't work - called after await!
+// 损坏：这不会工作 - 在 await 后调用！
 defineExpose({
   count,
   increment,
@@ -58,7 +58,7 @@ import ChildComponent from './ChildComponent.vue'
 const childRef = ref(null)
 
 onMounted(() => {
-  // FAILS: All exposed properties are undefined!
+  // 失败：所有暴露的属性都是 undefined！
   console.log(childRef.value.count) // undefined
   childRef.value.increment() // TypeError
 })
@@ -71,7 +71,7 @@ onMounted(() => {
 </template>
 ```
 
-**Correct:**
+**正确代码：**
 ```vue
 <!-- ChildComponent.vue -->
 <script setup>
@@ -84,14 +84,14 @@ function increment() {
   count.value++
 }
 
-// CORRECT: defineExpose BEFORE any await
+// 正确：defineExpose 在任何 await 之前
 defineExpose({
   count,
   increment,
   data
 })
 
-// Now safe to use await
+// 现在可以安全使用 await
 const response = await fetch('/api/data')
 data.value = await response.json()
 </script>
@@ -102,7 +102,7 @@ data.value = await response.json()
 ```
 
 ```vue
-<!-- Alternative: Separate async logic from expose -->
+<!-- 替代方案：将异步逻辑与 expose 分离 -->
 <script setup>
 import { ref, onMounted } from 'vue'
 
@@ -120,7 +120,7 @@ async function refreshData() {
   loading.value = false
 }
 
-// CORRECT: No await at top level - defineExpose always works
+// 正确：没有顶层 await - defineExpose 总是工作
 defineExpose({
   data,
   getData,
@@ -128,7 +128,7 @@ defineExpose({
   loading
 })
 
-// Trigger async load in lifecycle hook instead
+// 在生命周期钩子中触发异步加载而不是
 onMounted(() => {
   refreshData()
 })
@@ -141,21 +141,20 @@ onMounted(() => {
 ```
 
 ```vue
-<!-- If you must use top-level await, define expose first -->
+<!-- 如果必须使用顶层 await，先定义 expose -->
 <script setup>
 import { ref } from 'vue'
 
 const user = ref(null)
 const posts = ref([])
 
-// CORRECT: All expose calls come first
+// 正确：所有 expose 调用首先进行
 defineExpose({
   user,
   posts,
   refresh: () => loadData()
 })
 
-// Now safe to await
 async function loadData() {
   const [userRes, postsRes] = await Promise.all([
     fetch('/api/user'),
@@ -165,28 +164,28 @@ async function loadData() {
   posts.value = await postsRes.json()
 }
 
-// Top-level await after defineExpose is safe
+// defineExpose 之后顶层 await 是安全的
 await loadData()
 </script>
 ```
 
-## Why This Happens
+## 为什么这发生
 
-Vue's compiler transforms `<script setup>` with top-level await into an async setup function. The component instance context is only available synchronously before the first await. After await, the execution resumes outside that context, making defineExpose ineffective.
+Vue 的编译器将带顶层 await 的 `<script setup>` 转换为异步 setup 函数。组件实例上下文仅在第一个 await 之前同步可用。await 后，执行在那个上下文之外恢复，使 defineExpose 无效。
 
 ```javascript
-// What the compiler roughly generates:
+// 编译器大致生成的内容：
 async setup() {
   const count = ref(0)
 
-  // Context available here
-  await fetch(...)  // Suspends execution
+  // 上下文在这里可用
+  await fetch(...)  // 暂停执行
 
-  // Context lost after resuming
-  defineExpose({ count }) // Too late!
+  // 恢复后上下文丢失
+  defineExpose({ count }) // 太晚了！
 }
 ```
 
-## Reference
+## 参考资料
 - [Vue.js Script Setup - defineExpose](https://vuejs.org/api/sfc-script-setup.html#defineexpose)
-- [Vue.js Async Components](https://vuejs.org/guide/components/async.html)
+- [Vue.js 异步组件](https://vuejs.org/guide/components/async.html)

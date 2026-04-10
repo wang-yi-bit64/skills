@@ -1,34 +1,34 @@
 ---
-title: VNodes Must Be Unique in Render Functions
+title: 渲染函数中的 VNode 必须是唯一的
 impact: HIGH
-impactDescription: Reusing vnode references causes rendering bugs and unexpected behavior
+impactDescription: 重用 vnode 引用会导致渲染 bug 和意外行为
 type: gotcha
 tags: [vue3, render-function, vnode, composition-api]
 ---
 
-# VNodes Must Be Unique in Render Functions
+# 渲染函数中的 VNode 必须是唯一的
 
-**Impact: HIGH** - Reusing the same vnode reference multiple times in a render function tree causes rendering bugs, where only one instance appears or updates behave unexpectedly.
+**影响等级：高** - 在渲染函数树中多次重用相同的 vnode 引用会导致渲染 bug，只有一个实例出现或更新行为异常。
 
-Every vnode in a component's render tree must be unique. You cannot use the same vnode object multiple times. If you need to render the same element multiple times, create each vnode separately using a factory function or by calling `h()` in a loop.
+组件渲染树中的每个 vnode 必须是唯一的。你不能多次使用同一个 vnode 对象。如果你需要多次渲染相同的元素，每次使用工厂函数或通过循环调用 `h()` 来创建单独的 vnode。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Never store a vnode in a variable and use it multiple times in the same tree
-- [ ] Use a factory function or `.map()` to create multiple similar vnodes
-- [ ] Each `h()` call creates a new vnode, so call it for each instance needed
-- [ ] Be especially careful when extracting vnode creation into helper functions
+- [ ] 永远不要在同一个树中将 vnode 存储在变量中多次使用
+- [ ] 使用工厂函数或 `.map()` 创建多个相似的 vnodes
+- [ ] 每次 `h()` 调用都创建一个新 vnode，所以为每个需要的实例调用它
+- [ ] 在将 vnode 创建提取到辅助函数时要特别小心
 
-**Incorrect:**
+**错误示例：**
 ```javascript
 import { h } from 'vue'
 
 export default {
   setup() {
     return () => {
-      // WRONG: Same vnode reference used twice
+      // 错误：相同的 vnode 引用使用了两次
       const p = h('p', 'Hello')
-      return h('div', [p, p]) // Bug! Duplicate vnode reference
+      return h('div', [p, p]) // Bug！重复的 vnode 引用
     }
   }
 }
@@ -40,25 +40,25 @@ import { h } from 'vue'
 export default {
   setup() {
     return () => {
-      // WRONG: Reusing vnode in different parts of tree
+      // 错误：在树的不同部分重用 vnode
       const icon = h('span', { class: 'icon' }, '★')
       return h('div', [
-        h('button', [icon, ' Save']),    // Uses icon
-        h('button', [icon, ' Delete'])   // Reuses same icon - Bug!
+        h('button', [icon, ' 保存']),    // 使用 icon
+        h('button', [icon, ' 删除'])   // 重用相同的 icon - Bug！
       ])
     }
   }
 }
 ```
 
-**Correct:**
+**正确示例：**
 ```javascript
 import { h } from 'vue'
 
 export default {
   setup() {
     return () => {
-      // CORRECT: Create new vnode for each use
+      // 正确：每次使用创建新 vnode
       return h('div', [
         h('p', 'Hello'),
         h('p', 'Hello')
@@ -74,11 +74,11 @@ import { h } from 'vue'
 export default {
   setup() {
     return () => {
-      // CORRECT: Factory function creates new vnode each time
+      // 正确：工厂函数每次创建新 vnode
       const createIcon = () => h('span', { class: 'icon' }, '★')
       return h('div', [
-        h('button', [createIcon(), ' Save']),
-        h('button', [createIcon(), ' Delete'])
+        h('button', [createIcon(), ' 保存']),
+        h('button', [createIcon(), ' 删除'])
       ])
     }
   }
@@ -91,7 +91,7 @@ import { h } from 'vue'
 export default {
   setup() {
     return () => {
-      // CORRECT: Using map to create multiple vnodes
+      // 正确：使用 map 创建多个 vnodes
       return h('div',
         Array.from({ length: 20 }).map(() => h('p', 'Hello'))
       )
@@ -108,7 +108,7 @@ export default {
     const items = ['Apple', 'Banana', 'Cherry']
 
     return () => h('ul',
-      // CORRECT: Each iteration creates a new vnode
+      // 正确：每次迭代创建一个新 vnode
       items.map((item, index) =>
         h('li', { key: index }, item)
       )
@@ -117,17 +117,18 @@ export default {
 }
 ```
 
-## Why VNodes Must Be Unique
+## 为什么 VNode 必须是唯一的
 
-VNodes are lightweight JavaScript objects that Vue's virtual DOM algorithm uses for diffing and patching. When the same vnode reference appears multiple times:
-- Vue cannot differentiate between the instances
-- The diffing algorithm produces incorrect results
-- Only one instance may render, or updates may corrupt the DOM
+VNode 是 Vue 虚拟 DOM 算法用于 diff 和打补丁的轻量级 JavaScript 对象。当相同的 vnode 引用多次出现时：
+- Vue 无法区分实例
+- diff 算法产生不正确的结果
+- 可能只渲染一个实例，或更新可能损坏 DOM
 
-Each vnode maintains its own identity and position in the tree, which is essential for:
-- Correct DOM patching during updates
-- Proper lifecycle hook execution
-- Accurate key-based reconciliation in lists
+每个 vnode 维护其自己在树中的身份和位置，这对于：
+- 更新期间正确的 DOM 打补丁
+- 适当的生命周期钩子执行
+- 基于 key 的列表对账的准确性
 
-## Reference
-- [Vue.js Render Functions - Vnodes Must Be Unique](https://vuejs.org/guide/extras/render-function.html#vnodes-must-be-unique)
+## 参考
+
+- [Vue.js 渲染函数 - Vnode 必须是唯一的](https://vuejs.org/guide/extras/render-function.html#vnodes-must-be-unique)

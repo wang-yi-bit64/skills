@@ -1,38 +1,38 @@
 ---
-title: Use shallowRef for Dynamic Component References
+title: 动态组件引用应使用 shallowRef
 impact: MEDIUM
-impactDescription: Storing components in reactive() or ref() triggers Vue warnings and can cause performance issues
+impactDescription: 将组件存储在 reactive() 或 ref() 中会触发 Vue 警告并可能导致性能问题
 type: gotcha
 tags: [typescript, shallowRef, dynamic-components, reactivity, performance]
 ---
 
-# Use shallowRef for Dynamic Component References
+# 动态组件引用应使用 shallowRef
 
-**Impact: MEDIUM** - When storing Vue components in reactive state for dynamic rendering, using `ref()` or `reactive()` causes Vue warnings and unnecessary reactivity overhead. Use `shallowRef()` instead.
+**影响程度：中等** - 将 Vue 组件存储在响应式状态中用于动态渲染时，使用 `ref()` 或 `reactive()` 会导致 Vue 警告和不必要的响应式开销。应使用 `shallowRef()` 代替。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `shallowRef` for storing component references
-- [ ] Use `markRaw` when storing components in reactive objects
-- [ ] Avoid wrapping component definitions with deep reactivity
-- [ ] Check console for "[Vue warn]: Vue received a Component that was made a reactive object"
+- [ ] 使用 `shallowRef` 存储组件引用
+- [ ] 在响应式对象中存储组件时使用 `markRaw`
+- [ ] 避免使用深度响应式包装组件定义
+- [ ] 检查控制台是否有"[Vue warn]: Vue received a Component that was made a reactive object"
 
-## The Problem
+## 问题
 
-Vue components are objects with internal properties that should not be made reactive. When you store a component in `ref()` or `reactive()`, Vue traverses all properties deeply, which:
+Vue 组件是具有内部属性的对象，不应该被设为响应式。当你在 `ref()` 或 `reactive()` 中存储组件时，Vue 会深度遍历所有属性，这会：
 
-1. Triggers a console warning
-2. Creates unnecessary reactive proxies
-3. Can cause subtle bugs with component identity
-4. Impacts performance
+1. 触发控制台警告
+2. 创建不必要的响应式代理
+3. 可能导致组件身份识别的细微 bug
+4. 影响性能
 
-**Incorrect - Using ref() for components:**
+**错误 - 使用 ref() 存储组件：**
 ```typescript
 import { ref } from 'vue'
 import ComponentA from './ComponentA.vue'
 import ComponentB from './ComponentB.vue'
 
-// BAD: Vue will warn about making component reactive
+// 错误：Vue 会警告组件被设为响应式对象
 const currentComponent = ref(ComponentA)
 
 function switchComponent() {
@@ -40,23 +40,23 @@ function switchComponent() {
 }
 ```
 
-**Console warning:**
+**控制台警告：**
 ```
 [Vue warn]: Vue received a Component that was made a reactive object.
 This can lead to unnecessary performance overhead and should be avoided
 by marking the component with `markRaw` or using `shallowRef` instead of `ref`.
 ```
 
-## Solution 1: Use shallowRef
+## 解决方案 1：使用 shallowRef
 
-`shallowRef` only makes the `.value` reference reactive, not the contents:
+`shallowRef` 只使 `.value` 引用具有响应性，而不涉及其内容：
 
 ```typescript
 import { shallowRef, type Component } from 'vue'
 import ComponentA from './ComponentA.vue'
 import ComponentB from './ComponentB.vue'
 
-// CORRECT: shallowRef doesn't deep-proxy the component
+// 正确：shallowRef 不会深度代理组件
 const currentComponent = shallowRef<Component>(ComponentA)
 
 function switchComponent() {
@@ -70,9 +70,9 @@ function switchComponent() {
 </template>
 ```
 
-## Solution 2: Use markRaw in Reactive Objects
+## 解决方案 2：在响应式对象中使用 markRaw
 
-When components are part of a larger reactive object:
+当组件是较大响应式对象的一部分时：
 
 ```typescript
 import { reactive, markRaw, type Component } from 'vue'
@@ -85,11 +85,11 @@ interface Tab {
   component: Component
 }
 
-// CORRECT: markRaw prevents reactivity on component objects
+// 正确：markRaw 防止组件对象具有响应性
 const tabs = reactive<Tab[]>([
-  { name: 'Home', component: markRaw(TabHome) },
-  { name: 'Profile', component: markRaw(TabProfile) },
-  { name: 'Settings', component: markRaw(TabSettings) }
+  { name: '首页', component: markRaw(TabHome) },
+  { name: '个人资料', component: markRaw(TabProfile) },
+  { name: '设置', component: markRaw(TabSettings) }
 ])
 
 const activeTab = shallowRef<Tab>(tabs[0])
@@ -110,17 +110,17 @@ const activeTab = shallowRef<Tab>(tabs[0])
 </template>
 ```
 
-## TypeScript Typing
+## TypeScript 类型
 
-For proper TypeScript support with dynamic components:
+使用动态组件时获得正确的 TypeScript 支持：
 
 ```typescript
 import { shallowRef, type Component, type DefineComponent } from 'vue'
 
-// Generic component type
+// 通用组件类型
 const currentComponent = shallowRef<Component | null>(null)
 
-// Or more specific with props
+// 或更具体的带 props 的类型
 interface MyComponentProps {
   title: string
 }
@@ -128,9 +128,9 @@ interface MyComponentProps {
 const currentComponent = shallowRef<DefineComponent<MyComponentProps> | null>(null)
 ```
 
-## Dynamic Import with shallowRef
+## 结合 shallowRef 使用动态导入
 
-When using dynamic imports for code splitting:
+使用动态导入进行代码分割时：
 
 ```typescript
 import { shallowRef, defineAsyncComponent, type Component } from 'vue'
@@ -145,14 +145,14 @@ async function loadComponent(name: string) {
 }
 ```
 
-## Component Registry Pattern
+## 组件注册模式
 
-For tab systems or wizard-like interfaces:
+用于标签系统或向导式界面：
 
 ```typescript
 import { shallowRef, markRaw, type Component } from 'vue'
 
-// Type-safe component registry
+// 类型安全的组件注册表
 const componentRegistry = {
   home: markRaw(defineAsyncComponent(() => import('./Home.vue'))),
   about: markRaw(defineAsyncComponent(() => import('./About.vue'))),
@@ -163,7 +163,7 @@ type ComponentKey = keyof typeof componentRegistry
 
 const currentView = shallowRef<ComponentKey>('home')
 
-// Computed to get current component
+// 计算属性获取当前组件
 const currentComponent = computed(() => componentRegistry[currentView.value])
 ```
 
@@ -173,46 +173,46 @@ const currentComponent = computed(() => componentRegistry[currentView.value])
 </template>
 ```
 
-## When to Use Each Approach
+## 何时使用哪种方法
 
-| Scenario | Solution |
-|----------|----------|
-| Single dynamic component reference | `shallowRef` |
-| Component in reactive array/object | `markRaw` on component |
-| Component map/registry | `markRaw` each component |
-| Async components | `defineAsyncComponent` + `shallowRef` |
+| 场景 | 解决方案 |
+|------|----------|
+| 单个动态组件引用 | `shallowRef` |
+| 响应式数组/对象中的组件 | 在组件上使用 `markRaw` |
+| 组件映射/注册表 | 每个组件使用 `markRaw` |
+| 异步组件 | `defineAsyncComponent` + `shallowRef` |
 
-## Common Mistakes
+## 常见错误
 
-### Mistake 1: Using computed with ref
+### 错误 1：使用 computed 和 ref
 
 ```typescript
-// BAD: Still triggers warning
+// 错误：仍然会触发警告
 const components = ref([ComponentA, ComponentB])
 const current = computed(() => components.value[index.value])
 
-// GOOD: Use shallowRef for the array
+// 正确：对数组使用 shallowRef
 const components = shallowRef([ComponentA, ComponentB])
 ```
 
-### Mistake 2: Forgetting markRaw in map
+### 错误 2：在 Map 中忘记 markRaw
 
 ```typescript
-// BAD: Components in map become reactive
+// 错误：Map 中的组件变为响应式
 const routes = reactive(new Map([
   ['home', HomeComponent],
   ['about', AboutComponent]
 ]))
 
-// GOOD: Mark each component as raw
+// 正确：将每个组件标记为原始值
 const routes = reactive(new Map([
   ['home', markRaw(HomeComponent)],
   ['about', markRaw(AboutComponent)]
 ]))
 ```
 
-## Reference
+## 参考资料
 
-- [Vue.js Reactivity in Depth - Reducing Reactivity Overhead](https://vuejs.org/guide/extras/reactivity-in-depth.html#reducing-reactivity-overhead-for-large-immutable-structures)
+- [Vue.js 深入响应式 - 减少大型不可变结构的响应式开销](https://vuejs.org/guide/extras/reactivity-in-depth.html#reducing-reactivity-overhead-for-large-immutable-structures)
 - [Vue.js API - shallowRef](https://vuejs.org/api/reactivity-advanced.html#shallowref)
 - [Vue.js API - markRaw](https://vuejs.org/api/reactivity-advanced.html#markraw)

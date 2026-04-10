@@ -1,23 +1,23 @@
 ---
-title: Avoid Mutating Methods on Arrays in Computed Properties
+title: 避免在计算属性中对数组使用修改方法
 impact: HIGH
-impactDescription: Array mutating methods in computed modify source data causing unexpected behavior
+impactDescription: 计算属性中的数组修改方法会修改源数据导致意外行为
 type: capability
 tags: [vue3, computed, arrays, mutation, sort, reverse]
 ---
 
-# Avoid Mutating Methods on Arrays in Computed Properties
+# 避免在计算属性中对数组使用修改方法
 
-**Impact: HIGH** - JavaScript array methods like `reverse()`, `sort()`, `splice()`, `push()`, `pop()`, `shift()`, and `unshift()` mutate the original array. Using them directly on reactive arrays inside computed properties will modify your source data, causing unexpected side effects and bugs.
+**影响级别：高** - JavaScript 数组方法如 `reverse()`、`sort()`、`splice()`、`push()`、`pop()`、`shift()` 和 `unshift()` 会修改原始数组。在计算属性内对响应式数组直接使用它们会修改你的源数据，导致意外副作用和错误。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always create a copy of arrays before using mutating methods
-- [ ] Use spread operator `[...array]` or `slice()` to copy arrays
-- [ ] Prefer non-mutating alternatives when available
-- [ ] Be aware which array methods mutate vs return new arrays
+- [ ] 在使用修改方法之前始终创建数组副本
+- [ ] 使用展开运算符 `[...array]` 或 `slice()` 复制数组
+- [ ] 优先使用非修改替代方法（如果有）
+- [ ] 注意哪些数组方法修改 vs 返回新数组
 
-**Incorrect:**
+**错误代码：**
 ```vue
 <script setup>
 import { ref, computed } from 'vue'
@@ -28,34 +28,34 @@ const users = ref([
   { name: 'Bob', age: 25 }
 ])
 
-// BAD: sort() mutates the original array!
+// 错误：sort() 修改原始数组！
 const sortedItems = computed(() => {
   return items.value.sort((a, b) => a - b)
 })
 
-// BAD: reverse() mutates the original array!
+// 错误：reverse() 修改原始数组！
 const reversedItems = computed(() => {
   return items.value.reverse()
 })
 
-// BAD: Both arrays now point to the same mutated data
-// items.value and sortedItems.value are the SAME array
-// items.value and reversedItems.value are the SAME array
+// 错误：两个数组现在指向相同的修改数据
+// items.value 和 sortedItems.value 是同一个数组
+// items.value 和 reversedItems.value 是同一个数组
 
-// BAD: Chained mutations
+// 错误：链式修改
 const sortedUsers = computed(() => {
   return users.value.sort((a, b) => a.age - b.age)
 })
 </script>
 
 <template>
-  <!-- Original array is corrupted! -->
+  <!-- 原始数组被破坏了！ -->
   <div>Original: {{ items }}</div>
   <div>Sorted: {{ sortedItems }}</div>
 </template>
 ```
 
-**Correct:**
+**正确代码：**
 ```vue
 <script setup>
 import { ref, computed } from 'vue'
@@ -66,44 +66,44 @@ const users = ref([
   { name: 'Bob', age: 25 }
 ])
 
-// GOOD: Spread operator creates a copy first
+// 正确：展开运算符先创建副本
 const sortedItems = computed(() => {
   return [...items.value].sort((a, b) => a - b)
 })
 
-// GOOD: slice() also creates a copy
+// 正确：slice() 也创建副本
 const reversedItems = computed(() => {
   return items.value.slice().reverse()
 })
 
-// GOOD: Copy before sorting objects
+// 正确：排序前先复制
 const sortedUsers = computed(() => {
   return [...users.value].sort((a, b) => a.age - b.age)
 })
 
-// GOOD: Use toSorted() (ES2023) - non-mutating
+// 正确：使用 toSorted() (ES2023) - 非修改
 const sortedItemsModern = computed(() => {
   return items.value.toSorted((a, b) => a - b)
 })
 
-// GOOD: Use toReversed() (ES2023) - non-mutating
+// 正确：使用 toReversed() (ES2023) - 非修改
 const reversedItemsModern = computed(() => {
   return items.value.toReversed()
 })
 </script>
 
 <template>
-  <!-- Original array stays intact -->
+  <!-- 原始数组保持完整 -->
   <div>Original: {{ items }}</div>
   <div>Sorted: {{ sortedItems }}</div>
   <div>Reversed: {{ reversedItems }}</div>
 </template>
 ```
 
-## Mutating vs Non-Mutating Array Methods
+## 修改 vs 非修改数组方法
 
-| Mutating (Avoid in Computed) | Non-Mutating (Safe) |
-|------------------------------|---------------------|
+| 修改方法（避免在 Computed 中使用） | 非修改方法（安全） |
+|-----------------------------------|-------------------|
 | `sort()` | `toSorted()` (ES2023) |
 | `reverse()` | `toReversed()` (ES2023) |
 | `splice()` | `toSpliced()` (ES2023) |
@@ -111,38 +111,38 @@ const reversedItemsModern = computed(() => {
 | `pop()` | `slice(0, -1)` |
 | `shift()` | `slice(1)` |
 | `unshift()` | `[item, ...array]` |
-| `fill()` | `map()` with new values |
+| `fill()` | 使用新值的 `map()` |
 
-## ES2023 Non-Mutating Alternatives
+## ES2023 非修改替代方法
 
-Modern JavaScript (ES2023) provides non-mutating versions of common array methods:
+现代 JavaScript（ES2023）提供了常见数组方法的非修改版本：
 
 ```javascript
-// These return NEW arrays, safe for computed properties
+// 这些返回新数组，对计算属性安全
 const sorted = array.toSorted((a, b) => a - b)
 const reversed = array.toReversed()
 const spliced = array.toSpliced(1, 2, 'new')
 const withReplaced = array.with(0, 'newFirst')
 ```
 
-## Deep Copy for Nested Arrays
+## 嵌套数组的深拷贝
 
-For arrays of objects where you might mutate nested properties:
+对于可能修改嵌套属性的对象数组：
 
 ```javascript
 const items = ref([{ name: 'A', values: [1, 2, 3] }])
 
-// Shallow copy - nested arrays still shared
+// 浅拷贝 - 嵌套数组仍然共享
 const copied = computed(() => [...items.value])
 
-// Deep copy if you need to mutate nested structures
+// 如果需要修改嵌套结构，进行深拷贝
 const deepCopied = computed(() => {
   return JSON.parse(JSON.stringify(items.value))
-  // Or use structuredClone():
+  // 或使用 structuredClone()：
   // return structuredClone(items.value)
 })
 ```
 
-## Reference
-- [Vue.js Computed Properties - Avoid Mutating Computed Value](https://vuejs.org/guide/essentials/computed.html#avoid-mutating-computed-value)
-- [MDN Array Methods](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array)
+## 参考资料
+- [Vue.js 计算属性 - 避免修改计算值](https://vuejs.org/guide/essentials/computed.html#avoid-mutating-computed-value)
+- [MDN 数组方法](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array)

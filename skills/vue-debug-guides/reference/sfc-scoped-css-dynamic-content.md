@@ -1,23 +1,23 @@
 ---
-title: Scoped CSS Does Not Apply to Dynamically Added Content
+title: 作用域 CSS 不适用于动态添加的内容
 impact: HIGH
-impactDescription: Programmatically inserted DOM elements won't receive scoped style data attributes, causing styles to fail silently
+impactDescription: 以编程方式插入的 DOM 元素不会收到作用域样式数据属性，导致样式静默失效
 type: gotcha
-tags: [vue3, sfc, scoped-css, dynamic-content, v-html]
+tags: [vue3, sfc, 作用域css, 动态内容, v-html]
 ---
 
-# Scoped CSS Does Not Apply to Dynamically Added Content
+# 作用域 CSS 不适用于动态添加的内容
 
-**Impact: HIGH** - Vue's scoped CSS works by adding data attributes to elements at compile time. Content added dynamically at runtime (via `v-html`, JavaScript DOM manipulation, or third-party libraries) won't have these attributes, so scoped styles won't apply.
+**影响级别: HIGH** - Vue 的作用域 CSS 通过在编译时为元素添加数据属性来工作。在运行时动态添加的内容（通过 `v-html`、JavaScript DOM 操作或第三方库）不会有这些属性，因此作用域样式不会应用。
 
-## Task Checklist
+## 任务清单
 
-- [ ] For `v-html` content, use `:deep()` selectors or unscoped styles
-- [ ] Avoid programmatic DOM manipulation; prefer Vue's reactive template system
-- [ ] When DOM manipulation is unavoidable, use global styles with unique class prefixes
-- [ ] Consider CSS modules for content that mixes static and dynamic elements
+- [ ] 对于 `v-html` 内容，使用 `:deep()` 选择器或非作用域样式
+- [ ] 避免编程式 DOM 操作；优先使用 Vue 的响应式模板系统
+- [ ] 当 DOM 操作不可避免时，使用带有唯一类前缀的全局样式
+- [ ] 对于混合静态和动态元素的内容，考虑使用 CSS 模块
 
-**Problematic Code:**
+**有问题的代码：**
 ```vue
 <script setup>
 import { ref } from 'vue'
@@ -32,7 +32,7 @@ const htmlContent = ref('<p class="dynamic">This is dynamic content</p>')
 </template>
 
 <style scoped>
-/* BAD: Won't apply to the dynamic <p> element! */
+/* 错误：不会应用到动态 <p> 元素！ */
 .dynamic {
   color: red;
   font-weight: bold;
@@ -40,7 +40,7 @@ const htmlContent = ref('<p class="dynamic">This is dynamic content</p>')
 </style>
 ```
 
-**Correct Code:**
+**正确的代码：**
 ```vue
 <script setup>
 import { ref } from 'vue'
@@ -55,7 +55,7 @@ const htmlContent = ref('<p class="dynamic">This is dynamic content</p>')
 </template>
 
 <style scoped>
-/* GOOD: Use :deep() for v-html content */
+/* 正确：使用 :deep() 处理 v-html 内容 */
 .container :deep(.dynamic) {
   color: red;
   font-weight: bold;
@@ -63,29 +63,30 @@ const htmlContent = ref('<p class="dynamic">This is dynamic content</p>')
 </style>
 ```
 
-## Why This Happens
+## 为什么会出现这种情况
 
-Vue scoped CSS adds a unique data attribute (e.g., `data-v-7ba5bd90`) to:
-1. All elements in the component's template (at compile time)
-2. All CSS selectors
+Vue 作用域 CSS 为以下内容添加唯一的数据属性（例如 `data-v-7ba5bd90`）：
+
+1. 组件模板中的所有元素（在编译时）
+2. 所有 CSS 选择器
 
 ```html
-<!-- What Vue generates at compile time -->
+<!-- Vue 在编译时生成的内容 -->
 <div class="container" data-v-7ba5bd90>
   <div data-v-7ba5bd90>
-    <!-- v-html content is inserted at runtime WITHOUT the attribute -->
+    <!-- v-html 内容在运行时插入，没有该属性 -->
     <p class="dynamic">This is dynamic content</p>
   </div>
 </div>
 ```
 
 ```css
-/* Generated scoped CSS */
+/* 生成的作用域 CSS */
 .dynamic[data-v-7ba5bd90] { color: red; }
-/* ^ Won't match because the dynamic <p> doesn't have data-v-7ba5bd90 */
+/* ^ 不会匹配，因为动态 <p> 没有 data-v-7ba5bd90 */
 ```
 
-## Alternative: Global Styles with Unique Prefix
+## 替代方案：使用唯一前缀的全局样式
 
 ```vue
 <script setup>
@@ -99,7 +100,7 @@ const htmlContent = ref('<p class="my-component-dynamic">Dynamic text</p>')
   </div>
 </template>
 
-<!-- Use unscoped styles with unique prefixes -->
+<!-- 使用带有唯一前缀的非作用域样式 -->
 <style>
 .my-component .my-component-dynamic {
   color: red;
@@ -107,9 +108,9 @@ const htmlContent = ref('<p class="my-component-dynamic">Dynamic text</p>')
 </style>
 ```
 
-## Programmatic DOM Manipulation
+## 编程式 DOM 操作
 
-When using third-party libraries that manipulate the DOM:
+当使用操作 DOM 的第三方库时：
 
 ```vue
 <script setup>
@@ -118,7 +119,7 @@ import { ref, onMounted } from 'vue'
 const editorRef = ref(null)
 
 onMounted(() => {
-  // Third-party editor that injects its own DOM elements
+  // 第三方编辑器会注入自己的 DOM 元素
   initRichEditor(editorRef.value)
 })
 </script>
@@ -130,13 +131,13 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* BAD: Won't reach injected editor elements */
+/* 错误：无法触及注入的编辑器元素 */
 .editor-toolbar { ... }
 .editor-content { ... }
 </style>
 
 <style>
-/* GOOD: Global styles scoped by parent class */
+/* 正确：通过父类作用域化的全局样式 */
 .editor-wrapper .editor-toolbar {
   background: #f5f5f5;
 }
@@ -146,18 +147,18 @@ onMounted(() => {
 </style>
 ```
 
-## Best Practice: Prefer Reactive Templates
+## 最佳实践：优先使用响应式模板
 
-Instead of dynamic HTML, use Vue's reactive system when possible:
+尽可能使用 Vue 的响应式系统而不是动态 HTML：
 
 ```vue
 <script setup>
 import { ref } from 'vue'
 
-// BAD: Dynamic HTML that needs special style handling
+// 错误：需要特殊样式处理的动态 HTML
 const badHtml = ref('<span class="highlight">text</span>')
 
-// GOOD: Reactive data that templates handle
+// 正确：由模板处理的响应式数据
 const items = ref([
   { text: 'Item 1', isHighlighted: true },
   { text: 'Item 2', isHighlighted: false }
@@ -165,10 +166,10 @@ const items = ref([
 </script>
 
 <template>
-  <!-- BAD -->
+  <!-- 错误 -->
   <div v-html="badHtml"></div>
 
-  <!-- GOOD: Scoped styles work normally -->
+  <!-- 正确：作用域样式正常工作 -->
   <ul>
     <li
       v-for="item in items"
@@ -181,13 +182,14 @@ const items = ref([
 </template>
 
 <style scoped>
-/* Works perfectly with reactive template */
+/* 与响应式模板配合完美 */
 .highlight {
   background: yellow;
 }
 </style>
 ```
 
-## Reference
-- [Vue.js Scoped CSS](https://vuejs.org/api/sfc-css-features.html#scoped-css)
-- [GitHub Issue: Scoped CSS not applied for programmatically added elements](https://github.com/vuejs/vue/issues/7649)
+## 参考
+
+- [Vue.js 作用域 CSS](https://vuejs.org/api/sfc-css-features.html#scoped-css)
+- [GitHub Issue: 作用域 CSS 不适用于编程添加的元素](https://github.com/vuejs/vue/issues/7649)

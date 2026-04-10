@@ -1,30 +1,30 @@
 ---
-title: JavaScript Transition Hooks Require done() Callback with css="false"
+title: JavaScript 过渡钩子需要配合 done() 回调使用（当 css="false" 时）
 impact: HIGH
-impactDescription: Without calling done(), JavaScript-only transitions complete immediately, skipping the animation entirely
+impactDescription: 不调用 done()，纯 JavaScript 过渡会立即完成，完全跳过动画
 type: gotcha
 tags: [vue3, transition, javascript, animation, hooks, gsap, done-callback]
 ---
 
-# JavaScript Transition Hooks Require done() Callback with css="false"
+# JavaScript 过渡钩子需要配合 done() 回调使用（当 css="false" 时）
 
-**Impact: HIGH** - When using JavaScript-only transitions (with `:css="false"`), the `@enter` and `@leave` hooks **must** call the `done()` callback to signal when the animation completes. Without calling `done()`, Vue considers the transition finished immediately, causing elements to appear/disappear without animation.
+**影响级别: HIGH** - 当使用纯 JavaScript 过渡（带有 `:css="false"`）时，`@enter` 和 `@leave` 钩子**必须**调用 `done()` 回调来发出动画完成信号。不调用 `done()`，Vue 会认为过渡立即完成，导致元素出现/消失时没有动画。
 
-This is especially important when using animation libraries like GSAP, Anime.js, or the Web Animations API.
+在使用 GSAP、Anime.js 或 Web Animations API 等动画库时尤为重要。
 
-## Task Checklist
+## 任务清单
 
-- [ ] When using `:css="false"`, always call `done()` in `@enter` and `@leave` hooks
-- [ ] Call `done()` when your JavaScript animation completes (in the `onComplete` callback)
-- [ ] Remember: `done()` is optional when CSS handles the transition, but **required** with `:css="false"`
-- [ ] Use `:css="false"` to prevent CSS rules from interfering with JS animations
+- [ ] 使用 `:css="false"` 时，始终在 `@enter` 和 `@leave` 钩子中调用 `done()`
+- [ ] 在 JavaScript 动画完成时（在 `onComplete` 回调中）调用 `done()`
+- [ ] 记住：当 CSS 处理过渡时 `done()` 是可选的，但使用 `:css="false"` 时是**必需**的
+- [ ] 使用 `:css="false"` 防止 CSS 规则干扰 JS 动画
 
-**Problematic Code:**
+**有问题的代码：**
 ```vue
 <template>
-  <!-- BAD: No done() callback - animation is skipped! -->
+  <!-- 错误: 没有 done() 回调 - 动画被跳过! -->
   <Transition :css="false" @enter="onEnter" @leave="onLeave">
-    <div v-if="show" class="box">Content</div>
+    <div v-if="show" class="box">内容</div>
   </Transition>
 </template>
 
@@ -32,13 +32,13 @@ This is especially important when using animation libraries like GSAP, Anime.js,
 import gsap from 'gsap'
 
 function onEnter(el) {
-  // Animation starts but Vue doesn't wait for it!
+  // 动画开始但 Vue 不会等待它!
   gsap.from(el, {
     opacity: 0,
     y: 50,
     duration: 0.5
   })
-  // Missing done() call - element appears with no animation
+  // 缺少 done() 调用 - 元素出现时没有动画
 }
 
 function onLeave(el) {
@@ -47,17 +47,17 @@ function onLeave(el) {
     y: -50,
     duration: 0.5
   })
-  // Missing done() call - element removed immediately!
+  // 缺少 done() 调用 - 元素立即被移除!
 }
 </script>
 ```
 
-**Correct Code:**
+**正确的代码：**
 ```vue
 <template>
-  <!-- GOOD: done() callback signals animation completion -->
+  <!-- 正确: done() 回调发出动画完成信号 -->
   <Transition :css="false" @enter="onEnter" @leave="onLeave">
-    <div v-if="show" class="box">Content</div>
+    <div v-if="show" class="box">内容</div>
   </Transition>
 </template>
 
@@ -69,7 +69,7 @@ function onEnter(el, done) {
     opacity: 0,
     y: 50,
     duration: 0.5,
-    onComplete: done  // Tell Vue animation is complete
+    onComplete: done  // 告诉 Vue 动画完成
   })
 }
 
@@ -78,34 +78,34 @@ function onLeave(el, done) {
     opacity: 0,
     y: -50,
     duration: 0.5,
-    onComplete: done  // Element removed after animation
+    onComplete: done  // 动画后移除元素
   })
 }
 </script>
 ```
 
-## Why Use `:css="false"`?
+## 为什么要使用 `:css="false"`？
 
-1. **Prevents CSS interference**: Vue won't add transition classes that might conflict
-2. **Slight performance benefit**: Skips CSS transition detection
-3. **Clearer intent**: Makes it explicit that JS controls the animation
+1. **防止 CSS 干扰**：Vue 不会添加可能冲突的过渡类
+2. **轻微的性能优势**：跳过 CSS 过渡检测
+3. **更明确的意图**：明确表示 JS 控制动画
 
 ```vue
 <template>
-  <!-- Without :css="false", Vue adds v-enter-active etc. classes -->
-  <!-- These can interfere with your JS animation timing -->
+  <!-- 没有 :css="false"，Vue 会添加 v-enter-active 等类 -->
+  <!-- 这些可能干扰你的 JS 动画时序 -->
   <Transition @enter="onEnter" @leave="onLeave">
-    <div v-if="show">May have CSS conflicts</div>
+    <div v-if="show">可能有 CSS 冲突</div>
   </Transition>
 
-  <!-- With :css="false", no classes added - full JS control -->
+  <!-- 使用 :css="false"，不添加类 - 完全由 JS 控制 -->
   <Transition :css="false" @enter="onEnter" @leave="onLeave">
-    <div v-if="show">Pure JS animation</div>
+    <div v-if="show">纯 JS 动画</div>
   </Transition>
 </template>
 ```
 
-## Complete JavaScript Transition Example
+## 完整的 JavaScript 过渡示例
 
 ```vue
 <template>
@@ -120,7 +120,7 @@ function onLeave(el, done) {
     @after-leave="onAfterLeave"
     @leave-cancelled="onLeaveCancelled"
   >
-    <div v-if="show" class="animated-box">Content</div>
+    <div v-if="show" class="animated-box">内容</div>
   </Transition>
 </template>
 
@@ -133,29 +133,29 @@ let enterAnimation = null
 let leaveAnimation = null
 
 function onBeforeEnter(el) {
-  // Set initial state before animation
+  // 在动画前设置初始状态
   el.style.opacity = 0
   el.style.transform = 'translateY(50px)'
 }
 
 function onEnter(el, done) {
-  // Store animation reference for potential cancellation
+  // 存储动画引用以便可能的取消
   enterAnimation = gsap.to(el, {
     opacity: 1,
     y: 0,
     duration: 0.5,
     ease: 'power2.out',
-    onComplete: done  // REQUIRED with :css="false"
+    onComplete: done  // 使用 :css="false" 时必需
   })
 }
 
 function onAfterEnter(el) {
-  // Cleanup after enter completes
+  // 进入完成后清理
   enterAnimation = null
 }
 
 function onEnterCancelled() {
-  // Handle interruption (e.g., user toggles quickly)
+  // 处理中断（例如用户快速切换）
   if (enterAnimation) {
     enterAnimation.kill()
     enterAnimation = null
@@ -163,7 +163,7 @@ function onEnterCancelled() {
 }
 
 function onBeforeLeave(el) {
-  // Set state before leaving
+  // 离开前设置状态
 }
 
 function onLeave(el, done) {
@@ -172,7 +172,7 @@ function onLeave(el, done) {
     y: -50,
     duration: 0.5,
     ease: 'power2.in',
-    onComplete: done  // REQUIRED with :css="false"
+    onComplete: done  // 使用 :css="false" 时必需
   })
 }
 
@@ -189,7 +189,7 @@ function onLeaveCancelled() {
 </script>
 ```
 
-## Using Web Animations API
+## 使用 Web Animations API
 
 ```vue
 <script setup>
@@ -202,7 +202,7 @@ function onEnter(el, done) {
     easing: 'ease-out'
   })
 
-  animation.onfinish = done  // Call done when animation ends
+  animation.onfinish = done  // 动画结束时调用 done
 }
 
 function onLeave(el, done) {
@@ -219,33 +219,33 @@ function onLeave(el, done) {
 </script>
 ```
 
-## Common Mistakes
+## 常见错误
 
 ```javascript
-// WRONG: Calling done() immediately instead of after animation
+// 错误: 在动画完成后立即调用 done() 而不是之后
 function onEnter(el, done) {
   gsap.from(el, { opacity: 0, duration: 0.5 })
-  done() // Called immediately - animation skipped!
+  done() // 立即调用 - 动画被跳过!
 }
 
-// WRONG: Forgetting done() parameter
-function onEnter(el) {  // No 'done' parameter
+// 错误: 忘记 done() 参数
+function onEnter(el) {  // 没有 'done' 参数
   gsap.from(el, {
     opacity: 0,
-    onComplete: done  // Error: done is not defined!
+    onComplete: done  // 错误: done 未定义!
   })
 }
 
-// CORRECT: Pass done to animation callback
+// 正确: 将 done 传递给动画回调
 function onEnter(el, done) {
   gsap.from(el, {
     opacity: 0,
     duration: 0.5,
-    onComplete: done  // Called after 0.5s
+    onComplete: done  // 在 0.5 秒后调用
   })
 }
 ```
 
-## Reference
-- [Vue.js Transition - JavaScript Hooks](https://vuejs.org/guide/built-ins/transition.html#javascript-hooks)
-- [GSAP with Vue](https://gsap.com/resources/vue/)
+## 参考资料
+- [Vue.js Transition - JavaScript 钩子](https://vuejs.org/guide/built-ins/transition.html#javascript-hooks)
+- [GSAP 与 Vue](https://gsap.com/resources/vue/)

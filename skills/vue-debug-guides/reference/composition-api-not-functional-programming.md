@@ -1,38 +1,38 @@
 ---
-title: Composition API Uses Mutable Reactivity, Not Functional Programming
+title: 组合式 API 使用可变响应式，而非函数式编程
 impact: MEDIUM
-impactDescription: Misunderstanding the paradigm leads to incorrect state management patterns
+impactDescription: 误解范式导致错误的状态管理模式
 type: gotcha
 tags: [vue3, composition-api, reactivity, functional-programming, paradigm]
 ---
 
-# Composition API Uses Mutable Reactivity, Not Functional Programming
+# 组合式 API 使用可变响应式，而非函数式编程
 
-**Impact: MEDIUM** - Despite being function-based, the Composition API follows Vue's mutable, fine-grained reactivity paradigm—NOT functional programming principles. Treating it like a functional paradigm leads to incorrect patterns like unnecessary cloning, immutable-style updates, or avoiding mutation when mutation is the intended pattern.
+**影响级别：中等** - 尽管基于函数，组合式 API 遵循 Vue 的可变、细粒度响应式范式——而不是函数式编程原则。将其视为函数式范式会导致错误模式，如不必要的克隆、不可变风格更新，或在应该使用可变时避免可变。
 
-Vue's Composition API leverages imported functions to organize code, but the underlying model is based on mutable reactive state that Vue tracks and responds to. This is fundamentally different from functional programming with immutability (like Redux reducers).
+Vue 的组合式 API 利用导入的函数来组织代码，但底层模型基于 Vue 跟踪和响应式变化的可变响应式状态。这与函数式编程与不可变性（如 Redux reducers）根本不同。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Mutate reactive state directly - don't create new objects for every update
-- [ ] Don't apply immutability patterns unnecessarily (spreading, Object.assign for updates)
-- [ ] Understand that `ref()` and `reactive()` enable mutable state tracking
-- [ ] Use Vue's reactivity as intended: direct mutation with automatic tracking
+- [ ] 直接修改响应式状态 - 不要为每次更新创建新对象
+- [ ] 不要不必要地应用不可变性模式（展开、Object.assign 用于更新）
+- [ ] 理解 `ref()` 和 `reactive()` 启用可变状态跟踪
+- [ ] 按设计使用 Vue 的响应式：直接修改与自动跟踪
 
-**Incorrect:**
+**错误代码：**
 ```javascript
 import { ref } from 'vue'
 
 const todos = ref([])
 
-// WRONG: Treating Vue like Redux/functional - unnecessary immutability
+// 错误：将 Vue 视为 Redux/函数式 - 不必要的不可变性
 function addTodo(todo) {
-  // Creating a new array every time is wasteful in Vue
+  // 在 Vue 中每次创建新数组是浪费的
   todos.value = [...todos.value, todo]
 }
 
 function updateTodo(id, updates) {
-  // Unnecessary spread - Vue tracks mutations directly
+  // 不必要的展开 - Vue 直接跟踪变化
   todos.value = todos.value.map(t =>
     t.id === id ? { ...t, ...updates } : t
   )
@@ -40,81 +40,81 @@ function updateTodo(id, updates) {
 
 const user = ref({ name: 'John', age: 30 })
 
-// WRONG: Creating new object for simple update
+// 错误：为简单更新创建新对象
 function updateName(newName) {
   user.value = { ...user.value, name: newName }
 }
 ```
 
-**Correct:**
+**正确代码：**
 ```javascript
 import { ref, reactive } from 'vue'
 
 const todos = ref([])
 
-// CORRECT: Mutate directly - Vue tracks the change
+// 正确：直接修改 - Vue 跟踪变化
 function addTodo(todo) {
-  todos.value.push(todo)  // Direct mutation is the Vue way
+  todos.value.push(todo)  // 直接修改是 Vue 的方式
 }
 
 function updateTodo(id, updates) {
   const todo = todos.value.find(t => t.id === id)
   if (todo) {
-    Object.assign(todo, updates)  // Direct mutation
+    Object.assign(todo, updates)  // 直接修改
   }
 }
 
 const user = ref({ name: 'John', age: 30 })
 
-// CORRECT: Mutate the property directly
+// 正确：直接修改属性
 function updateName(newName) {
-  user.value.name = newName  // Vue tracks this!
+  user.value.name = newName  // Vue 跟踪这个！
 }
 
-// Or with reactive():
+// 或者使用 reactive()：
 const state = reactive({ name: 'John', age: 30 })
 
 function updateNameReactive(newName) {
-  state.name = newName  // Direct mutation, reactivity preserved
+  state.name = newName  // 直接修改，保持响应性
 }
 ```
 
-## When Immutability Patterns Make Sense
+## 何时不可变性模式有意义
 
 ```javascript
-// Immutability IS appropriate when:
+// 不可变性在以下情况是适当的：
 
-// 1. Replacing the entire state (e.g., from API response)
+// 1. 替换整个状态（例如，从 API 响应）
 const users = ref([])
 async function fetchUsers() {
-  users.value = await api.getUsers()  // Complete replacement is fine
+  users.value = await api.getUsers()  // 完全替换是可以的
 }
 
-// 2. When you need a snapshot for comparison
-const previousState = { ...currentState }  // For undo/redo
+// 2. 当你需要快照进行比较时
+const previousState = { ...currentState }  // 用于撤销/重做
 
-// 3. When passing data to external libraries expecting immutable data
-const chartData = computed(() => [...rawData.value])  // Copy for chart lib
+// 3. 当传递数据给期望不可变数据的外部库时
+const chartData = computed(() => [...rawData.value])  // 为图表库复制
 ```
 
-## The Vue Mental Model
+## Vue 思维模型
 
 ```javascript
-// Vue's reactivity is like a spreadsheet:
-// - Cell A1 contains a value (ref)
-// - Cell B1 has a formula referencing A1 (computed)
-// - Change A1, and B1 automatically updates
+// Vue 的响应式就像电子表格：
+// - 单元格 A1 包含一个值（ref）
+// - 单元格 B1 有引用 A1 的公式（computed）
+// - 更改 A1，B1 自动更新：
 
 const a1 = ref(10)
 const b1 = computed(() => a1.value * 2)
 
-// You CHANGE A1 (mutate), you don't create a new A1
-a1.value = 20  // b1 automatically becomes 40
+// 你更改 A1（修改），而不是创建新的 A1
+a1.value = 20  // b1 自动变成 40
 
-// This is fundamentally different from:
-// state = reducer(state, action)  // Functional/Redux pattern
+// 这与以下根本不同：
+// state = reducer(state, action)  // 函数式/Redux 模式
 ```
 
-## Reference
-- [Composition API FAQ](https://vuejs.org/guide/extras/composition-api-faq.html)
-- [Reactivity Fundamentals](https://vuejs.org/guide/essentials/reactivity-fundamentals.html)
+## 参考资料
+- [组合式 API 常见问题](https://vuejs.org/guide/extras/composition-api-faq.html)
+- [响应式基础](https://vuejs.org/guide/essentials/reactivity-fundamentals.html)

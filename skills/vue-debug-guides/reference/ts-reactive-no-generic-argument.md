@@ -1,23 +1,23 @@
 ---
-title: Do Not Use Generic Argument with reactive()
+title: 不要为 reactive() 使用泛型参数
 impact: MEDIUM
-impactDescription: The generic argument type differs from the actual return type due to ref unwrapping, causing type mismatches
+impactDescription: 泛型参数类型与实际返回类型由于 ref 解包而不同，导致类型不匹配
 type: gotcha
 tags: [vue3, typescript, reactive, ref-unwrapping, composition-api]
 ---
 
-# Do Not Use Generic Argument with reactive()
+# 不要为 reactive() 使用泛型参数
 
-**Impact: MEDIUM** - It is NOT recommended to use the generic argument of `reactive()` because the returned type, which handles nested ref unwrapping, is different from the generic argument type. Use interface annotation on the variable instead.
+**影响级别: MEDIUM** - 不推荐使用 `reactive()` 的泛型参数，因为处理嵌套 ref 解包的返回类型与泛型参数类型不同。改为在变量上使用接口注解。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use type annotation on the variable, not generic argument
-- [ ] Understand that `reactive()` unwraps nested refs
-- [ ] For generic composables, use `shallowRef` or explicit `Ref<T>` typing
-- [ ] Prefer `ref()` for simple values to avoid these issues
+- [ ] 在变量上使用类型注解，而不是泛型参数
+- [ ] 理解 `reactive()` 会解包嵌套的 refs
+- [ ] 对于泛型组合式函数，使用 `shallowRef` 或显式的 `Ref<T>` 类型
+- [ ] 对于简单值，优先使用 `ref()` 以避免这些问题
 
-## The Problem
+## 问题
 
 ```vue
 <script setup lang="ts">
@@ -26,23 +26,23 @@ import { reactive, ref } from 'vue'
 interface Book {
   title: string
   year: number
-  author: Ref<string>  // Nested ref
+  author: Ref<string>  // 嵌套 ref
 }
 
-// WRONG: Generic argument doesn't account for ref unwrapping
+// 错误: 泛型参数没有考虑 ref 解包
 const book = reactive<Book>({
   title: 'Vue 3 Guide',
   year: 2024,
   author: ref('John Doe')
 })
 
-// TypeScript thinks book.author is Ref<string>
-// But at runtime, it's unwrapped to just string!
-book.author.value  // TypeScript: OK, Runtime: ERROR (author is a string, not a ref)
+// TypeScript 认为 book.author 是 Ref<string>
+// 但在运行时，它被解包为字符串!
+book.author.value  // TypeScript: 正确, 运行时: 错误 (author 是字符串，不是 ref)
 </script>
 ```
 
-## The Solution: Interface Annotation
+## 解决方案：接口注解
 
 ```vue
 <script setup lang="ts">
@@ -53,40 +53,40 @@ interface Book {
   year?: number
 }
 
-// CORRECT: Annotate the variable, not the generic
+// 正确: 在变量上注解类型，而不是泛型
 const book: Book = reactive({
   title: 'Vue 3 Guide'
 })
 
-book.title = 'New Title'  // TypeScript knows this is string
-book.year = 2024         // TypeScript knows this is number | undefined
+book.title = 'New Title'  // TypeScript 知道这是字符串
+book.year = 2024         // TypeScript 知道这是 number | undefined
 </script>
 ```
 
-## Why This Happens
+## 为什么会这样
 
-When you use `reactive()`, Vue automatically unwraps any nested refs:
+当你使用 `reactive()` 时，Vue 会自动解包任何嵌套的 refs：
 
 ```typescript
 import { reactive, ref, Ref } from 'vue'
 
 const name = ref('John')
 const state = reactive({
-  name: name  // This is a Ref<string>
+  name: name  // 这是一个 Ref<string>
 })
 
-// At runtime, state.name is 'John' (string), NOT a Ref
-console.log(state.name)       // 'John' (not ref object)
-console.log(state.name.value) // Runtime error: .value doesn't exist
+// 在运行时，state.name 是 'John' (字符串)，而不是 Ref
+console.log(state.name)       // 'John' (不是 ref 对象)
+console.log(state.name.value) // 运行时错误: .value 不存在
 
-// The ACTUAL return type is different from what you'd expect
-// reactive<{ name: Ref<string> }>() does NOT return { name: Ref<string> }
-// It returns { name: string } due to automatic unwrapping
+// 实际的返回类型与你期望的不同
+// reactive<{ name: Ref<string> }>() 不会返回 { name: Ref<string> }
+// 由于自动解包，它返回 { name: string }
 ```
 
-## Correct Patterns
+## 正确的模式
 
-### Pattern 1: Simple Interface Annotation
+### 模式 1: 简单接口注解
 
 ```vue
 <script setup lang="ts">
@@ -104,7 +104,7 @@ const form: FormState = reactive({
 </script>
 ```
 
-### Pattern 2: Partial for Optional Fields
+### 模式 2: Partial 用于可选字段
 
 ```vue
 <script setup lang="ts">
@@ -114,18 +114,18 @@ interface User {
   email: string
 }
 
-// Start with partial data
+// 从部分数据开始
 const user: Partial<User> = reactive({})
 
-// Fill in later
+// 稍后填充
 user.id = '123'
 user.name = 'John'
 </script>
 ```
 
-### Pattern 3: Use ref() Instead
+### 模式 3: 改用 ref()
 
-For simpler cases, prefer `ref()` which has more predictable typing:
+对于更简单的情况，优先使用类型更可预测的 `ref()`：
 
 ```vue
 <script setup lang="ts">
@@ -134,63 +134,63 @@ interface User {
   name: string
 }
 
-// ref() works well with generics
+// ref() 与泛型配合良好
 const user = ref<User>({
   id: '1',
   name: 'John'
 })
 
-// Access with .value - clear and predictable
+// 使用 .value 访问 - 清晰且可预测
 user.value.name = 'Jane'
 </script>
 ```
 
-## Generic Composables: Use Ref<T> or shallowRef
+## 泛型组合式函数：使用 Ref<T> 或 shallowRef
 
-When working with generic type parameters in composables:
+在组合式函数中使用泛型类型参数时：
 
 ```typescript
-// PROBLEM: Generic T with ref() causes UnwrapRef issues
+// 问题: 带 ref() 的泛型 T 导致 UnwrapRef 问题
 function useBroken<T>(initial: T) {
-  const state = ref(initial)  // Type becomes Ref<UnwrapRef<T>>
-  state.value = initial       // Error: T is not assignable to UnwrapRef<T>
+  const state = ref(initial)  // 类型变为 Ref<UnwrapRef<T>>
+  state.value = initial       // 错误: T 不能赋值给 UnwrapRef<T>
   return state
 }
 
-// SOLUTION 1: Use explicit Ref<T> type
+// 解决方案 1: 使用显式的 Ref<T> 类型
 function useFixed1<T>(initial: T) {
   const state: Ref<T> = ref(initial) as Ref<T>
   return state
 }
 
-// SOLUTION 2: Use shallowRef (no unwrapping)
+// 解决方案 2: 使用 shallowRef (不解包)
 function useFixed2<T>(initial: T) {
-  const state = shallowRef(initial)  // Properly typed as ShallowRef<T>
+  const state = shallowRef(initial)  // 正确类型化为 ShallowRef<T>
   return state
 }
 ```
 
-## When Generic Argument IS Safe
+## 何时泛型参数是安全的
 
-For simple non-ref values without nested reactivity, the generic is safe:
+对于没有嵌套响应式的简单非 ref 值，泛型是安全的：
 
 ```typescript
-// Safe: no nested refs
+// 安全: 没有嵌套 refs
 const state = reactive<{ count: number; name: string }>({
   count: 0,
   name: ''
 })
 
-// Also safe: explicit simple types
+// 也是安全的: 显式简单类型
 const list = reactive<string[]>([])
 const map = reactive<Map<string, number>>(new Map())
 ```
 
-The issue only arises when:
-1. You have nested Ref types in your interface
-2. You're using generic type parameters that might contain refs
+只有在以下情况下才会出现问题：
+1. 接口中有嵌套的 Ref 类型
+2. 使用可能包含 refs 的泛型类型参数
 
-## Reference
-- [Vue.js TypeScript with Composition API - Typing reactive()](https://vuejs.org/guide/typescript/composition-api.html#typing-reactive)
-- [GitHub Issue: ref with generic type](https://github.com/vuejs/core/discussions/9564)
-- [Vue TypeScript Caveats Gist](https://gist.github.com/LinusBorg/e041ff635994b50b7cec9383c3a067f1)
+## 参考资料
+- [Vue.js TypeScript 与组合式 API - reactive() 类型](https://vuejs.org/guide/typescript/composition-api.html#typing-reactive)
+- [GitHub Issue: ref 与泛型类型](https://github.com/vuejs/core/discussions/9564)
+- [Vue TypeScript 注意事项 Gist](https://gist.github.com/LinusBorg/e041ff635994b50b7cec9383c3a067f1)

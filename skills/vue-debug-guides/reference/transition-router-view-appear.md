@@ -1,42 +1,42 @@
 ---
-title: RouterView Transitions Always Apply Despite Missing appear Prop
+title: RouterView 过渡即使缺少 appear prop 也会始终应用
 impact: LOW
-impactDescription: Initial page load with RouterView triggers transition animation even without the appear prop due to async navigation
+impactDescription: 使用 RouterView 的初始页面加载会触发过渡动画，即使没有添加 appear prop，因为路由导航是异步的
 type: gotcha
 tags: [vue3, transition, vue-router, appear, initial-load, navigation]
 ---
 
-# RouterView Transitions Always Apply Despite Missing appear Prop
+# RouterView 过渡即使缺少 appear prop 也会始终应用
 
-**Impact: LOW** - When using `<Transition>` with Vue Router's `<RouterView>`, the enter transition animation runs on initial page load even if you haven't added the `appear` prop. This differs from normal Transition behavior where `appear` is required for initial render animations. This happens because Vue Router's navigations are asynchronous, causing the component to mount after the initial render.
+**影响级别: LOW** - 当将 `<Transition>` 与 Vue Router 的 `<RouterView>` 一起使用时，即使你没有添加 `appear` prop，进入过渡动画也会在初始页面加载时运行。这与普通 Transition 行为不同，后者需要在初始渲染时使用 `appear`。这是因为 Vue Router 的导航是异步的，导致组件在初始渲染后挂载。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Be aware that RouterView transitions always animate on initial load
-- [ ] If you want NO animation on initial load, you need to handle this explicitly
-- [ ] Don't add `appear` prop expecting it to change behavior - it's already effectively enabled
-- [ ] Consider whether initial animation is desired for your UX
+- [ ] 注意 RouterView 过渡总是在初始加载时动画
+- [ ] 如果你不想在初始加载时动画，需要显式处理
+- [ ] 不要添加 `appear` prop 期望它改变行为 - 它已经有效地启用了
+- [ ] 考虑初始动画对你的用户体验是否期望
 
-**Expected Behavior (Normal Transition):**
+**预期行为（普通 Transition）：**
 ```vue
 <template>
-  <!-- Without appear: No animation on initial render -->
+  <!-- 没有 appear: 初始渲染时没有动画 -->
   <Transition name="fade">
-    <div v-if="show">Content</div>
+    <div v-if="show">内容</div>
   </Transition>
 
-  <!-- With appear: Animates on initial render -->
+  <!-- 有 appear: 在初始渲染时动画 -->
   <Transition name="fade" appear>
-    <div v-if="show">Content</div>
+    <div v-if="show">内容</div>
   </Transition>
 </template>
 ```
 
-**RouterView Behavior (Different!):**
+**RouterView 行为（不同！）：**
 ```vue
 <template>
-  <!-- RouterView transitions ALWAYS animate on initial load -->
-  <!-- The appear prop has no effect here -->
+  <!-- RouterView 过渡总是在初始加载时动画 -->
+  <!-- appear prop 在这里没有效果 -->
   <RouterView v-slot="{ Component }">
     <Transition name="fade">
       <component :is="Component" />
@@ -45,26 +45,26 @@ tags: [vue3, transition, vue-router, appear, initial-load, navigation]
 </template>
 
 <!--
-On initial page load:
-1. Vue renders the app
-2. Router resolves the route (async)
-3. Component mounts AFTER initial render
-4. Enter transition triggers (as if toggled from v-if="false" to v-if="true")
+初始页面加载时:
+1. Vue 渲染应用
+2. Router 解析路由（异步）
+3. 组件在初始渲染后挂载
+4. 进入过渡触发（如同从 v-if="false" 切换到 v-if="true"）
 -->
 ```
 
-## Why This Happens
+## 为什么会这样
 
-Vue Router navigations are asynchronous. The sequence is:
+Vue Router 导航是异步的。顺序是：
 
-1. Vue application mounts with empty RouterView
-2. Router resolves the initial route
-3. Route component is inserted into RouterView
-4. This insertion triggers the enter transition
+1. Vue 应用挂载时 RouterView 为空
+2. Router 解析初始路由
+3. 路由组件被插入到 RouterView
+4. 此插入触发进入过渡
 
-Since the component wasn't present in the initial render and is "inserted" afterward, Vue treats it as a normal enter transition, not an initial render.
+由于组件在初始渲染中不存在，之后才被"插入"，Vue 将其视为正常的进入过渡，而不是初始渲染。
 
-## If You Want to Disable Initial Animation
+## 如果你想禁用初始动画
 
 ```vue
 <template>
@@ -82,9 +82,9 @@ import { useRouter } from 'vue-router'
 const isInitialLoad = ref(true)
 const router = useRouter()
 
-// After first navigation completes, enable transitions
+// 首次导航完成后，启用过渡
 router.isReady().then(() => {
-  // Small delay to ensure initial render is complete
+  // 小延迟以确保初始渲染完成
   setTimeout(() => {
     isInitialLoad.value = false
   }, 0)
@@ -92,7 +92,7 @@ router.isReady().then(() => {
 </script>
 ```
 
-## Alternative: Use CSS to Skip First Animation
+## 替代方案：使用 CSS 跳过首次动画
 
 ```vue
 <template>
@@ -126,16 +126,16 @@ router.isReady().then(() => {
   opacity: 0;
 }
 
-/* Skip animation on initial load */
+/* 在初始加载时跳过动画 */
 .skip-initial.fade-enter-active {
   transition: none;
 }
 </style>
 ```
 
-## Standard RouterView Transition Pattern
+## 标准 RouterView 过渡模式
 
-If you're fine with initial animation (often desired), use the standard pattern:
+如果你接受初始动画（通常期望），使用标准模式：
 
 ```vue
 <template>
@@ -157,7 +157,7 @@ If you're fine with initial animation (often desired), use the standard pattern:
   opacity: 0;
 }
 
-/* Route-specific transitions via meta */
+/* 通过 meta 的路由特定过渡 */
 .slide-enter-active,
 .slide-leave-active {
   transition: transform 0.3s ease;
@@ -183,11 +183,11 @@ const routes = [
   {
     path: '/about',
     component: About,
-    meta: { transition: 'slide' }  // Custom transition for this route
+    meta: { transition: 'slide' }  // 此路由的自定义过渡
   }
 ]
 ```
 
-## Reference
-- [Vue Router Transitions](https://router.vuejs.org/guide/advanced/transitions.html)
+## 参考资料
+- [Vue Router 过渡](https://router.vuejs.org/guide/advanced/transitions.html)
 - [Vue.js Transition appear](https://vuejs.org/guide/built-ins/transition.html#transition-on-appear)

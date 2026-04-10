@@ -1,56 +1,56 @@
 ---
-title: KeepAlive Component Best Practices
+title: KeepAlive 组件最佳实践
 impact: HIGH
-impactDescription: KeepAlive caches component instances; misuse causes stale data, memory growth, or unexpected lifecycle behavior
+impactDescription: KeepAlive 缓存组件实例；误用会导致陈旧数据、内存增长或意外的生命周期行为
 type: best-practice
 tags: [vue3, keepalive, cache, performance, router, dynamic-components]
 ---
 
-# KeepAlive Component Best Practices
+# KeepAlive 组件最佳实践
 
-**Impact: HIGH** - `<KeepAlive>` caches component instances instead of destroying them. Use it to preserve state across switches, but manage cache size and freshness explicitly to avoid memory growth or stale UI.
+**影响级别：高** - `<KeepAlive>` 缓存组件实例而不是销毁它们。使用它来在切换时保持状态，但显式管理缓存大小和新鲜度以避免内存增长或陈旧 UI。
 
-## Task List
+## 任务清单
 
-- Use KeepAlive only where state preservation improves UX
-- Set a reasonable `max` to cap cache size
-- Declare component names for include/exclude matching
-- Use `onActivated`/`onDeactivated` for cache-aware logic
-- Decide how and when cached views refresh their data
-- Avoid caching memory-heavy or security-sensitive views
+- 仅在状态保持能改善 UX 时使用 KeepAlive
+- 设置合理的 `max` 来限制缓存大小
+- 为 include/exclude 匹配声明组件名称
+- 使用 `onActivated`/`onDeactivated` 处理缓存感知逻辑
+- 决定缓存视图如何以及何时刷新数据
+- 避免缓存内存密集型或安全敏感的视图
 
-## When to Use KeepAlive
+## 何时使用 KeepAlive
 
-Use KeepAlive when switching between views where state should persist (tabs, multi-step forms, dashboards). Avoid it when each visit should start fresh.
+当在应该保持状态切换的视图之间使用 KeepAlive（标签页、多步骤表单、仪表板）。当每次访问应该重新开始时避免使用。
 
-**BAD:**
+**错误：**
 ```vue
 <template>
-  <!-- State resets on every switch -->
+  <!-- 每次切换时状态重置 -->
   <component :is="currentTab" />
 </template>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <template>
-  <!-- State preserved between switches -->
+  <!-- 切换之间保持状态 -->
   <KeepAlive>
     <component :is="currentTab" />
   </KeepAlive>
 </template>
 ```
 
-## When NOT to Use KeepAlive
+## 何时不使用 KeepAlive
 
-- Search or filter pages where users expect fresh results
-- Memory-heavy components (maps, large tables, media players)
-- Sensitive flows where data must be cleared on exit
-- Components with heavy background activity you cannot pause
+- 用户期望新结果的搜索或过滤页面
+- 内存密集型组件（地图、大型表格、媒体播放器）
+- 退出时必须清除数据的安全流程
+- 无法暂停的具有重后台活动的组件
 
-## Limit and Control the Cache
+## 限制和控制缓存
 
-Always cap cache size with `max` and restrict caching to specific components when possible.
+始终使用 `max` 限制缓存大小，并在可能时将缓存限制为特定组件。
 
 ```vue
 <template>
@@ -60,9 +60,9 @@ Always cap cache size with `max` and restrict caching to specific components whe
 </template>
 ```
 
-## Ensure Component Names Match include/exclude
+## 确保组件名称匹配 include/exclude
 
-`include` and `exclude` match the component `name` option. Explicitly set names for reliable caching.
+`include` 和 `exclude` 匹配组件的 `name` 选项。显式设置名称以获得可靠的缓存。
 
 ```vue
 <!-- TabA.vue -->
@@ -79,9 +79,9 @@ defineOptions({ name: 'TabA' })
 </template>
 ```
 
-## Cache Invalidation Strategies
+## 缓存失效策略
 
-Vue 3 has no direct API to remove a specific cached instance. Use keys or dynamic include/exclude to force refreshes.
+Vue 3 没有直接 API 来移除特定的缓存实例。使用 keys 或动态 include/exclude 强制刷新。
 
 ```vue
 <script setup>
@@ -102,9 +102,9 @@ function invalidateCache(view) {
 </template>
 ```
 
-## Lifecycle Hooks for Cached Components
+## 缓存组件的生命周期钩子
 
-Cached components are not destroyed on switch. Use activation hooks for refresh and cleanup.
+缓存组件在切换时不会销毁。使用激活钩子进行刷新和清理。
 
 ```vue
 <script setup>
@@ -120,9 +120,9 @@ onDeactivated(() => {
 </script>
 ```
 
-## Router Caching and Freshness
+## 路由缓存和新鲜度
 
-Decide whether navigation should show cached state or a fresh view. A common pattern is to key by route when params change.
+决定导航是显示缓存状态还是新鲜视图。一种常见模式是在参数更改时按路由作为 key。
 
 ```vue
 <template>
@@ -134,4 +134,4 @@ Decide whether navigation should show cached state or a fresh view. A common pat
 </template>
 ```
 
-If you want cache reuse but fresh data, refresh in `onActivated` and compare query/params before fetching.
+如果希望重用缓存但获取新数据，在 `onActivated` 中刷新，并在获取前比较 query/params。

@@ -1,76 +1,76 @@
 ---
-title: Test Components Using Blackbox Approach - Focus on Behavior Not Implementation
+title: 使用黑盒方法测试组件 - 关注行为而非实现
 impact: HIGH
-impactDescription: Implementation-aware tests become brittle and break during refactoring, leading to high maintenance burden
+impactDescription: 了解实现细节的测试在重构期间变得脆弱，导致高维护负担
 type: best-practice
 tags: [vue3, testing, component-testing, vitest, vue-test-utils, blackbox]
 ---
 
-# Test Components Using Blackbox Approach - Focus on Behavior Not Implementation
+# 使用黑盒方法测试组件 - 关注行为而非实现
 
-**Impact: HIGH** - Tests that rely on implementation details (internal state, private methods, component structure) break during refactoring even when functionality remains correct. This leads to false negatives and high test maintenance burden.
+**影响级别：高** - 依赖实现细节（内部状态、私有方法、组件结构）的测试在重构期间会中断，即使功能保持正确。这导致假阴性和高测试维护负担。
 
-Follow Kent C. Dodds' testing philosophy: "The more your tests resemble how your software is used, the more confidence they can give you."
+遵循 Kent C. Dodds 的测试理念："你的测试越像你的软件的使用方式，它们给你的信心就越多。"
 
-## Task Checklist
+## 任务清单
 
-- [ ] Test what the component does, not how it does it
-- [ ] Query elements by user-visible attributes (text, role, testid)
-- [ ] Simulate user interactions (click, type) rather than calling methods directly
-- [ ] Assert on rendered output, emitted events, and visible state changes
-- [ ] Avoid accessing component internal state or private methods
-- [ ] Use data-testid attributes for elements without semantic meaning
+- [ ] 测试组件做什么，而不是它怎么做
+- [ ] 通过用户可见的属性（文本、role、testid）查询元素
+- [ ] 模拟用户交互（click、type）而不是直接调用方法
+- [ ] 对渲染输出、发出事件和可见状态更改进行断言
+- [ ] 避免访问组件内部状态或私有方法
+- [ ] 为没有语义含义的元素使用 data-testid 属性
 
-**Incorrect:**
+**错误示例：**
 ```javascript
 import { mount } from '@vue/test-utils'
 import Counter from './Counter.vue'
 
-// BAD: Testing implementation details
+// 错误：测试实现细节
 test('counter increments', async () => {
   const wrapper = mount(Counter)
 
-  // Accessing internal state directly
+  // 直接访问内部状态
   expect(wrapper.vm.count).toBe(0)
 
-  // Calling internal method instead of simulating user action
+  // 调用内部方法而不是模拟用户操作
   wrapper.vm.increment()
 
-  // Checking internal state instead of visible output
+  // 检查内部状态而不是可见输出
   expect(wrapper.vm.count).toBe(1)
 })
 
-// BAD: Testing component structure
+// 错误：测试组件结构
 test('has increment button', () => {
   const wrapper = mount(Counter)
 
-  // Testing implementation detail - what if button becomes an anchor?
+  // 测试实现细节 - 如果按钮变成锚点怎么办？
   expect(wrapper.find('button').exists()).toBe(true)
 })
 ```
 
-**Correct:**
+**正确示例：**
 ```javascript
 import { mount } from '@vue/test-utils'
 import Counter from './Counter.vue'
 
-// CORRECT: Testing behavior like a user would
+// 正确：像用户一样测试行为
 test('counter displays updated value after clicking increment', async () => {
   const wrapper = mount(Counter, {
     props: { max: 10 }
   })
 
-  // Assert initial visible state
+  // 断言初始可见状态
   expect(wrapper.find('[data-testid="counter-value"]').text()).toContain('0')
 
-  // Simulate user action
+  // 模拟用户操作
   await wrapper.find('[data-testid="increment-button"]').trigger('click')
 
-  // Assert visible result
+  // 断言可见结果
   expect(wrapper.find('[data-testid="counter-value"]').text()).toContain('1')
 })
 
-// CORRECT: Testing emitted events (public API)
+// 正确：测试发出的事件（公共 API）
 test('emits change event with new value when incremented', async () => {
   const wrapper = mount(Counter)
 
@@ -81,17 +81,17 @@ test('emits change event with new value when incremented', async () => {
 })
 ```
 
-## Using @testing-library/vue for Better Blackbox Tests
+## 使用 @testing-library/vue 进行更好的黑盒测试
 
 ```javascript
 import { render, screen, fireEvent } from '@testing-library/vue'
 import Counter from './Counter.vue'
 
-// Testing Library encourages accessible, user-centric queries
+// Testing Library 鼓励可访问的、以用户为中心的查询
 test('increments counter on button click', async () => {
   render(Counter)
 
-  // Query by role - how screen readers see it
+  // 通过 role 查询 - 屏幕阅读器看到的方式
   const button = screen.getByRole('button', { name: /increment/i })
   const display = screen.getByText('0')
 
@@ -101,11 +101,11 @@ test('increments counter on button click', async () => {
 })
 ```
 
-## What to Test vs What Not to Test
+## 测试什么 vs 不测试什么
 
-### DO Test (Public Interface)
+### 应该测试（公共接口）
 ```javascript
-// Props affect rendered output
+// Props 影响渲染输出
 test('shows title from props', () => {
   const wrapper = mount(Card, {
     props: { title: 'Hello World' }
@@ -113,7 +113,7 @@ test('shows title from props', () => {
   expect(wrapper.text()).toContain('Hello World')
 })
 
-// Slots render correctly
+// Slots 正确渲染
 test('renders slot content', () => {
   const wrapper = mount(Card, {
     slots: { default: '<p>Slot content</p>' }
@@ -121,7 +121,7 @@ test('renders slot content', () => {
   expect(wrapper.text()).toContain('Slot content')
 })
 
-// Emitted events
+// 发出的事件
 test('emits close event when X clicked', async () => {
   const wrapper = mount(Modal)
   await wrapper.find('[data-testid="close-button"]').trigger('click')
@@ -129,16 +129,16 @@ test('emits close event when X clicked', async () => {
 })
 ```
 
-### DON'T Test (Implementation Details)
+### 不应该测试（实现细节）
 ```javascript
-// Don't test internal computed properties
-// Don't test internal methods
-// Don't test component options/setup internals
-// Don't test that specific child components are rendered (unless critical)
-// Don't rely exclusively on snapshot tests for correctness
+// 不要测试内部 computed 属性
+// 不要测试内部方法
+// 不要测试组件选项/setup 内部
+// 不要测试是否渲染了特定的子组件（除非关键）
+// 不要完全依赖快照测试来验证正确性
 ```
 
-## Reference
-- [Vue.js Testing Guide](https://vuejs.org/guide/scaling-up/testing)
-- [Vue Test Utils - Testing Philosophy](https://test-utils.vuejs.org/guide/)
-- [Testing Library Guiding Principles](https://testing-library.com/docs/guiding-principles)
+## 参考资料
+- [Vue.js 测试指南](https://vuejs.org/guide/scaling-up/testing)
+- [Vue Test Utils - 测试理念](https://test-utils.vuejs.org/guide/)
+- [Testing Library 指导原则](https://testing-library.com/docs/guiding-principles)

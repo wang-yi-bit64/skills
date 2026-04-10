@@ -1,25 +1,25 @@
 ---
-title: Scoped CSS Cannot Style Slot Content Directly
+title: 作用域 CSS 无法直接为插槽内容添加样式
 impact: HIGH
-impactDescription: Slot content receives the parent component's scope, not the child's, causing styles to fail unexpectedly
+impactDescription: 插槽内容接收父组件的作用域，而不是子组件的作用域，导致样式意外失效
 type: gotcha
-tags: [vue3, sfc, scoped-css, slots, deep-selector]
+tags: [vue3, sfc, 作用域css, 插槽, 深度选择器]
 ---
 
-# Scoped CSS Cannot Style Slot Content Directly
+# 作用域 CSS 无法直接为插槽内容添加样式
 
-**Impact: HIGH** - When a parent passes content through a slot, that content receives the parent component's scoped style attributes, not the child component's. This means the child component cannot style slot content with regular scoped CSS.
+**影响级别: HIGH** - 当父组件通过插槽传递内容时，该内容接收父组件的作用域样式属性，而不是子组件的。这意味着子组件无法使用常规作用域 CSS 为插槽内容添加样式。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `:deep()` selector in the wrapper component to style slot content
-- [ ] Alternatively, use `:slotted()` pseudo-selector to target slotted elements
-- [ ] For complex slot styling, consider using CSS modules or unscoped styles
-- [ ] Document expected slot content structure when styling assumptions exist
+- [ ] 在包装组件中使用 `:deep()` 选择器为插槽内容添加样式
+- [ ] 或者，使用 `:slotted()` 伪选择器来定位插槽元素
+- [ ] 对于复杂的插槽样式，考虑使用 CSS 模块或非作用域样式
+- [ ] 当存在样式假设时，记录预期的插槽内容结构
 
-**Problematic Code:**
+**有问题的代码：**
 ```vue
-<!-- Card.vue (child component) -->
+<!-- Card.vue（子组件） -->
 <template>
   <div class="card">
     <div class="card-body">
@@ -33,7 +33,7 @@ tags: [vue3, sfc, scoped-css, slots, deep-selector]
   padding: 1rem;
 }
 
-/* BAD: Won't apply to slot content! */
+/* 错误：不会应用到插槽内容！ */
 .card-body h2 {
   color: #333;
   margin-bottom: 0.5rem;
@@ -49,16 +49,16 @@ tags: [vue3, sfc, scoped-css, slots, deep-selector]
 <!-- Parent.vue -->
 <template>
   <Card>
-    <!-- This h2 and p won't be styled by Card's scoped CSS -->
+    <!-- 这些 h2 和 p 不会被 Card 的作用域 CSS 样式化 -->
     <h2>Card Title</h2>
     <p>Card description text.</p>
   </Card>
 </template>
 ```
 
-**Correct Code:**
+**正确的代码：**
 ```vue
-<!-- Card.vue - Using :slotted() -->
+<!-- Card.vue - 使用 :slotted() -->
 <template>
   <div class="card">
     <div class="card-body">
@@ -72,28 +72,28 @@ tags: [vue3, sfc, scoped-css, slots, deep-selector]
   padding: 1rem;
 }
 
-/* GOOD: :slotted() targets slot content */
-:slotted(h2) {
+/* 正确：:slotted() 定位插槽内容 */
+::slotted(h2) {
   color: #333;
   margin-bottom: 0.5rem;
 }
 
-:slotted(p) {
+::slotted(p) {
   color: #666;
 }
 </style>
 ```
 
-## Using :deep() Alternative
+## 使用 :deep() 替代方案
 
 ```vue
-<!-- Card.vue - Using :deep() -->
+<!-- Card.vue - 使用 :deep() -->
 <style scoped>
 .card-body {
   padding: 1rem;
 }
 
-/* :deep() also works for slot content */
+/* :deep() 同样适用于插槽内容 */
 .card-body :deep(h2) {
   color: #333;
 }
@@ -104,52 +104,52 @@ tags: [vue3, sfc, scoped-css, slots, deep-selector]
 </style>
 ```
 
-## Why This Happens
+## 为什么会出现这种情况
 
-Slot content is compiled in the parent component's scope:
+插槽内容在父组件的作用域中编译：
 
 ```vue
-<!-- Parent template compiles to: -->
+<!-- 父模板编译为：-->
 <Card>
   <h2 data-v-parent123>Card Title</h2>
   <p data-v-parent123>Card description</p>
 </Card>
 
-<!-- Card template compiles to: -->
+<!-- Card 模板编译为：-->
 <div class="card" data-v-card456>
   <div class="card-body" data-v-card456>
-    <slot />  <!-- Content inserted WITHOUT data-v-card456 -->
+    <slot />  <!-- 内容插入时没有 data-v-card456 -->
   </div>
 </div>
 ```
 
-The `<h2>` has `data-v-parent123`, but Card's scoped CSS expects `data-v-card456`.
+`<h2>` 有 `data-v-parent123`，但 Card 的作用域 CSS 期望 `data-v-card456`。
 
-## :slotted() vs :deep() for Slots
+## :slotted() 与 :deep() 用于插槽的比较
 
-Both work, but have subtle differences:
+两者都可以使用，但有细微差别：
 
 ```vue
 <style scoped>
-/* :slotted() - Specifically for slot content */
-/* Only targets direct slotted elements */
-:slotted(h2) {
+/* :slotted() - 专门用于插槽内容 */
+/* 只定位直接的插槽元素 */
+::slotted(h2) {
   color: blue;
 }
 
-/* :deep() - More general deep selector */
-/* Can target nested elements within slot content */
+/* :deep() - 更通用的深度选择器 */
+/* 可以定位插槽内容中的嵌套元素 */
 .card-body :deep(h2) {
   color: blue;
 }
 
-/* For nested elements in slot content, must use :deep() */
-:slotted(.wrapper h2) { }  /* Won't work for nested h2 */
-.card-body :deep(.wrapper h2) { }  /* Works for nested */
+/* 对于插槽内容中的嵌套元素，必须使用 :deep() */
+::slotted(.wrapper h2) { }  /* 嵌套的 h2 不生效 */
+.card-body :deep(.wrapper h2) { }  /* 嵌套的可以 */
 </style>
 ```
 
-## Combining with Named Slots
+## 与命名插槽结合使用
 
 ```vue
 <template>
@@ -167,7 +167,7 @@ Both work, but have subtle differences:
 </template>
 
 <style scoped>
-/* Style specific slot content */
+/* 为特定插槽内容添加样式 */
 .card-header :slotted(h1),
 .card-header :slotted(h2) {
   margin: 0;
@@ -184,27 +184,27 @@ Both work, but have subtle differences:
 </style>
 ```
 
-## Performance Tip: Use Classes
+## 性能提示：使用类
 
-Element selectors with `:slotted()` can be slower:
+元素选择器与 `:slotted()` 一起使用可能会较慢：
 
 ```vue
 <style scoped>
-/* SLOWER: Element selector */
-:slotted(p) {
+/* 较慢：元素选择器 */
+::slotted(p) {
   color: gray;
 }
 
-/* FASTER: Class selector */
-:slotted(.card-text) {
+/* 较快：类选择器 */
+::slotted(.card-text) {
   color: gray;
 }
 </style>
 ```
 
-## When to Use Unscoped Styles
+## 何时使用非作用域样式
 
-For complex slot styling, unscoped styles may be cleaner:
+对于复杂的插槽样式，非作用域样式可能更清晰：
 
 ```vue
 <template>
@@ -214,7 +214,7 @@ For complex slot styling, unscoped styles may be cleaner:
 </template>
 
 <style>
-/* Unscoped with unique prefix for complex content styling */
+/* 使用唯一前缀的非作用域样式来处理复杂内容 */
 .article-card h1,
 .article-card h2,
 .article-card h3 {
@@ -237,6 +237,7 @@ For complex slot styling, unscoped styles may be cleaner:
 </style>
 ```
 
-## Reference
-- [Vue.js Scoped CSS - Slotted Selectors](https://vuejs.org/api/sfc-css-features.html#slotted-selectors)
-- [Vue.js Deep Selectors](https://vuejs.org/api/sfc-css-features.html#deep-selectors)
+## 参考
+
+- [Vue.js 作用域 CSS - 插槽选择器](https://vuejs.org/api/sfc-css-features.html#slotted-selectors)
+- [Vue.js 深度选择器](https://vuejs.org/api/sfc-css-features.html#deep-selectors)

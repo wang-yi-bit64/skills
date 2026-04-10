@@ -1,17 +1,25 @@
-# Tailwind CSS Dynamic Class Generation
+---
+title: Tailwind CSS 动态类名生成
+impact: HIGH
+impactDescription: 动态生成的 Tailwind 类名无法被检测到，导致生产环境中样式缺失
+type: gotcha
+tags: [vue3, tailwind, css, 动态类名, 生产构建]
+---
 
-## Rule
+# Tailwind CSS 动态类名生成
 
-Never construct Tailwind CSS class names dynamically using string concatenation or template literals. Tailwind's build process cannot detect dynamically generated class names, causing styles to be missing in production.
+## 规则
 
-## Why This Matters
+永远不要使用字符串拼接或模板字面量动态构造 Tailwind CSS 类名。Tailwind 的构建过程无法检测动态生成的类名，导致生产环境中样式缺失。
 
-- Tailwind uses static analysis at build time to determine which CSS classes to include
-- Dynamically constructed class names (e.g., `bg-${color}-500`) are invisible to Tailwind's scanner
-- Classes work in development with JIT but fail silently in production builds
-- This is a common source of "it works locally but not in production" bugs
+## 为什么这很重要
 
-## Bad Code
+- Tailwind 在构建时使用静态分析来确定包含哪些 CSS 类
+- 动态构造的类名（例如 `bg-${color}-500`）对 Tailwind 的扫描器是不可见的
+- 类在开发中配合 JIT 可以工作，但在生产构建中会静默失败
+- 这是"本地工作但生产环境不工作"bug 的常见来源
+
+## 错误代码
 
 ```vue
 <script setup>
@@ -22,24 +30,24 @@ const props = defineProps({
 </script>
 
 <template>
-  <!-- WRONG: Tailwind cannot detect these classes -->
+  <!-- 错误：Tailwind 无法检测这些类 -->
   <div :class="`bg-${color}-500 text-${size}`">
     Content
   </div>
 
-  <!-- WRONG: String concatenation -->
+  <!-- 错误：字符串拼接 -->
   <div :class="'p-' + padding">
     Content
   </div>
 
-  <!-- WRONG: Template literal in array -->
+  <!-- 错误：数组中的模板字面量 -->
   <div :class="[`gap-x-${spacing}`]">
     Content
   </div>
 </template>
 ```
 
-## Good Code
+## 正确代码
 
 ```vue
 <script setup>
@@ -48,7 +56,7 @@ const props = defineProps({
   size: String
 })
 
-// Use a mapping object with complete class names
+// 使用映射对象，包含完整的类名
 const colorClasses = {
   red: 'bg-red-500',
   blue: 'bg-blue-500',
@@ -63,14 +71,14 @@ const sizeClasses = {
 </script>
 
 <template>
-  <!-- CORRECT: Full class names that Tailwind can detect -->
+  <!-- 正确：Tailwind 可以检测的完整类名 -->
   <div :class="[colorClasses[color], sizeClasses[size]]">
     Content
   </div>
 </template>
 ```
 
-## Using Conditional Objects
+## 使用条件对象
 
 ```vue
 <script setup>
@@ -80,7 +88,7 @@ const props = defineProps({
 </script>
 
 <template>
-  <!-- CORRECT: All class names are complete strings -->
+  <!-- 正确：所有类名都是完整字符串 -->
   <button :class="{
     'bg-blue-500 hover:bg-blue-600': variant === 'primary',
     'bg-gray-500 hover:bg-gray-600': variant === 'secondary',
@@ -91,9 +99,9 @@ const props = defineProps({
 </template>
 ```
 
-## Safelist for Truly Dynamic Classes
+## 安全列表用于真正动态的类
 
-If you must use dynamic classes, add them to Tailwind's safelist:
+如果你必须使用动态类，请将它们添加到 Tailwind 的安全列表中：
 
 ```javascript
 // tailwind.config.js
@@ -102,7 +110,7 @@ module.exports = {
     'bg-red-500',
     'bg-blue-500',
     'bg-green-500',
-    // Or use patterns (use sparingly - increases bundle size)
+    // 或使用模式（谨慎使用 - 增加包体积）
     {
       pattern: /bg-(red|blue|green)-(100|500|900)/
     }
@@ -110,19 +118,19 @@ module.exports = {
 }
 ```
 
-## Alternative: CSS Custom Properties
+## 替代方案：CSS 自定义属性
 
-For truly dynamic values, use CSS custom properties:
+对于真正动态的值，使用 CSS 自定义属性：
 
 ```vue
 <script setup>
 const props = defineProps({
-  customColor: String // Any hex color
+  customColor: String // 任何十六进制颜色
 })
 </script>
 
 <template>
-  <!-- Use CSS variable for truly dynamic values -->
+  <!-- 对真正动态的值使用 CSS 变量 -->
   <div
     class="dynamic-bg"
     :style="{ '--dynamic-color': customColor }"
@@ -138,7 +146,7 @@ const props = defineProps({
 </style>
 ```
 
-## References
+## 参考
 
-- [Tailwind CSS Dynamic Class Names](https://tailwindcss.com/docs/content-configuration#dynamic-class-names)
-- [Tailwind Safelist](https://tailwindcss.com/docs/content-configuration#safelisting-classes)
+- [Tailwind CSS 动态类名](https://tailwindcss.com/docs/content-configuration#dynamic-class-names)
+- [Tailwind 安全列表](https://tailwindcss.com/docs/content-configuration#safelisting-classes)

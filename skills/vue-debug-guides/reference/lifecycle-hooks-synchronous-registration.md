@@ -1,50 +1,50 @@
 ---
-title: Register Lifecycle Hooks Synchronously During Setup
+title: 在 Setup 期间同步注册生命周期钩子
 impact: HIGH
-impactDescription: Asynchronously registered lifecycle hooks will never execute
+impactDescription: 异步注册的生命周期钩子永远不会执行
 type: capability
 tags: [vue3, composition-api, lifecycle, onMounted, onUnmounted, async, setup]
 ---
 
-# Register Lifecycle Hooks Synchronously During Setup
+# 在 Setup 期间同步注册生命周期钩子
 
-**Impact: HIGH** - Lifecycle hooks registered asynchronously (e.g., inside setTimeout, after await) will never be called because Vue cannot associate them with the component instance. This leads to silent failures where expected initialization or cleanup code never runs.
+**影响等级：高** - 异步注册的生命周期钩子（例如在 setTimeout、await 之后）永远不会被调用，因为 Vue 无法将它们与组件实例关联。这导致静默失败，预期的初始化或清理代码永远不会运行。
 
-In Vue 3's Composition API, lifecycle hooks like `onMounted`, `onUnmounted`, `onUpdated`, etc. must be registered synchronously during component setup. The hook registration doesn't need to be lexically inside `setup()` or `<script setup>`, but the call stack must be synchronous and originate from within setup.
+在 Vue 3 的组合式 API 中，`onMounted`、`onUnmounted`、`onUpdated` 等生命周期钩子必须在组件 setup 期间同步注册。钩子注册不需要在词法上位于 `setup()` 或 `<script setup>` 内部，但调用栈必须是同步的，并源自 setup 内部。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Register all lifecycle hooks at the top level of setup() or `<script setup>`
-- [ ] Never register hooks inside setTimeout, setInterval, or Promise callbacks
-- [ ] When calling composables that use lifecycle hooks, call them synchronously
-- [ ] Hooks CAN be in external functions if called synchronously from setup
+- [ ] 在 setup() 或 `<script setup>` 的顶层注册所有生命周期钩子
+- [ ] 切勿在 setTimeout、setInterval 或 Promise 回调中注册钩子
+- [ ] 调用使用生命周期钩子的组合式函数时，同步调用
+- [ ] 如果从 setup 同步调用，钩子可以放在外部函数中
 
-**Incorrect:**
+**错误示例：**
 ```javascript
-// WRONG: Hook registered asynchronously - will NEVER execute
+// 错误：钩子异步注册 - 永远不会执行
 import { onMounted } from 'vue'
 
 export default {
   async setup() {
-    // After await, we're in a different call stack
+    // await 之后，我们在不同的调用栈中
     const data = await fetchInitialData()
 
-    // This hook will NOT be registered!
+    // 这个钩子不会被注册！
     onMounted(() => {
-      console.log('This will never run')
+      console.log('这永远不会运行')
     })
   }
 }
 ```
 
 ```javascript
-// WRONG: Hook registered in setTimeout - will NEVER execute
+// 错误：钩子在 setTimeout 中注册 - 永远不会执行
 import { onMounted } from 'vue'
 
 export default {
   setup() {
     setTimeout(() => {
-      // This is asynchronous - hook won't be registered!
+      // 这是异步的 - 钩子不会被注册！
       onMounted(() => {
         initializeChart()
       })
@@ -54,13 +54,13 @@ export default {
 ```
 
 ```javascript
-// WRONG: Hook registered in Promise callback
+// 错误：钩子在 Promise 回调中注册
 import { onMounted } from 'vue'
 
 export default {
   setup() {
     fetchConfig().then(() => {
-      // Asynchronous! This will silently fail
+      // 异步！这会静默失败
       onMounted(() => {
         applyConfig()
       })
@@ -69,18 +69,18 @@ export default {
 }
 ```
 
-**Correct:**
+**正确示例：**
 ```javascript
-// CORRECT: Hook registered synchronously at top level
+// 正确：钩子在顶层同步注册
 import { onMounted, ref } from 'vue'
 
 export default {
   setup() {
     const data = ref(null)
 
-    // Register hook synchronously FIRST
+    // 先同步注册钩子
     onMounted(async () => {
-      // Async operations are fine INSIDE the hook
+      // 钩子内部可以执行异步操作
       data.value = await fetchInitialData()
       initializeChart()
     })
@@ -91,13 +91,13 @@ export default {
 ```
 
 ```vue
-<!-- CORRECT: <script setup> - hooks at top level -->
+<!-- 正确：<script setup> - 钩子在顶层 -->
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
 
 const isReady = ref(false)
 
-// These are synchronous during script setup execution
+// 这些在 script setup 执行期间是同步的
 onMounted(() => {
   isReady.value = true
 })
@@ -109,11 +109,11 @@ onUnmounted(() => {
 ```
 
 ```javascript
-// CORRECT: Hook in external function called synchronously from setup
+// 正确：钩子在从 setup 同步调用的外部函数中
 import { onMounted, onUnmounted } from 'vue'
 
 function useWindowResize(callback) {
-  // This is fine - it's called synchronously from setup
+  // 这没问题 - 它是从 setup 同步调用的
   onMounted(() => {
     window.addEventListener('resize', callback)
   })
@@ -125,21 +125,21 @@ function useWindowResize(callback) {
 
 export default {
   setup() {
-    // Composable called synchronously - hooks will be registered
+    // 组合式函数被同步调用 - 钩子会被注册
     useWindowResize(handleResize)
   }
 }
 ```
 
-## Multiple Hooks Are Allowed
+## 允许注册多个钩子
 
 ```javascript
-// CORRECT: You can register the same hook multiple times
+// 正确：可以多次注册同一个钩子
 import { onMounted } from 'vue'
 
 export default {
   setup() {
-    // Both will run, in order of registration
+    // 两个都会运行，按注册顺序
     onMounted(() => {
       initializeA()
     })
@@ -151,6 +151,7 @@ export default {
 }
 ```
 
-## Reference
-- [Vue.js Lifecycle Hooks](https://vuejs.org/guide/essentials/lifecycle.html)
-- [Composition API Lifecycle Hooks](https://vuejs.org/api/composition-api-lifecycle.html)
+## 参考
+
+- [Vue.js 生命周期钩子](https://vuejs.org/guide/essentials/lifecycle.html)
+- [组合式 API 生命周期钩子](https://vuejs.org/api/composition-api-lifecycle.html)

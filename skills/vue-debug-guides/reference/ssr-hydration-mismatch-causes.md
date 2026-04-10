@@ -1,89 +1,89 @@
 ---
-title: Understand and Fix SSR Hydration Mismatches
+title: 理解和修复 SSR 水合不匹配
 impact: HIGH
-impactDescription: Hydration mismatches cause visual flickering, performance loss, and broken functionality
+impactDescription: 水合不匹配导致视觉闪烁、性能损失和功能损坏
 type: gotcha
-tags: [vue3, ssr, hydration, debugging, nuxt, server-side-rendering]
+tags: [vue3, ssr, 水合, 调试, nuxt, 服务端渲染]
 ---
 
-# Understand and Fix SSR Hydration Mismatches
+# 理解和修复 SSR 水合不匹配
 
-**Impact: HIGH** - Hydration mismatches occur when the HTML rendered on the client differs from what the server rendered. Vue attempts to recover by discarding and re-rendering mismatched nodes, causing performance degradation, visual flickering, and potentially broken event handlers.
+**影响级别: HIGH** - 水合不匹配发生在客户端渲染的 HTML 与服务器渲染的内容不同时。Vue 会尝试通过丢弃并重新渲染不匹配的节点来恢复，这会导致性能下降、视觉闪烁，以及可能破坏的事件处理程序。
 
-Understanding the common causes helps you prevent and debug these issues effectively.
+了解常见原因可以帮助你有效地预防和调试这些问题。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Validate HTML structure for proper nesting (no div in p, no nested a tags)
-- [ ] Move random value generation to onMounted or use seeded randoms
-- [ ] Format dates/times on client side only
-- [ ] Use `data-allow-mismatch` (Vue 3.5+) for intentional mismatches
-- [ ] Check for browser-modified HTML in dev tools
+- [ ] 验证 HTML 结构是否正确嵌套（div 不能在 p 内，a 标签不能嵌套）
+- [ ] 将随机值生成移到 onMounted 或使用种子随机数
+- [ ] 仅在客户端格式化日期/时间
+- [ ] 对于有意的的不匹配，使用 `data-allow-mismatch`（Vue 3.5+）
+- [ ] 在开发工具中检查浏览器修改的 HTML
 
-## Cause 1: Invalid HTML Nesting
+## 原因 1：无效的 HTML 嵌套
 
-Browsers auto-correct invalid HTML, creating different DOM than Vue expects.
+浏览器会自动纠正无效 HTML，创建与 Vue 期望不同的 DOM。
 
-**Incorrect:**
+**错误：**
 ```vue
 <template>
-  <!-- WRONG: <div> cannot be inside <p> -->
+  <!-- 错误：<div> 不能在 <p> 内部 -->
   <p>
     <div>This will break hydration</div>
   </p>
 
-  <!-- WRONG: <a> cannot be inside <a> -->
+  <!-- 错误：<a> 不能在 <a> 内部 -->
   <a href="/parent">
     <a href="/child">Nested link</a>
   </a>
 
-  <!-- WRONG: Block elements in inline elements -->
+  <!-- 错误：块级元素在行内元素中 -->
   <span>
     <div>Block in inline</div>
   </span>
 </template>
 ```
 
-Browser converts the first example to:
+浏览器会将第一个示例转换为：
 ```html
 <p></p>
 <div>This will break hydration</div>
 <p></p>
 ```
 
-**Correct:**
+**正确：**
 ```vue
 <template>
-  <!-- CORRECT: Use appropriate nesting -->
+  <!-- 正确：使用适当的嵌套 -->
   <div>
     <div>This works fine</div>
   </div>
 
-  <!-- CORRECT: Single link with event handling -->
+  <!-- 正确：带有事件处理的单一链接 -->
   <a href="/parent" @click="handleParentClick">
     <span @click.stop="handleChildClick">Nested action</span>
   </a>
 
-  <!-- CORRECT: Block element wrapper -->
+  <!-- 正确：块级元素包装器 -->
   <div>
     <div>Block in block</div>
   </div>
 </template>
 ```
 
-## Cause 2: Random Values in Render
+## 原因 2：渲染中的随机值
 
-Server and client generate different random values.
+服务器和客户端生成不同的随机值。
 
-**Incorrect:**
+**错误：**
 ```vue
 <template>
-  <!-- WRONG: Different ID on server vs client -->
+  <!-- 错误：服务器和客户端的 ID 不同 -->
   <div :id="'field-' + Math.random()">
     Form field
   </div>
 
-  <!-- WRONG: Random order differs -->
+  <!-- 错误：随机顺序不同 -->
   <div v-for="item in shuffledItems" :key="item.id">
     {{ item.name }}
   </div>
@@ -94,14 +94,14 @@ import { computed } from 'vue'
 
 const items = [/* ... */]
 
-// WRONG: Random shuffle runs differently on server and client
+// 错误：随机排序在服务器和客户端运行不同
 const shuffledItems = computed(() =>
   [...items].sort(() => Math.random() - 0.5)
 )
 </script>
 ```
 
-**Correct - Client-Only Random:**
+**正确 - 仅客户端随机：**
 ```vue
 <template>
   <div :id="fieldId">
@@ -118,19 +118,19 @@ import { ref, onMounted } from 'vue'
 
 const items = [/* ... */]
 
-// CORRECT: Start with deterministic value
+// 正确：从确定性值开始
 const fieldId = ref('field-default')
-const displayItems = ref(items) // Original order on server
+const displayItems = ref(items) // 服务器上的原始顺序
 
 onMounted(() => {
-  // Randomize only on client
+  // 仅在客户端随机化
   fieldId.value = 'field-' + Math.random().toString(36).slice(2)
   displayItems.value = [...items].sort(() => Math.random() - 0.5)
 })
 </script>
 ```
 
-**Correct - Seeded Random:**
+**正确 - 种子随机数：**
 ```javascript
 // utils/seededRandom.js
 export function createSeededRandom(seed) {
@@ -140,22 +140,22 @@ export function createSeededRandom(seed) {
   }
 }
 
-// Use same seed on server and client
-const seed = 12345 // Could be based on user ID, page, etc.
+// 在服务器和客户端使用相同的种子
+const seed = 12345 // 可以基于用户 ID、页面等
 const random = createSeededRandom(seed)
 ```
 
-## Cause 3: Timezone and Date Differences
+## 原因 3：时区和日期差异
 
-Server may be in different timezone than client.
+服务器可能与客户端处于不同时区。
 
-**Incorrect:**
+**错误：**
 ```vue
 <template>
-  <!-- WRONG: Server time != client time -->
+  <!-- 错误：服务器时间 != 客户端时间 -->
   <span>{{ new Date().toLocaleTimeString() }}</span>
 
-  <!-- WRONG: Server formats dates in server's timezone -->
+  <!-- 错误：服务器以服务器时区格式化日期 -->
   <span>{{ formatDate(article.createdAt) }}</span>
 </template>
 
@@ -166,13 +166,13 @@ function formatDate(date) {
 </script>
 ```
 
-**Correct:**
+**正确：**
 ```vue
 <template>
-  <!-- CORRECT: Render placeholder, update on client -->
+  <!-- 正确：渲染占位符，在客户端更新 -->
   <span>{{ displayTime || 'Loading...' }}</span>
 
-  <!-- CORRECT: Use UTC or defer to client -->
+  <!-- 正确：使用 UTC 或延迟到客户端 -->
   <span>{{ formattedDate }}</span>
 </template>
 
@@ -188,63 +188,63 @@ onMounted(() => {
   isClient.value = true
 })
 
-// CORRECT: Server renders UTC, client converts to local
+// 正确：服务器渲染 UTC，客户端转换为本地
 const formattedDate = computed(() => {
   if (!props.article?.createdAt) return ''
 
   if (isClient.value) {
-    // Client: user's local timezone
+    // 客户端：用户的本地时区
     return new Date(props.article.createdAt).toLocaleDateString()
   } else {
-    // Server: consistent UTC format
+    // 服务器：一致的 UTC 格式
     return new Date(props.article.createdAt).toISOString().split('T')[0]
   }
 })
 </script>
 ```
 
-## Cause 4: Browser Extensions and Modifications
+## 原因 4：浏览器扩展和修改
 
-Browser extensions can inject content into the DOM.
+浏览器扩展可以向 DOM 注入内容。
 
-**Mitigation:**
+**缓解措施：**
 ```vue
 <template>
-  <!-- Use data-allow-mismatch for areas extensions might modify -->
+  <!-- 对扩展可能修改的区域使用 data-allow-mismatch -->
   <head data-allow-mismatch>
     <title>{{ pageTitle }}</title>
   </head>
 </template>
 ```
 
-## Vue 3.5+ Suppressing Intentional Mismatches
+## Vue 3.5+ 抑制有意的的不匹配
 
 ```vue
 <template>
-  <!-- Suppress specific mismatch types -->
+  <!-- 抑制特定类型的不匹配 -->
   <div data-allow-mismatch="text">
     {{ clientOnlyText }}
   </div>
 
-  <!-- Suppress all mismatches for this element -->
+  <!-- 抑制此元素的所有不匹配 -->
   <div data-allow-mismatch>
     <ComplexClientComponent />
   </div>
 </template>
 ```
 
-Valid `data-allow-mismatch` values:
-- `text` - Text content mismatches
-- `children` - Child element mismatches
-- `class` - Class attribute mismatches
-- `style` - Style attribute mismatches
-- `attribute` - Other attribute mismatches
-- (no value) - All mismatches
+有效的 `data-allow-mismatch` 值：
+- `text` - 文本内容不匹配
+- `children` - 子元素不匹配
+- `class` - class 属性不匹配
+- `style` - style 属性不匹配
+- `attribute` - 其他属性不匹配
+- （无值）- 所有不匹配
 
-## Debugging Hydration Mismatches
+## 调试水合不匹配
 
 ```javascript
-// Enable detailed hydration mismatch warnings in development
+// 在开发中启用详细的水合不匹配警告
 // vite.config.js
 export default {
   define: {
@@ -257,7 +257,7 @@ export default {
 <script setup>
 import { onMounted } from 'vue'
 
-// Debug: Compare server HTML with client expectation
+// 调试：比较服务器 HTML 与客户端期望
 onMounted(() => {
   const serverHTML = document.getElementById('app').innerHTML
   console.log('Server rendered:', serverHTML)
@@ -265,16 +265,17 @@ onMounted(() => {
 </script>
 ```
 
-## Common Error Messages
+## 常见错误消息
 
-| Error | Likely Cause |
-|-------|--------------|
-| "Hydration text content mismatch" | Different text on server/client (dates, random) |
-| "Hydration children mismatch" | Invalid HTML nesting, conditional rendering |
-| "Hydration attribute mismatch" | Dynamic attributes with different values |
-| "Hydration node mismatch" | Completely different elements rendered |
+| 错误 | 可能原因 |
+|------|----------|
+| "Hydration text content mismatch" | 服务器/客户端文本不同（日期、随机数） |
+| "Hydration children mismatch" | 无效的 HTML 嵌套、条件渲染 |
+| "Hydration attribute mismatch" | 具有不同值的动态属性 |
+| "Hydration node mismatch" | 渲染的元素完全不同 |
 
-## Reference
-- [Vue.js SSR Guide - Hydration Mismatch](https://vuejs.org/guide/scaling-up/ssr.html#hydration-mismatch)
-- [Nuxt Hydration Best Practices](https://nuxt.com/docs/guide/best-practices/hydration)
+## 参考
+
+- [Vue.js SSR 指南 - 水合不匹配](https://vuejs.org/guide/scaling-up/ssr.html#hydration-mismatch)
+- [Nuxt 水合最佳实践](https://nuxt.com/docs/guide/best-practices/hydration)
 - [data-allow-mismatch RFC](https://github.com/vuejs/core/pull/9562)

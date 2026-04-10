@@ -1,22 +1,22 @@
 ---
-title: Non-Template Content Is Implicitly Default Slot Content
+title: 非模板内容隐式成为默认插槽内容
 impact: LOW
-impactDescription: Unexpected content placement when mixing named slots with loose content
+impactDescription: 在混合命名插槽和松散内容时出现意外的内容放置
 type: gotcha
-tags: [vue3, slots, named-slots, default-slot, implicit-behavior]
+tags: [vue3, 插槽, 命名插槽, 默认插槽, 隐式行为]
 ---
 
-# Non-Template Content Is Implicitly Default Slot Content
+# 非模板内容隐式成为默认插槽内容
 
-**Impact: LOW** - When using named slots, any top-level content not wrapped in a `<template>` tag is automatically treated as default slot content. This implicit behavior can cause confusion about where content will render.
+**影响级别: LOW** - 当使用命名插槽时，任何未包装在 `<template>` 标签中的顶层内容都会自动被视为默认插槽内容。这种隐式行为可能导致混淆，因为不清楚内容会渲染在哪里。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Understand that loose content goes to the default slot
-- [ ] Use explicit `<template #default>` when clarity matters
-- [ ] Keep slot content organization intentional
+- [ ] 理解松散内容会进入默认插槽
+- [ ] 当需要清晰度时使用显式 `<template #default>`
+- [ ] 保持插槽内容组织的有意性
 
-**The Implicit Behavior:**
+**隐式行为：**
 ```vue
 <script setup>
 import BaseLayout from './BaseLayout.vue'
@@ -28,7 +28,7 @@ import BaseLayout from './BaseLayout.vue'
       <h1>Page Title</h1>
     </template>
 
-    <!-- These are IMPLICITLY in the default slot -->
+    <!-- 这些隐式进入默认插槽 -->
     <p>First paragraph of main content.</p>
     <p>Second paragraph of main content.</p>
 
@@ -39,9 +39,9 @@ import BaseLayout from './BaseLayout.vue'
 </template>
 ```
 
-The two `<p>` elements are automatically placed in `<slot>` (the default slot) in the child component.
+两个 `<p>` 元素会自动放置在子组件的 `<slot>`（默认插槽）中。
 
-**Equivalent Explicit Version:**
+**等效的显式版本：**
 ```vue
 <template>
   <BaseLayout>
@@ -49,7 +49,7 @@ The two `<p>` elements are automatically placed in `<slot>` (the default slot) i
       <h1>Page Title</h1>
     </template>
 
-    <!-- Explicit default slot -->
+    <!-- 显式默认插槽 -->
     <template #default>
       <p>First paragraph of main content.</p>
       <p>Second paragraph of main content.</p>
@@ -62,9 +62,9 @@ The two `<p>` elements are automatically placed in `<slot>` (the default slot) i
 </template>
 ```
 
-## When Implicit Behavior Causes Confusion
+## 隐式行为导致混淆的情况
 
-**Scattered Content:**
+**分散的内容：**
 ```vue
 <template>
   <BaseLayout>
@@ -72,26 +72,26 @@ The two `<p>` elements are automatically placed in `<slot>` (the default slot) i
       <h1>Title</h1>
     </template>
 
-    <p>Content A</p>  <!-- Goes to default slot -->
+    <p>Content A</p>  <!-- 进入默认插槽 -->
 
     <template #sidebar>
       <nav>Navigation</nav>
     </template>
 
-    <p>Content B</p>  <!-- Also goes to default slot! -->
+    <p>Content B</p>  <!-- 也进入默认插槽！ -->
 
     <template #footer>
       <p>Footer</p>
     </template>
 
-    <p>Content C</p>  <!-- Also goes to default slot! -->
+    <p>Content C</p>  <!-- 也进入默认插槽！ -->
   </BaseLayout>
 </template>
 ```
 
-All three `<p>` elements end up in the default slot together, which may not be the intended order or grouping.
+所有三个 `<p>` 元素最终会一起进入默认插槽，这可能不是预期的顺序或分组。
 
-**Clearer with Explicit Default:**
+**使用显式默认更清晰：**
 ```vue
 <template>
   <BaseLayout>
@@ -116,16 +116,16 @@ All three `<p>` elements end up in the default slot together, which may not be t
 </template>
 ```
 
-## Best Practices
+## 最佳实践
 
-| Scenario | Recommendation |
-|----------|---------------|
-| Only default slot used | Implicit is fine |
-| Mixed named + default slots | Consider explicit `#default` |
-| Complex layouts | Always use explicit templates |
-| Team/shared codebase | Prefer explicit for clarity |
+| 场景 | 建议 |
+|------|------|
+| 只使用默认插槽 | 隐式即可 |
+| 混合命名 + 默认插槽 | 考虑使用显式 `#default` |
+| 复杂布局 | 始终使用显式模板 |
+| 团队/共享代码库 | 为清晰起见优先使用显式 |
 
-## The Child Component
+## 子组件
 
 ```vue
 <!-- BaseLayout.vue -->
@@ -140,7 +140,7 @@ All three `<p>` elements end up in the default slot together, which may not be t
     </aside>
 
     <main>
-      <!-- All implicit content ends up here -->
+      <!-- 所有隐式内容最终在这里 -->
       <slot></slot>
     </main>
 
@@ -151,5 +151,6 @@ All three `<p>` elements end up in the default slot together, which may not be t
 </template>
 ```
 
-## Reference
-- [Vue.js Slots - Named Slots](https://vuejs.org/guide/components/slots.html#named-slots)
+## 参考
+
+- [Vue.js 插槽 - 命名插槽](https://vuejs.org/guide/components/slots.html#named-slots)

@@ -1,23 +1,23 @@
 ---
-title: Use Deep Selectors for Styling Child Component Elements
+title: 使用深度选择器为子组件元素添加样式
 impact: HIGH
-impactDescription: Scoped styles cannot target elements inside child components without deep selectors, leading to silently broken styles
+impactDescription: 作用域样式无法在不使用深度选择器的情况下作用于子组件内部的元素，导致样式静默失效
 type: gotcha
-tags: [vue3, sfc, scoped-css, deep-selector, child-components]
+tags: [vue3, sfc, 作用域css, 深度选择器, 子组件]
 ---
 
-# Use Deep Selectors for Styling Child Component Elements
+# 使用深度选择器为子组件元素添加样式
 
-**Impact: HIGH** - When using scoped CSS in Vue SFCs, styles do not penetrate into child components. Without using deep selectors (`:deep()`), your styles will silently fail to apply to elements rendered by child components or third-party libraries.
+**影响级别: HIGH** - 在 Vue SFC 中使用作用域 CSS 时，样式不会穿透到子组件内部。不使用深度选择器（`:deep()`），你的样式将静默地无法应用于子组件或第三方库渲染的元素。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `:deep()` selector to style elements inside child components
-- [ ] Never use deprecated `>>>` or `/deep/` selectors (Vue 3 only supports `:deep()`)
-- [ ] Scope deep selectors to a parent class when possible to limit impact
-- [ ] Consider using unscoped styles or CSS modules for heavily nested styling
+- [ ] 使用 `:deep()` 选择器为子组件内部的元素添加样式
+- [ ] 切勿使用已弃用的 `>>>` 或 `/deep/` 选择器（Vue 3 只支持 `:deep()`）
+- [ ] 尽可能将深度选择器作用域限制在父类上以限制影响范围
+- [ ] 对于深度嵌套的样式，考虑使用非作用域样式或 CSS 模块
 
-**Problematic Code:**
+**有问题的代码：**
 ```vue
 <template>
   <div class="container">
@@ -26,7 +26,7 @@ tags: [vue3, sfc, scoped-css, deep-selector, child-components]
 </template>
 
 <style scoped>
-/* BAD: These styles won't apply to elements inside ThirdPartyDatePicker */
+/* 错误：这些样式不会应用到 ThirdPartyDatePicker 内部的元素 */
 .container .date-input {
   border-color: blue;
 }
@@ -37,7 +37,7 @@ tags: [vue3, sfc, scoped-css, deep-selector, child-components]
 </style>
 ```
 
-**Correct Code:**
+**正确的代码：**
 ```vue
 <template>
   <div class="container">
@@ -46,7 +46,7 @@ tags: [vue3, sfc, scoped-css, deep-selector, child-components]
 </template>
 
 <style scoped>
-/* GOOD: Use :deep() to style child component elements */
+/* 正确：使用 :deep() 为子组件元素添加样式 */
 .container :deep(.date-input) {
   border-color: blue;
 }
@@ -55,68 +55,68 @@ tags: [vue3, sfc, scoped-css, deep-selector, child-components]
   background: white;
 }
 
-/* Also correct: deep selector at root level */
-:deep(.date-picker-wrapper) {
+/* 同样正确：根级深度选择器 */
+::deep(.date-picker-wrapper) {
   padding: 1rem;
 }
 </style>
 ```
 
-## How Scoped CSS Works
+## 作用域 CSS 的工作原理
 
-Vue scoped CSS adds a unique data attribute to all elements in the component's template and appends it to CSS selectors:
+Vue 作用域 CSS 通过为组件模板中的所有元素添加唯一的数据属性，并将该属性附加到 CSS 选择器：
 
 ```vue
-<!-- Template output -->
+<!-- 模板输出 -->
 <div class="container" data-v-7ba5bd90>
-  <!-- Child component elements DON'T get data-v-7ba5bd90 -->
+  <!-- 子组件元素没有 data-v-7ba5bd90 -->
   <div class="date-input">...</div>
 </div>
 ```
 
 ```css
-/* Generated scoped CSS */
+/* 生成的作用域 CSS */
 .container[data-v-7ba5bd90] .date-input[data-v-7ba5bd90] { ... }
-/* ^ This won't match because .date-input doesn't have the attribute */
+/* ^ 这不会匹配，因为 .date-input 没有该属性 */
 ```
 
-## Vue 3 Deep Selector Syntax
+## Vue 3 深度选择器语法
 
 ```vue
 <style scoped>
-/* Vue 3 recommended syntax */
+/* Vue 3 推荐语法 */
 .parent :deep(.child-class) {
   color: red;
 }
 
-/* DEPRECATED - don't use these in Vue 3 */
-.parent >>> .child-class { }   /* Won't work in SCSS */
-.parent /deep/ .child-class { } /* Deprecated */
-.parent ::v-deep .child-class { } /* Old syntax */
+/* 已弃用 - 不要在 Vue 3 中使用这些 */
+.parent >>> .child-class { }   /* 在 SCSS 中不生效 */
+.parent /deep/ .child-class { } /* 已弃用 */
+.parent ::v-deep .child-class { } /* 旧语法 */
 </style>
 ```
 
-## Scoping Deep Selectors for Safety
+## 为安全起见作用域化深度选择器
 
-Always scope `:deep()` to a parent selector to limit its reach:
+始终将 `:deep()` 作用域化到父选择器上以限制其影响范围：
 
 ```vue
 <style scoped>
-/* BAD: Affects ALL .btn elements in child components globally */
-:deep(.btn) {
+/* 错误：全局影响子组件中的所有 .btn 元素 */
+::deep(.btn) {
   background: blue;
 }
 
-/* GOOD: Only affects .btn inside .my-component */
+/* 正确：只影响 .my-component 内部的 .btn */
 .my-component :deep(.btn) {
   background: blue;
 }
 </style>
 ```
 
-## Child Component Root Element Exception
+## 子组件根元素例外
 
-Note: A child component's root element IS affected by parent scoped CSS. This is intentional for layout purposes:
+注意：子组件的根元素会受到父组件作用域 CSS 的影响。这是为布局目的而设计的：
 
 ```vue
 <!-- Parent.vue -->
@@ -125,7 +125,7 @@ Note: A child component's root element IS affected by parent scoped CSS. This is
 </template>
 
 <style scoped>
-/* This WILL work - targets child's root element */
+/* 这会生效 - 目标是子组件的根元素 */
 .styled-child {
   margin: 1rem;
   border: 1px solid gray;
@@ -133,24 +133,25 @@ Note: A child component's root element IS affected by parent scoped CSS. This is
 </style>
 ```
 
-## Performance Consideration
+## 性能考虑
 
-Using `:deep()` with element selectors can be slower:
+将 `:deep()` 与元素选择器一起使用可能会较慢：
 
 ```vue
 <style scoped>
-/* SLOWER: Element selector with deep */
+/* 较慢：带深度选择器的元素选择器 */
 .container :deep(p) {
   color: red;
 }
 
-/* FASTER: Class selector with deep */
+/* 较快：带深度选择器的类选择器 */
 .container :deep(.paragraph) {
   color: red;
 }
 </style>
 ```
 
-## Reference
-- [Vue.js Scoped CSS - Deep Selectors](https://vuejs.org/api/sfc-css-features.html#deep-selectors)
-- [Vue Loader Scoped CSS](https://vue-loader.vuejs.org/guide/scoped-css.html)
+## 参考
+
+- [Vue.js 作用域 CSS - 深度选择器](https://vuejs.org/api/sfc-css-features.html#deep-selectors)
+- [Vue Loader 作用域 CSS](https://vue-loader.vuejs.org/guide/scoped-css.html)

@@ -1,28 +1,28 @@
 ---
-title: Unmount Hooks May Not Fire Inside Transitions During Fast Replacement
+title: 快速替换时过渡内部的卸载钩子可能不会触发
 impact: MEDIUM
-impactDescription: Components inside transitions can be destroyed without unmount hooks firing under race conditions
+impactDescription: 在竞态条件下，过渡内部的组件可能在没有触发卸载钩子的情况下被销毁
 type: gotcha
 tags: [vue3, lifecycle, transition, onUnmounted, unmounted, cleanup, race-condition]
 ---
 
-# Unmount Hooks May Not Fire Inside Transitions During Fast Replacement
+# 快速替换时过渡内部的卸载钩子可能不会触发
 
-**Impact: MEDIUM** - When a component inside a `<transition>` is replaced by another component during the transition's loading phase, the unmount hooks (`onBeforeUnmount`, `onUnmounted`) may not be called even though the component is removed from the DOM. This can cause memory leaks and resource leaks from unclean side effects.
+**影响程度：中等** - 当过渡加载阶段期间，过渡内部的组件被另一个组件替换时，卸载钩子（`onBeforeUnmount`、`onUnmounted`）可能不会被调用，即使组件已从 DOM 中移除。这可能导致内存泄漏和未清理副作用导致的资源泄漏。
 
-This is a known edge case that occurs when the timing is specific - if a parent component with a child inside a transition is replaced while the child is still mounting. The child's mount hooks fire, but unmount hooks never do.
+这是一个已知的边缘情况，发生时机比较特殊——如果带有过渡内部子组件的父组件在子组件仍在挂载时被替换，子组件的挂载钩子会触发，但卸载钩子永远不会执行。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Be aware that unmount hooks are not 100% guaranteed inside transitions
-- [ ] For critical cleanup, consider alternative cleanup strategies
-- [ ] Use `mode="out-in"` on transitions to ensure old component fully unmounts before new mounts
-- [ ] For essential resources, consider cleanup at parent component level
-- [ ] Test component replacement scenarios during development
+- [ ] 注意卸载钩子在过渡内部不是 100% 可靠的
+- [ ] 对于关键清理操作，考虑替代清理策略
+- [ ] 使用 `mode="out-in"` 确保旧组件在新组件挂载前完全卸载
+- [ ] 对于关键资源，考虑在父组件级别进行清理
+- [ ] 在开发过程中测试组件替换场景
 
-**Problematic Scenario:**
+**问题场景：**
 ```vue
-<!-- Parent component with lazy-loaded child in transition -->
+<!-- 带有过渡中懒加载子组件的父组件 -->
 <template>
   <transition>
     <Suspense>
@@ -33,29 +33,28 @@ This is a known edge case that occurs when the timing is specific - if a parent 
 ```
 
 ```javascript
-// Child component - unmount hooks may not fire if parent changes quickly
+// 子组件 - 如果父组件快速变化，卸载钩子可能不会触发
 export default {
   setup() {
     const socket = new WebSocket('wss://example.com')
 
     onMounted(() => {
-      console.log('Mounted - this will run')
+      console.log('已挂载 - 这会执行')
       socket.connect()
     })
 
     onUnmounted(() => {
-      // WARNING: This may NOT run if component is inside transition
-      // and parent navigates away during mounting phase!
-      console.log('Unmounted - might not run')
+      // 警告：如果组件在过渡内部，且父组件在挂载阶段导航离开，这可能不会执行！
+      console.log('已卸载 - 可能不会执行')
       socket.close()
     })
   }
 }
 ```
 
-**Safer Patterns:**
+**更安全的模式：**
 ```vue
-<!-- SAFER: Use out-in mode to ensure proper sequencing -->
+<!-- 更安全：使用 out-in 模式确保正确的执行顺序 -->
 <template>
   <transition mode="out-in">
     <component :is="currentComponent" :key="currentKey" />
@@ -64,31 +63,31 @@ export default {
 ```
 
 ```javascript
-// SAFER: Cleanup at parent level for critical resources
-// Parent component
+// 更安全：关键资源在父组件级别进行清理
+// 父组件
 export default {
   setup() {
     const childSocket = ref(null)
 
-    // Parent controls resource lifecycle
+    // 父组件控制资源生命周期
     provide('registerSocket', (socket) => {
       childSocket.value = socket
     })
 
     onUnmounted(() => {
-      // Parent ensures cleanup even if child unmount hook doesn't fire
+      // 即使子组件卸载钩子未触发，父组件也确保清理
       childSocket.value?.close()
     })
   }
 }
 
-// Child component
+// 子组件
 export default {
   setup() {
     const registerSocket = inject('registerSocket')
     const socket = new WebSocket('wss://example.com')
 
-    // Register with parent for backup cleanup
+    // 向父组件注册以便备份清理
     registerSocket(socket)
 
     onMounted(() => {
@@ -96,14 +95,14 @@ export default {
     })
 
     onUnmounted(() => {
-      socket.close() // Still attempt cleanup here
+      socket.close() // 仍然尝试在此处清理
     })
   }
 }
 ```
 
 ```javascript
-// SAFER: Use AbortController pattern for cancellable operations
+// 更安全：使用 AbortController 模式处理可取消的操作
 export default {
   setup() {
     const abortController = new AbortController()
@@ -119,31 +118,31 @@ export default {
     })
 
     onUnmounted(() => {
-      // If this doesn't fire, request continues but response is ignored
-      // Not a memory leak - just potentially wasted network call
+      // 如果这没有触发，请求会继续但响应会被忽略
+      // 不是内存泄漏 - 只是可能浪费了网络请求
       abortController.abort()
     })
   }
 }
 ```
 
-## Testing for This Issue
+## 测试此问题
 
 ```javascript
-// Test by rapidly switching components during async loading
+// 在异步加载期间快速切换组件来测试
 async function testUnmountHooks() {
-  // Mount component A (has async setup)
+  // 挂载组件 A（具有异步 setup）
   await mountComponent('A')
 
-  // Immediately switch to B before A finishes mounting
+  // 在 A 完成挂载前立即切换到 B
   await mountComponent('B')
 
-  // Check if A's unmount hooks fired
-  // They may not have!
+  // 检查 A 的卸载钩子是否触发
+  // 它们可能没有！
 }
 ```
 
-## Reference
+## 参考资料
 - [Vue.js GitHub Issue #6260](https://github.com/vuejs/core/issues/6260)
-- [Vue.js Transition](https://vuejs.org/guide/built-ins/transition.html)
-- [Vue.js Lifecycle Hooks](https://vuejs.org/guide/essentials/lifecycle.html)
+- [Vue.js 过渡](https://vuejs.org/guide/built-ins/transition.html)
+- [Vue.js 生命周期钩子](https://vuejs.org/guide/essentials/lifecycle.html)

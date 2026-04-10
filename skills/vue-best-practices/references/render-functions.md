@@ -1,27 +1,27 @@
 ---
-title: Render Function Patterns and Performance
+title: 渲染函数模式和性能
 impact: MEDIUM
-impactDescription: Render functions require explicit patterns for lists, events, v-model, and performance to stay correct and maintainable
+impactDescription: 渲染函数需要明确的模式用于列表、事件、v-model 和性能以保持正确和可维护
 type: best-practice
 tags: [vue3, render-function, h, v-model, directives, performance, jsx]
 ---
 
-# Render Function Patterns and Performance
+# 渲染函数模式和性能
 
-**Impact: MEDIUM** - Render functions are powerful but opt out of template compiler optimizations. Use them intentionally and apply the key patterns below to keep output correct and performant.
+**影响级别：中等** - 渲染函数功能强大但选择退出模板编译器优化。有意使用它们并应用以下关键模式以保持输出正确和高效。
 
-## Task List
+## 任务清单
 
-- Prefer templates; use render functions only when templates cannot express the logic
-- Always add stable keys when rendering lists with `h()`/JSX
-- Use `withModifiers` / `withKeys` for event modifiers
-- Implement `v-model` via `modelValue` + `onUpdate:modelValue`
-- Apply custom directives with `withDirectives`
-- Use functional components for stateless presentational UI
+- 优先使用模板；仅在模板无法表达逻辑时使用渲染函数
+- 使用 `h()`/JSX 渲染列表时始终添加稳定的 key
+- 使用 `withModifiers` / `withKeys` 处理事件修饰符
+- 通过 `modelValue` + `onUpdate:modelValue` 实现 `v-model`
+- 使用 `withDirectives` 应用自定义指令
+- 为无状态展示 UI 使用函数式组件
 
-## Prefer templates over render functions
+## 优先使用模板而不是渲染函数
 
-**BAD:**
+**错误：**
 ```vue
 <script setup>
 import { h, ref } from 'vue'
@@ -31,7 +31,7 @@ const render = () => h('div', `Count: ${count.value}`)
 </script>
 ```
 
-**GOOD:**
+**正确：**
 ```vue
 <script setup>
 import { ref } from 'vue'
@@ -44,9 +44,9 @@ const count = ref(0)
 </template>
 ```
 
-## Always add keys for list rendering
+## 始终为列表渲染添加 key
 
-**BAD:**
+**错误：**
 ```javascript
 import { h, ref } from 'vue'
 
@@ -61,7 +61,7 @@ export default {
 }
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 import { h, ref } from 'vue'
 
@@ -76,9 +76,9 @@ export default {
 }
 ```
 
-## Use `withModifiers` / `withKeys` for event modifiers
+## 使用 `withModifiers` / `withKeys` 处理事件修饰符
 
-**BAD:**
+**错误：**
 ```javascript
 import { h } from 'vue'
 
@@ -94,7 +94,7 @@ export default {
 }
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 import { h, withModifiers, withKeys } from 'vue'
 
@@ -115,9 +115,9 @@ export default {
 }
 ```
 
-## Implement `v-model` explicitly
+## 显式实现 `v-model`
 
-**BAD:**
+**错误：**
 ```javascript
 import { h, ref } from 'vue'
 import CustomInput from './CustomInput.vue'
@@ -130,7 +130,7 @@ export default {
 }
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 import { h, ref } from 'vue'
 import CustomInput from './CustomInput.vue'
@@ -146,9 +146,9 @@ export default {
 }
 ```
 
-## Use `withDirectives` for custom directives
+## 使用 `withDirectives` 处理自定义指令
 
-**BAD:**
+**错误：**
 ```javascript
 import { h } from 'vue'
 
@@ -161,7 +161,7 @@ export default {
 }
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 import { h, withDirectives } from 'vue'
 
@@ -174,9 +174,9 @@ export default {
 }
 ```
 
-## Prefer functional components for stateless UI
+## 为无状态 UI 优先使用函数式组件
 
-**BAD:**
+**错误：**
 ```javascript
 import { h } from 'vue'
 
@@ -187,7 +187,7 @@ export default {
 }
 ```
 
-**GOOD:**
+**正确：**
 ```javascript
 import { h } from 'vue'
 

@@ -1,37 +1,37 @@
 ---
-title: Template Refs Are Null Until Mounted
+title: 模板 Ref 在挂载前为 null
 impact: HIGH
-impactDescription: Accessing template ref before mount or after unmount causes runtime errors
+impactDescription: 在挂载前访问模板 ref 或卸载后访问会导致运行时错误
 type: gotcha
 tags: [vue3, typescript, template-refs, lifecycle, null-safety]
 ---
 
-# Template Refs Are Null Until Mounted
+# 模板 Ref 在挂载前为 null
 
-**Impact: HIGH** - Template refs have an initial value of `null` and remain null until the component mounts. They can also become null again if the referenced element is removed by `v-if`. Always account for this in TypeScript with union types and optional chaining.
+**影响程度：高** - 模板 ref 的初始值为 `null`，在组件挂载前一直保持为 null。如果被引用元素被 `v-if` 移除，它们也可能再次变为 null。在 TypeScript 中始终使用联合类型和可选链来处理这种情况。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always type template refs with `| null` union
-- [ ] Only access refs inside `onMounted` or after
-- [ ] Use optional chaining (`?.`) when accessing ref properties
-- [ ] Handle `v-if` scenarios where ref can become null again
-- [ ] Consider using `useTemplateRef` in Vue 3.5+
+- [ ] 始终使用 `| null` 联合类型为模板 ref 添加类型
+- [ ] 仅在 `onMounted` 或之后访问 ref
+- [ ] 访问 ref 属性时使用可选链（`?.`）
+- [ ] 处理 ref 可能再次变为 null 的 `v-if` 场景
+- [ ] 考虑在 Vue 3.5+ 中使用 `useTemplateRef`
 
-## The Problem
+## 问题
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
 
-// WRONG: Doesn't account for null
+// 错误：没有考虑 null
 const inputRef = ref<HTMLInputElement>()
 
-// WRONG: Will crash if accessed before mount
-inputRef.value.focus()  // Error: Cannot read properties of null
+// 错误：如果在挂载前访问会崩溃
+inputRef.value.focus()  // 错误：无法读取 null 的属性
 
-// WRONG: Accessed in setup, element doesn't exist yet
-console.log(inputRef.value.value)  // Error!
+// 错误：在 setup 中访问，元素尚不存在
+console.log(inputRef.value.value)  // 错误！
 </script>
 
 <template>
@@ -39,21 +39,21 @@ console.log(inputRef.value.value)  // Error!
 </template>
 ```
 
-## The Solution
+## 解决方案
 
 ```vue
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 
-// CORRECT: Include null in the type
+// 正确：在类型中包含 null
 const inputRef = ref<HTMLInputElement | null>(null)
 
-// CORRECT: Access in onMounted when DOM exists
+// 正确：在 DOM 存在时的 onMounted 中访问
 onMounted(() => {
-  inputRef.value?.focus()  // Safe with optional chaining
+  inputRef.value?.focus()  // 使用可选链是安全的
 })
 
-// CORRECT: Guard before accessing
+// 正确：访问前进行守卫检查
 function focusInput() {
   if (inputRef.value) {
     inputRef.value.focus()
@@ -66,15 +66,15 @@ function focusInput() {
 </template>
 ```
 
-## Vue 3.5+: useTemplateRef
+## Vue 3.5+：useTemplateRef
 
-Vue 3.5 introduces `useTemplateRef` with better type inference:
+Vue 3.5 引入了 `useTemplateRef`，具有更好的类型推断：
 
 ```vue
 <script setup lang="ts">
 import { useTemplateRef, onMounted } from 'vue'
 
-// Type is automatically inferred for static refs
+// 对于静态 ref，类型会自动推断
 const inputRef = useTemplateRef<HTMLInputElement>('input')
 
 onMounted(() => {
@@ -87,9 +87,9 @@ onMounted(() => {
 </template>
 ```
 
-## Handling v-if Scenarios
+## 处理 v-if 场景
 
-Refs can become `null` when elements are conditionally rendered:
+当元素被条件渲染时，ref 可能变为 `null`：
 
 ```vue
 <script setup lang="ts">
@@ -98,47 +98,47 @@ import { ref, watch } from 'vue'
 const showModal = ref(false)
 const modalRef = ref<HTMLDivElement | null>(null)
 
-// WRONG: Assuming ref always exists after first mount
+// 错误：假设 ref 在首次挂载后始终存在
 function closeModal() {
-  modalRef.value.classList.remove('open')  // May be null!
+  modalRef.value.classList.remove('open')  // 可能为 null！
 }
 
-// CORRECT: Always guard access
+// 正确：始终守卫访问
 function closeModal() {
   modalRef.value?.classList.remove('open')
 }
 
-// CORRECT: Watch for ref changes
+// 正确：监听 ref 变化
 watch(modalRef, (newRef) => {
   if (newRef) {
-    // Modal element just mounted
+    // Modal 元素刚刚挂载
     newRef.focus()
   }
-  // If null, modal was unmounted
+  // 如果为 null，modal 已卸载
 })
 </script>
 
 <template>
   <div v-if="showModal" ref="modalRef" class="modal">
-    Modal content
+    Modal 内容
   </div>
 </template>
 ```
 
-## Component Refs
+## 组件 Ref
 
-For component refs, use `InstanceType`:
+对于组件 ref，使用 `InstanceType`：
 
 ```vue
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import ChildComponent from './ChildComponent.vue'
 
-// Component ref with null
+// 带 null 的组件 ref
 const childRef = ref<InstanceType<typeof ChildComponent> | null>(null)
 
 onMounted(() => {
-  // Access exposed methods/properties
+  // 访问暴露的方法/属性
   childRef.value?.exposedMethod()
 })
 </script>
@@ -148,13 +148,13 @@ onMounted(() => {
 </template>
 ```
 
-Remember: Child components must use `defineExpose` to expose methods:
+记住：子组件必须使用 `defineExpose` 来暴露方法：
 
 ```vue
 <!-- ChildComponent.vue -->
 <script setup lang="ts">
 function exposedMethod() {
-  console.log('Called from parent')
+  console.log('从父组件调用')
 }
 
 defineExpose({
@@ -163,7 +163,7 @@ defineExpose({
 </script>
 ```
 
-## Multiple Refs with v-for
+## v-for 中的多个 Ref
 
 ```vue
 <script setup lang="ts">
@@ -171,14 +171,14 @@ import { ref, onMounted } from 'vue'
 
 const items = ref(['a', 'b', 'c'])
 
-// Array of refs for v-for
+// v-for 的 ref 数组
 const itemRefs = ref<(HTMLLIElement | null)[]>([])
 
 onMounted(() => {
-  // Access specific item
+  // 访问特定项
   itemRefs.value[0]?.focus()
 
-  // Iterate safely
+  // 安全迭代
   itemRefs.value.forEach(el => {
     el?.classList.add('mounted')
   })
@@ -198,9 +198,9 @@ onMounted(() => {
 </template>
 ```
 
-## Async Operations and Refs
+## 异步操作和 Ref
 
-Be careful with async operations:
+异步操作要小心：
 
 ```vue
 <script setup lang="ts">
@@ -209,12 +209,12 @@ import { ref, onMounted } from 'vue'
 const containerRef = ref<HTMLDivElement | null>(null)
 
 onMounted(async () => {
-  // containerRef.value exists here
+  // containerRef.value 在这里存在
 
   await fetchData()
 
-  // CAREFUL: Component might have unmounted during await
-  // Always re-check before accessing
+  // 小心：组件可能在 await 期间已卸载
+  // 访问前始终重新检查
   if (containerRef.value) {
     containerRef.value.scrollTop = 0
   }
@@ -222,28 +222,28 @@ onMounted(async () => {
 </script>
 ```
 
-## Type Guard Pattern
+## 类型守卫模式
 
-Create a reusable type guard for cleaner code:
+为更清晰的代码创建一个可复用的类型守卫：
 
 ```typescript
 // utils/refs.ts
 export function assertRef<T>(
   ref: Ref<T | null>,
-  message = 'Ref is not available'
+  message = 'Ref 不可用'
 ): asserts ref is Ref<T> {
   if (ref.value === null) {
     throw new Error(message)
   }
 }
 
-// Usage in component
+// 组件中的用法
 function mustFocus() {
-  assertRef(inputRef, 'Input element not mounted')
-  inputRef.value.focus()  // TypeScript knows it's not null here
+  assertRef(inputRef, '输入元素未挂载')
+  inputRef.value.focus()  // TypeScript 知道这里不是 null
 }
 ```
 
-## Reference
-- [Vue.js TypeScript with Composition API - Template Refs](https://vuejs.org/guide/typescript/composition-api.html#typing-template-refs)
-- [Vue.js Template Refs](https://vuejs.org/guide/essentials/template-refs.html)
+## 参考资料
+- [Vue.js TypeScript 与组合式 API - 模板 Refs](https://vuejs.org/guide/typescript/composition-api.html#typing-template-refs)
+- [Vue.js 模板 Refs](https://vuejs.org/guide/essentials/template-refs.html)

@@ -1,43 +1,43 @@
 ---
-title: Use useTemplateRef for Template Refs in Vue 3.5+
+title: 在 Vue 3.5+ 中使用 useTemplateRef 处理模板 Refs
 impact: MEDIUM
-impactDescription: Legacy ref pattern is error-prone due to name matching requirement
+impactDescription: 传统 ref 模式因名称匹配要求容易出错
 type: best-practice
 tags: [vue3, vue35, template-refs, useTemplateRef, composition-api]
 ---
 
-# Use useTemplateRef for Template Refs in Vue 3.5+
+# 在 Vue 3.5+ 中使用 useTemplateRef 处理模板 Refs
 
-**Impact: MEDIUM** - Before Vue 3.5, template refs required declaring a `ref()` with a name exactly matching the template's ref attribute. This fragile connection breaks silently during refactoring. Vue 3.5's `useTemplateRef()` eliminates this issue with explicit binding and better TypeScript support.
+**影响程度：中等** - 在 Vue 3.5 之前，模板 refs 需要声明一个 `ref()`，其名称必须与模板中 ref 属性的值完全匹配。这种脆弱的连接在重构时可能会静默断开。Vue 3.5 的 `useTemplateRef()` 通过显式绑定和更好的 TypeScript 支持消除了这个问题。
 
-The legacy pattern causes no errors or warnings when names don't match - the ref simply stays null, leading to confusing debugging sessions.
+传统模式在名称不匹配时不会产生错误或警告——ref 只是静默保持为 null，导致令人困惑的调试过程。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `useTemplateRef('ref-name')` in Vue 3.5+ projects
-- [ ] The first argument must exactly match the ref attribute value in the template
-- [ ] IDE support provides auto-completion for available ref names
-- [ ] TypeScript automatically infers the element type
+- [ ] 在 Vue 3.5+ 项目中使用 `useTemplateRef('ref-name')`
+- [ ] 第一个参数必须与模板中 ref 属性值完全匹配
+- [ ] IDE 支持为可用的 ref 名称提供自动补全
+- [ ] TypeScript 自动推断元素类型
 
-**Incorrect (Legacy Pattern):**
+**错误（传统模式）：**
 ```vue
 <script setup>
 import { ref, onMounted } from 'vue'
 
-// FRAGILE: Variable name MUST match template ref value exactly
+// 脆弱：变量名必须与模板 ref 值完全匹配
 const input = ref(null)
 
-// DANGER: After refactoring, names may not match
-const inputElement = ref(null) // Renamed variable...
+// 危险：重构后名称可能不匹配
+const inputElement = ref(null) // 变量已重命名...
 
 onMounted(() => {
-  // NO ERROR - just silently null!
-  inputElement.value?.focus() // Does nothing
+  // 没有错误 - 只是静默为 null！
+  inputElement.value?.focus() // 什么都不做
 })
 </script>
 
 <template>
-  <!-- But template still uses old name -->
+  <!-- 但模板仍使用旧名称 -->
   <input ref="input" />
 </template>
 ```
@@ -46,22 +46,22 @@ onMounted(() => {
 <script setup>
 import { ref } from 'vue'
 
-// TYPO: 'inupt' instead of 'input' - no warning!
+// 拼写错误：'inupt' 而不是 'input' - 没有警告！
 const inupt = ref(null)
 </script>
 
 <template>
   <input ref="input" />
-  <!-- inupt.value will always be null -->
+  <!-- inupt.value 永远是 null -->
 </template>
 ```
 
-**Correct (Vue 3.5+):**
+**正确（Vue 3.5+）：**
 ```vue
 <script setup>
 import { useTemplateRef, onMounted } from 'vue'
 
-// CORRECT: Explicit binding - argument matches template ref
+// 正确：显式绑定 - 参数匹配模板 ref
 const inputElement = useTemplateRef('my-input')
 
 onMounted(() => {
@@ -70,7 +70,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- ref name is explicitly connected via useTemplateRef argument -->
+  <!-- ref 名称通过 useTemplateRef 参数显式连接 -->
   <input ref="my-input" />
 </template>
 ```
@@ -79,17 +79,17 @@ onMounted(() => {
 <script setup>
 import { useTemplateRef, onMounted } from 'vue'
 
-// BENEFITS:
-// 1. Variable name is independent of ref attribute
-// 2. IDE auto-completes available ref names
-// 3. TypeScript infers correct element type
-// 4. Typos in argument cause visible errors
+// 好处：
+// 1. 变量名与 ref 属性独立
+// 2. IDE 自动补全可用的 ref 名称
+// 3. TypeScript 推断正确的元素类型
+// 4. 参数中的拼写错误会导致可见错误
 
 const searchInput = useTemplateRef('search-box')
 const submitButton = useTemplateRef('submit-btn')
 
 onMounted(() => {
-  // TypeScript knows these are HTMLInputElement and HTMLButtonElement
+  // TypeScript 知道这些是 HTMLInputElement 和 HTMLButtonElement
   searchInput.value?.focus()
   submitButton.value?.disabled = false
 })
@@ -97,23 +97,23 @@ onMounted(() => {
 
 <template>
   <input ref="search-box" type="search" />
-  <button ref="submit-btn">Submit</button>
+  <button ref="submit-btn">提交</button>
 </template>
 ```
 
-## Limitation: v-for Refs
+## 限制：v-for Refs
 
-`useTemplateRef()` does **NOT** work with `v-for` refs. You must use the legacy `ref()` pattern for collecting multiple element references in a loop.
+`useTemplateRef()` **不能**与 `v-for` refs 一起使用。循环中收集多个元素引用时必须使用传统的 `ref()` 模式。
 
 ```vue
 <script setup>
 import { ref, onMounted } from 'vue'
 
-// CORRECT: Legacy pattern required for v-for refs
+// v-for refs 需要传统模式
 const itemRefs = ref([])
 
 onMounted(() => {
-  // itemRefs.value is an array of DOM elements
+  // itemRefs.value 是 DOM 元素数组
   itemRefs.value.forEach(el => {
     console.log(el.textContent)
   })
@@ -129,30 +129,30 @@ onMounted(() => {
 </template>
 ```
 
-**Why this limitation exists:** When using `v-for`, Vue populates the ref with an array of elements. The `useTemplateRef()` API was designed for single element references and does not support the array population mechanism that `v-for` requires.
+**为什么存在此限制：** 使用 `v-for` 时，Vue 会用元素数组填充 ref。`useTemplateRef()` API 是为单个元素引用设计的，不支持 `v-for` 所需的数组填充机制。
 
-## Migration Guide
+## 迁移指南
 
 ```vue
-<!-- BEFORE (Vue < 3.5) -->
+<!-- 之前（Vue < 3.5） -->
 <script setup>
 import { ref } from 'vue'
-const myElement = ref(null) // Name must match template
+const myElement = ref(null) // 名称必须匹配模板
 </script>
 <template>
   <div ref="myElement"></div>
 </template>
 
-<!-- AFTER (Vue 3.5+) -->
+<!-- 之后（Vue 3.5+） -->
 <script setup>
 import { useTemplateRef } from 'vue'
-const element = useTemplateRef('my-element') // Any variable name
+const element = useTemplateRef('my-element') // 任意变量名
 </script>
 <template>
   <div ref="my-element"></div>
 </template>
 ```
 
-## Reference
-- [Vue.js Template Refs - Composition API](https://vuejs.org/guide/essentials/template-refs.html#accessing-the-refs)
-- [Vue 3.5 Release Notes](https://blog.vuejs.org/posts/vue-3-5)
+## 参考资料
+- [Vue.js 模板 Refs - 组合式 API](https://vuejs.org/guide/essentials/template-refs.html#accessing-the-refs)
+- [Vue 3.5 发布说明](https://blog.vuejs.org/posts/vue-3-5)

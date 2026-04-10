@@ -1,25 +1,25 @@
 ---
-title: Wrap Mutable Default Values in Factory Functions
+title: 将可变默认值包装在工厂函数中
 impact: HIGH
-impactDescription: Without factory functions, all component instances share the same mutable reference causing cross-contamination bugs
+impactDescription: 没有工厂函数，所有组件实例共享相同的可变引用，导致交叉污染 bug
 type: gotcha
 tags: [vue3, typescript, props, withDefaults, mutable-types]
 ---
 
-# Wrap Mutable Default Values in Factory Functions
+# 将可变默认值包装在工厂函数中
 
-**Impact: HIGH** - When using `withDefaults()` with type-based props declaration, default values for mutable types (arrays and objects) MUST be wrapped in factory functions. Without this, all component instances share the same reference, causing bugs where modifying the prop in one instance affects all others.
+**影响级别: HIGH** - 当使用基于类型的 props 声明的 `withDefaults()` 时，可变类型（数组和对象）的默认值必须包装在工厂函数中。否则，所有组件实例共享相同的引用，导致在一个实例中修改 prop 会影响所有其他实例的 bug。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always wrap array defaults in factory functions: `() => []`
-- [ ] Always wrap object defaults in factory functions: `() => ({})`
-- [ ] Primitive types (string, number, boolean) do NOT need factory functions
-- [ ] Review existing components for this pattern
+- [ ] 始终将数组默认值包装在工厂函数中：`() => []`
+- [ ] 始终将对象默认值包装在工厂函数中：`() => ({})`
+- [ ] 原始类型（string、number、boolean）不需要工厂函数
+- [ ] 检查现有组件是否有此模式
 
-## The Problem: Shared Mutable References
+## 问题：共享可变引用
 
-**WRONG - Shared reference across instances:**
+**错误 - 实例间共享引用：**
 ```vue
 <script setup lang="ts">
 interface Props {
@@ -28,29 +28,29 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  items: ['default'],           // WRONG! All instances share this array
-  config: { theme: 'light' }    // WRONG! All instances share this object
+  items: ['default'],           // 错误！所有实例共享此数组
+  config: { theme: 'light' }   // 错误！所有实例共享此对象
 })
 </script>
 ```
 
-When you have multiple instances of this component:
+当你有多个此组件的实例时：
 ```vue
 <template>
-  <!-- Both share the SAME items array! -->
+  <!-- 两个实例共享同一个 items 数组！ -->
   <MyComponent ref="comp1" />
   <MyComponent ref="comp2" />
 </template>
 
 <script setup>
-// If comp1 modifies its items, comp2's items change too!
-comp1.value.items.push('new item')  // comp2 also has 'new item' now
+// 如果 comp1 修改其 items，comp2 的 items 也会改变！
+comp1.value.items.push('new item')  // comp2 现在也有 'new item'
 </script>
 ```
 
-## The Solution: Factory Functions
+## 解决方案：工厂函数
 
-**CORRECT - Unique instance per component:**
+**正确 - 每个组件实例唯一：**
 ```vue
 <script setup lang="ts">
 interface Props {
@@ -60,28 +60,28 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  items: () => ['default'],                      // Factory function!
-  config: () => ({ theme: 'light' }),            // Factory function!
-  nested: () => ({ data: { values: [] } })       // Factory function!
+  items: () => ['default'],                      // 工厂函数！
+  config: () => ({ theme: 'light' }),           // 工厂函数！
+  nested: () => ({ data: { values: [] } })      // 工厂函数！
 })
 </script>
 ```
 
-## When Factory Functions Are Required
+## 何时需要工厂函数
 
-| Type | Factory Required | Example Default |
-|------|-----------------|-----------------|
-| `string` | No | `'hello'` |
-| `number` | No | `42` |
-| `boolean` | No | `false` |
-| `string[]` | **Yes** | `() => []` |
-| `number[]` | **Yes** | `() => [1, 2, 3]` |
-| `object` | **Yes** | `() => ({})` |
-| `Map` | **Yes** | `() => new Map()` |
-| `Set` | **Yes** | `() => new Set()` |
-| `Date` | **Yes** | `() => new Date()` |
+| 类型 | 需要工厂函数 | 示例默认值 |
+|------|-------------|------------|
+| `string` | 否 | `'hello'` |
+| `number` | 否 | `42` |
+| `boolean` | 否 | `false` |
+| `string[]` | **是** | `() => []` |
+| `number[]` | **是** | `() => [1, 2, 3]` |
+| `object` | **是** | `() => ({})` |
+| `Map` | **是** | `() => new Map()` |
+| `Set` | **是** | `() => new Set()` |
+| `Date` | **是** | `() => new Date()` |
 
-## Complete Example
+## 完整示例
 
 ```vue
 <script setup lang="ts">
@@ -91,12 +91,12 @@ interface User {
 }
 
 interface Props {
-  // Primitives - no factory needed
+  // 原始类型 - 不需要工厂函数
   title?: string
   count?: number
   disabled?: boolean
 
-  // Mutable types - factory required
+  // 可变类型 - 需要工厂函数
   items?: string[]
   users?: User[]
   metadata?: Record<string, unknown>
@@ -104,12 +104,12 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  // Primitives
+  // 原始类型
   title: 'Default Title',
   count: 0,
   disabled: false,
 
-  // Mutable types with factory functions
+  // 可变类型使用工厂函数
   items: () => [],
   users: () => [],
   metadata: () => ({}),
@@ -118,9 +118,9 @@ const props = withDefaults(defineProps<Props>(), {
 </script>
 ```
 
-## Vue 3.5+ Reactive Props Destructure
+## Vue 3.5+ 响应式 Props 解构
 
-Vue 3.5 introduces reactive props destructure, which handles this automatically:
+Vue 3.5 引入了响应式 props 解构，它会自动处理这个问题：
 
 ```vue
 <script setup lang="ts">
@@ -129,43 +129,43 @@ interface Props {
   config?: { theme: string }
 }
 
-// Vue 3.5+ - defaults work correctly without explicit factory functions
+// Vue 3.5+ - 默认值无需显式工厂函数即可正确工作
 const {
-  items = ['default'],        // Each instance gets its own array
-  config = { theme: 'light' } // Each instance gets its own object
+  items = ['default'],        // 每个实例获得自己的数组
+  config = { theme: 'light' } // 每个实例获得自己的对象
 } = defineProps<Props>()
 </script>
 ```
 
-Note: Under the hood, Vue 3.5 handles the instance isolation for you.
+注意：在底层，Vue 3.5 为你处理了实例隔离。
 
-## Common Bug Pattern
+## 常见 Bug 模式
 
-This bug often appears in list/table components:
+此 bug 经常出现在列表/表格组件中：
 
 ```vue
-<!-- ListItem.vue - BUGGY -->
+<!-- ListItem.vue - 有 Bug -->
 <script setup lang="ts">
 interface Props {
   selectedRows?: number[]
 }
 
-// All ListItems share the same selectedRows array!
+// 所有 ListItem 共享相同的 selectedRows 数组！
 const props = withDefaults(defineProps<Props>(), {
-  selectedRows: []  // BUG: Missing factory function
+  selectedRows: []  // Bug: 缺少工厂函数
 })
 </script>
 ```
 
-Users report: "Selecting a row in one table selects it in all tables!"
+用户报告："在一个表格中选择一行会在所有表格中选择它！"
 
-**Fix:**
+**修复：**
 ```typescript
 const props = withDefaults(defineProps<Props>(), {
-  selectedRows: () => []  // Now each instance has its own array
+  selectedRows: () => []  // 现在每个实例都有自己的数组
 })
 ```
 
-## Reference
-- [Vue.js TypeScript with Composition API - Default Props](https://vuejs.org/guide/typescript/composition-api.html#props-default-values)
-- [Vue RFC - Reactive Props Destructure](https://github.com/vuejs/rfcs/discussions/502)
+## 参考资料
+- [Vue.js TypeScript 与组合式 API - 默认 Props](https://vuejs.org/guide/typescript/composition-api.html#props-default-values)
+- [Vue RFC - 响应式 Props 解构](https://github.com/vuejs/rfcs/discussions/502)

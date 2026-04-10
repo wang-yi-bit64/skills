@@ -1,25 +1,25 @@
 ---
-title: Use flush post for watchEffect with Template Refs
+title: 对带模板 Ref 的 watchEffect 使用 flush post
 impact: MEDIUM
-impactDescription: Default watchEffect runs before DOM updates, causing refs to be out of sync
+impactDescription: 默认 watchEffect 在 DOM 更新前运行，导致 refs 不同步
 type: gotcha
-tags: [vue3, watchEffect, template-refs, flush, dom-timing]
+tags: [vue3, watchEffect, 模板ref, flush, dom时机]
 ---
 
-# Use flush post for watchEffect with Template Refs
+# 对带模板 Ref 的 watchEffect 使用 flush: 'post'
 
-**Impact: MEDIUM** - By default, `watchEffect` runs before the DOM is updated. When watching template refs, this means the effect may run with stale or null ref values. Use `flush: 'post'` to ensure the effect runs after DOM updates when refs are current.
+**影响级别: MEDIUM** - 默认情况下，`watchEffect` 在 DOM 更新之前运行。当监视模板 refs 时，这意味着效果可能用过时或 null 的 ref 值运行。使用 `flush: 'post'` 来确保效果在 DOM 更新后运行，此时 refs 是当前的。
 
-This timing issue is particularly confusing because the watcher runs, but the ref doesn't yet reflect the current DOM state.
+这个时序问题特别令人困惑，因为监听器运行了，但 ref 还没有反映当前的 DOM 状态。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Use `{ flush: 'post' }` when watchEffect accesses template refs
-- [ ] Alternatively, use `watchPostEffect` helper for cleaner syntax
-- [ ] Still include null checks as refs can be unmounted
-- [ ] Consider using `watch` with explicit ref watching instead
+- [ ] 当 watchEffect 访问模板 refs 时使用 `{ flush: 'post' }`
+- [ ] 或者，使用 `watchPostEffect` 帮助函数获得更简洁的语法
+- [ ] 仍然包含 null 检查，因为 refs 可能被卸载
+- [ ] 考虑改用带显式 ref 监视的 `watch`
 
-**Incorrect:**
+**错误：**
 ```vue
 <script setup>
 import { ref, watchEffect } from 'vue'
@@ -27,12 +27,12 @@ import { ref, watchEffect } from 'vue'
 const inputEl = ref(null)
 const text = ref('')
 
-// WRONG: Runs BEFORE DOM update - ref may be null or stale
+// 错误：在 DOM 更新前运行 - ref 可能是 null 或过时的
 watchEffect(() => {
-  // On first run: inputEl.value is null (DOM not rendered yet)
-  // On updates: May reference old element state
+  // 首次运行时：inputEl.value 是 null（DOM 尚未渲染）
+  // 更新时：可能引用旧元素状态
   if (inputEl.value) {
-    console.log('Input value:', inputEl.value.value) // Stale!
+    console.log('Input value:', inputEl.value.value) // 过时！
     inputEl.value.focus()
   }
 })
@@ -50,9 +50,9 @@ import { ref, watchEffect } from 'vue'
 const items = ref([1, 2, 3])
 const itemRefs = ref([])
 
-// WRONG: Refs array not yet populated when this runs
+// 错误：Refs 数组尚未填充时运行
 watchEffect(() => {
-  console.log('Number of refs:', itemRefs.value.length) // Always 0!
+  console.log('Number of refs:', itemRefs.value.length) // 始终为 0！
 })
 </script>
 
@@ -63,7 +63,7 @@ watchEffect(() => {
 </template>
 ```
 
-**Correct:**
+**正确：**
 ```vue
 <script setup>
 import { ref, watchEffect } from 'vue'
@@ -71,10 +71,10 @@ import { ref, watchEffect } from 'vue'
 const inputEl = ref(null)
 const text = ref('')
 
-// CORRECT: flush: 'post' runs AFTER DOM update
+// 正确：flush: 'post' 在 DOM 更新后运行
 watchEffect(() => {
   if (inputEl.value) {
-    console.log('Input value:', inputEl.value.value) // Current!
+    console.log('Input value:', inputEl.value.value) // 当前的！
     inputEl.value.focus()
   }
 }, { flush: 'post' })
@@ -92,7 +92,7 @@ import { ref, watchPostEffect } from 'vue'
 const inputEl = ref(null)
 const showInput = ref(true)
 
-// CORRECT: watchPostEffect is shorthand for flush: 'post'
+// 正确：watchPostEffect 是 flush: 'post' 的简写
 watchPostEffect(() => {
   if (inputEl.value) {
     inputEl.value.focus()
@@ -111,14 +111,14 @@ import { ref, watch, onMounted } from 'vue'
 
 const inputEl = ref(null)
 
-// ALTERNATIVE: Use watch on the ref directly
+// 替代：直接监视 ref
 watch(inputEl, (el) => {
   if (el) {
     el.focus()
   }
 }, { flush: 'post' })
 
-// ALTERNATIVE: For one-time setup, onMounted is sufficient
+// 替代：一次性设置，onMounted 足够
 onMounted(() => {
   inputEl.value?.focus()
 })
@@ -133,10 +133,10 @@ onMounted(() => {
 <script setup>
 import { useTemplateRef, watchPostEffect } from 'vue'
 
-// Vue 3.5+ with useTemplateRef
+// Vue 3.5+ 使用 useTemplateRef
 const input = useTemplateRef('my-input')
 
-// CORRECT: watchPostEffect with useTemplateRef
+// 正确：带 useTemplateRef 的 watchPostEffect
 watchPostEffect(() => {
   input.value?.focus()
 })
@@ -147,30 +147,31 @@ watchPostEffect(() => {
 </template>
 ```
 
-## Flush Options Explained
+## 刷新选项解释
 
 ```javascript
-// Default: 'pre' - runs before DOM update
-watchEffect(() => { ... }) // Same as { flush: 'pre' }
+// 默认：'pre' - 在 DOM 更新前运行
+watchEffect(() => { ... }) // 同 { flush: 'pre' }
 
-// 'post' - runs after DOM update (use for refs)
+// 'post' - 在 DOM 更新后运行（用于 refs）
 watchEffect(() => { ... }, { flush: 'post' })
-watchPostEffect(() => { ... }) // Shorthand
+watchPostEffect(() => { ... }) // 简写
 
-// 'sync' - runs synchronously (rarely needed, can cause issues)
+// 'sync' - 同步运行（很少需要，可能导致问题）
 watchEffect(() => { ... }, { flush: 'sync' })
-watchSyncEffect(() => { ... }) // Shorthand
+watchSyncEffect(() => { ... }) // 简写
 ```
 
-## When to Use Each Flush Mode
+## 何时使用每种刷新模式
 
-| Scenario | Recommended Flush |
-|----------|-------------------|
-| Accessing template refs | `post` |
-| Reading updated DOM | `post` |
-| Triggering before render | `pre` (default) |
-| Performance-critical sync updates | `sync` (with caution) |
+| 场景 | 推荐的刷新 |
+|------|-----------|
+| 访问模板 refs | `post` |
+| 读取更新的 DOM | `post` |
+| 在渲染前触发 | `pre`（默认） |
+| 性能关键的同步更新 | `sync`（谨慎使用） |
 
-## Reference
-- [Vue.js Watchers - Callback Flush Timing](https://vuejs.org/guide/essentials/watchers.html#callback-flush-timing)
+## 参考
+
+- [Vue.js 监听器 - 回调刷新时机](https://vuejs.org/guide/essentials/watchers.html#callback-flush-timing)
 - [Vue.js watchEffect API](https://vuejs.org/api/reactivity-core.html#watcheffect)

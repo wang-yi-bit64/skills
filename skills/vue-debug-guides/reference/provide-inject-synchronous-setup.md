@@ -1,50 +1,50 @@
 ---
-title: Provide Must Be Called Synchronously During Setup
+title: Provide 必须在 Setup 期间同步调用
 impact: HIGH
-impactDescription: Calling provide() asynchronously or conditionally may fail silently or cause inconsistent injection behavior
+impactDescription: 异步调用或条件调用 provide() 可能静默失败或导致不一致的注入行为
 type: gotcha
 tags: [vue3, provide-inject, composition-api, async, setup]
 ---
 
-# Provide Must Be Called Synchronously During Setup
+# Provide 必须在 Setup 期间同步调用
 
-**Impact: HIGH** - The `provide()` function must be called synchronously during the component's `setup()` phase. Calling it asynchronously (inside callbacks, promises, or after await) will fail silently, and descendant components will not receive the provided value.
+**影响等级：高** - `provide()` 函数必须在组件的 `setup()` 阶段同步调用。异步调用（回调内、Promise 内或 await 后）会静默失败，后代组件将不会收到提供的值。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Always call `provide()` at the top level of `setup()` or `<script setup>`
-- [ ] Never call `provide()` inside async callbacks or after await statements
-- [ ] For async data, provide a ref first, then update its value later
-- [ ] Use immediate `provide()` with reactive containers for dynamic data
+- [ ] 始终在 `setup()` 或 `<script setup>` 的顶层调用 `provide()`
+- [ ] 切勿在异步回调或 await 语句之后调用 `provide()`
+- [ ] 对于异步数据，先提供一个 ref，然后再更新其值
+- [ ] 对于动态数据，使用立即 `provide()` 和响应式容器
 
-## The Gotcha: Async Provide Fails Silently
+## 问题：异步 Provide 静默失败
 
-**Wrong - Provide after async operation:**
+**错误 - 在异步操作后 Provide：**
 ```vue
 <script setup>
 import { provide } from 'vue'
 
-// WRONG: provide() called after await - will NOT work
+// 错误：provide() 在 await 后调用 - 不会工作
 onMounted(async () => {
   const userData = await fetchUser()
-  provide('user', userData) // Silent failure!
+  provide('user', userData) // 静默失败！
 })
 </script>
 ```
 
-**Wrong - Provide inside callback:**
+**错误 - 在回调中 Provide：**
 ```vue
 <script setup>
 import { provide } from 'vue'
 
-// WRONG: provide() inside callback - will NOT work
+// 错误：provide() 在回调中 - 不会工作
 setTimeout(() => {
-  provide('config', { theme: 'dark' }) // Silent failure!
+  provide('config', { theme: 'dark' }) // 静默失败！
 }, 0)
 </script>
 ```
 
-**Wrong - Provide after await in setup:**
+**错误 - 在 setup 中 await 后 Provide：**
 ```vue
 <script setup>
 import { provide } from 'vue'
@@ -52,19 +52,19 @@ import { provide } from 'vue'
 const response = await fetch('/api/config')
 const config = await response.json()
 
-// WRONG: This is after an await, setup context may be lost
-provide('config', config) // May not work reliably
+// 错误：这在 await 之后，setup 上下文可能丢失
+provide('config', config) // 可能不能可靠工作
 </script>
 ```
 
-## Solution: Provide Synchronously, Update Async
+## 解决方案：同步 Provide，异步更新
 
-**Correct - Provide ref immediately, update later:**
+**正确 - 立即提供，稍后更新：**
 ```vue
 <script setup>
 import { provide, ref, onMounted } from 'vue'
 
-// Provide immediately with initial value
+// 立即用初始值提供
 const user = ref(null)
 const isLoading = ref(true)
 const error = ref(null)
@@ -75,7 +75,7 @@ provide('userState', {
   error
 })
 
-// Update the ref values asynchronously
+// 稍后异步更新 ref 值
 onMounted(async () => {
   try {
     const userData = await fetchUser()
@@ -98,15 +98,15 @@ const { user, isLoading, error } = inject('userState')
 </script>
 
 <template>
-  <div v-if="isLoading">Loading...</div>
-  <div v-else-if="error">Error: {{ error.message }}</div>
-  <div v-else>Welcome, {{ user?.name }}</div>
+  <div v-if="isLoading">加载中...</div>
+  <div v-else-if="error">错误：{{ error.message }}</div>
+  <div v-else>欢迎，{{ user?.name }}</div>
 </template>
 ```
 
-## Pattern: Async Data Provider
+## 模式：异步数据提供者
 
-Create a reusable pattern for async-provided data:
+为异步提供的数据创建可复用模式：
 
 ```vue
 <!-- AsyncDataProvider.vue -->
@@ -145,7 +145,7 @@ async function load() {
   }
 }
 
-// Provide synchronously
+// 同步提供
 provide(props.provideKey, {
   data,
   isLoading,
@@ -153,7 +153,7 @@ provide(props.provideKey, {
   reload: load
 })
 
-// Fetch asynchronously
+// 异步获取
 if (props.immediate) {
   onMounted(load)
 }
@@ -164,7 +164,7 @@ if (props.immediate) {
 </template>
 ```
 
-Usage:
+用法：
 
 ```vue
 <template>
@@ -177,17 +177,17 @@ Usage:
 </template>
 ```
 
-## Why This Happens
+## 为什么这会发生
 
-Vue's `provide()` relies on the current component instance context, which is only available synchronously during setup. After setup completes:
+Vue 的 `provide()` 依赖于当前组件实例上下文，这只在 setup 期间同步可用。Setup 完成后：
 
-1. The setup context is cleared
-2. `provide()` can't find the current instance
-3. The call fails silently (no error thrown)
+1. Setup 上下文被清除
+2. `provide()` 找不到当前实例
+3. 调用静默失败（不抛出错误）
 
-## Checking for Setup Context
+## 检查 Setup 上下文
 
-You can verify if setup context is available:
+你可以验证 setup 上下文是否可用：
 
 ```js
 import { getCurrentInstance } from 'vue'
@@ -197,8 +197,8 @@ function debugProvide(key, value) {
 
   if (!instance) {
     console.error(
-      `provide() called outside setup context. ` +
-      `Key: ${String(key)}. This will fail silently.`
+      `provide() 在 setup 上下文之外调用。` +
+      `Key: ${String(key)}。这会静默失败。`
     )
     return
   }
@@ -207,9 +207,9 @@ function debugProvide(key, value) {
 }
 ```
 
-## App-Level Provide (Exception)
+## 应用级 Provide（例外）
 
-`app.provide()` can be called anytime during app initialization:
+`app.provide()` 可以在应用初始化期间随时调用：
 
 ```js
 // main.js
@@ -218,18 +218,19 @@ import App from './App.vue'
 
 const app = createApp(App)
 
-// This works - app-level provide
+// 这可以工作 - 应用级 provide
 app.provide('appConfig', { version: '1.0.0' })
 
-// Even async is OK at app level before mount
+// 在挂载前即使是异步也可以
 fetchConfig().then(config => {
   app.provide('apiConfig', config)
   app.mount('#app')
 })
 ```
 
-But once the app is mounted, `app.provide()` should not be called.
+但一旦应用挂载后，就不应该调用 `app.provide()`。
 
-## Reference
-- [Vue.js Composition API - provide()](https://vuejs.org/api/composition-api-dependency-injection.html#provide)
-- [Vue.js Provide/Inject Guide](https://vuejs.org/guide/components/provide-inject.html)
+## 参考
+
+- [Vue.js 组合式 API - provide()](https://vuejs.org/api/composition-api-dependency-injection.html#provide)
+- [Vue.js Provide/Inject 指南](https://vuejs.org/guide/components/provide-inject.html)

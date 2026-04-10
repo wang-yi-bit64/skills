@@ -1,44 +1,44 @@
 ---
-title: defineEmits Must Be Used at Top Level of script setup
+title: defineEmits 必须在 script setup 顶层使用
 impact: HIGH
-impactDescription: Using defineEmits inside functions causes compilation errors - macros must be at module scope
+impactDescription: 在函数内使用 defineEmits 导致编译错误 - 宏必须在模块作用域
 type: gotcha
 tags: [vue3, defineEmits, script-setup, macros, composition-api]
 ---
 
-# defineEmits Must Be Used at Top Level of script setup
+# defineEmits 必须在 script setup 顶层使用
 
-**Impact: HIGH** - The `defineEmits()` macro can only be used directly within `<script setup>` at the top level. It cannot be placed inside functions, conditionals, or any other nested scope. Vue's compiler hoists these macros to module scope during compilation.
+**影响级别：高** - `defineEmits()` 宏只能直接在 `<script setup>` 顶层使用。它不能放在函数、条件语句或任何其他嵌套作用域中。Vue 的编译器在编译期间将这些宏提升到模块作用域。
 
-This applies to all Vue macros: `defineProps`, `defineEmits`, `defineExpose`, `defineOptions`, and `defineSlots`.
+这适用于所有 Vue 宏：`defineProps`、`defineEmits`、`defineExpose`、`defineOptions` 和 `defineSlots`。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Place `defineEmits()` directly in `<script setup>`, not inside functions
-- [ ] Do not wrap macro calls in conditionals or loops
-- [ ] Do not reference local variables in macro arguments
-- [ ] Store the emit function and reuse it throughout the component
+- [ ] 将 `defineEmits()` 直接放在 `<script setup>` 中，而不是函数内
+- [ ] 不要在条件或循环中包装宏调用
+- [ ] 不要在宏参数中引用局部变量
+- [ ] 存储 emit 函数并在组件中重用
 
-## The Problem
+## 问题
 
-**Incorrect - Inside a function:**
+**错误 - 在函数内：**
 ```vue
 <script setup>
 function useEvents() {
-  // ERROR: defineEmits cannot be used inside a function
+  // 错误：defineEmits 不能在函数内使用
   const emit = defineEmits(['submit', 'cancel'])
   return emit
 }
 
-const emit = useEvents() // This fails at compile time
+const emit = useEvents() // 这在编译时失败
 </script>
 ```
 
-**Incorrect - Inside a conditional:**
+**错误 - 在条件内：**
 ```vue
 <script setup>
 if (someCondition) {
-  // ERROR: Cannot use defineEmits in conditional
+  // 错误：不能在条件中使用 defineEmits
   const emit = defineEmits(['eventA'])
 } else {
   const emit = defineEmits(['eventB'])
@@ -46,22 +46,22 @@ if (someCondition) {
 </script>
 ```
 
-**Incorrect - Referencing local variables:**
+**错误 - 引用局部变量：**
 ```vue
 <script setup>
 const eventNames = ['submit', 'cancel']
 
-// ERROR: Cannot reference local variables
+// 错误：不能引用局部变量
 const emit = defineEmits(eventNames)
 </script>
 ```
 
-## Correct Usage
+## 正确用法
 
-**Correct - Top level declaration:**
+**正确 - 顶层声明：**
 ```vue
 <script setup>
-// CORRECT: defineEmits at top level of script setup
+// 正确：defineEmits 在 script setup 顶层
 const emit = defineEmits(['submit', 'cancel', 'update'])
 
 function handleSubmit() {
@@ -74,10 +74,10 @@ function handleCancel() {
 </script>
 ```
 
-**Correct - With TypeScript types:**
+**正确 - 带 TypeScript 类型：**
 ```vue
 <script setup lang="ts">
-// CORRECT: Type-based declaration at top level
+// 正确：顶层基于类型的声明
 const emit = defineEmits<{
   submit: [data: FormData]
   cancel: []
@@ -90,35 +90,35 @@ function handleSubmit(data: FormData) {
 </script>
 ```
 
-**Correct - Using constant arrays (compile-time constant):**
+**正确 - 使用常量数组（编译时常量）：**
 ```vue
 <script setup>
-// CORRECT: Literal array is fine
+// 正确：字面量数组没问题
 const emit = defineEmits(['submit', 'cancel'])
 </script>
 ```
 
-## Why This Restriction Exists
+## 为什么存在此限制
 
-Vue's compiler processes `<script setup>` macros at compile time, not runtime. The arguments must be statically analyzable so Vue can:
+Vue 的编译器在编译时而不是运行时处理 `<script setup>` 宏。参数必须可静态分析，以便 Vue 可以：
 
-1. Generate the correct component options
-2. Provide TypeScript type inference
-3. Enable IDE support for event autocompletion
-4. Validate emitted events
+1. 生成正确的组件选项
+2. 提供 TypeScript 类型推断
+3. 启用事件自动完成的 IDE 支持
+4. 验证发出的事件
 
-Since the macro is hoisted out of `<script setup>` during compilation, it cannot access anything that only exists at runtime.
+因为宏在编译期间被从 `<script setup>` 提升，它无法访问只在运行时存在的内容。
 
-## Using emit in Composables
+## 在组合式函数中使用 emit
 
-If you want to share emit logic in a composable, pass the emit function as an argument:
+如果你想在组合式函数中共享 emit 逻辑，将 emit 函数作为参数传递：
 
-**Correct - Pass emit to composable:**
+**正确 - 将 emit 传递给组合式函数：**
 ```vue
 <script setup>
 const emit = defineEmits(['submit', 'cancel', 'validate'])
 
-// Pass emit to composable
+// 将 emit 传递给组合式函数
 const { handleSubmit, handleCancel } = useFormEvents(emit)
 </script>
 ```
@@ -138,9 +138,9 @@ export function useFormEvents(emit) {
 }
 ```
 
-## ESLint Rule
+## ESLint 规则
 
-The `eslint-plugin-vue` provides the `vue/valid-define-emits` rule that catches these errors:
+`eslint-plugin-vue` 提供 `vue/valid-define-emits` 规则来捕获这些错误：
 
 ```js
 // eslint.config.js
@@ -153,12 +153,12 @@ export default [
 ]
 ```
 
-This rule reports:
-- `defineEmits` used inside functions
-- `defineEmits` referencing local variables
-- Multiple `defineEmits` calls in the same component
-- `defineEmits` used outside `<script setup>`
+此规则报告：
+- `defineEmits` 在函数内使用
+- `defineEmits` 引用局部变量
+- 同一组件中多个 `defineEmits` 调用
+- 在 `<script setup>` 外使用 `defineEmits`
 
-## Reference
+## 参考资料
 - [Vue.js SFC script setup](https://vuejs.org/api/sfc-script-setup.html#defineprops-defineemits)
 - [ESLint vue/valid-define-emits](https://eslint.vuejs.org/rules/valid-define-emits)

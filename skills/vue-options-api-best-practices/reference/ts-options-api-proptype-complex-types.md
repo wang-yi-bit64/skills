@@ -1,44 +1,44 @@
 ---
-title: Use PropType for Complex Prop Types in Options API
+title: 在选项式 API 中使用 PropType 处理复杂 Prop 类型
 impact: MEDIUM
-impactDescription: Vue's runtime prop types cannot express complex TypeScript types without PropType, leading to 'any' type inference
+impactDescription: Vue 的运行时 prop 类型没有 PropType 无法表达复杂 TypeScript 类型，导致 'any' 类型推断
 type: best-practice
 tags: [vue3, typescript, options-api, props, PropType, type-safety]
 ---
 
-# Use PropType for Complex Prop Types in Options API
+# 在选项式 API 中使用 PropType 处理复杂 Prop 类型
 
-**Impact: MEDIUM** - Vue's runtime `props` option only supports basic constructor functions (String, Number, etc.). To type complex props like interfaces, function signatures, or union types, you must use Vue's `PropType` utility type.
+**影响级别：中等** - Vue 的运行时 `props` 选项仅支持基本的构造函数（String、Number 等）。要为接口、函数签名或联合类型等复杂 props 添加类型，必须使用 Vue 的 `PropType` 工具类型。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Import `PropType` from 'vue' for complex prop types
-- [ ] Use `as PropType<YourType>` after `Object`, `Array`, or `Function`
-- [ ] Define interfaces for your complex types
-- [ ] Remember: PropType is purely for TypeScript - runtime validation only checks the constructor
+- [ ] 为复杂 prop 类型从 'vue' 导入 `PropType`
+- [ ] 在 `Object`、`Array` 或 `Function` 之后使用 `as PropType<YourType>`
+- [ ] 为复杂类型定义接口
+- [ ] 记住：PropType 仅用于 TypeScript - 运行时验证只检查构造函数
 
-## The Problem
+## 问题说明
 
-Vue's runtime prop system uses JavaScript constructor functions, which can't express complex TypeScript types:
+Vue 的运行时 prop 系统使用 JavaScript 构造函数，不能表达复杂的 TypeScript 类型：
 
 ```typescript
-// What runtime props support:
+// 运行时 props 支持的内容：
 props: {
   name: String,       // OK: string
   count: Number,      // OK: number
   enabled: Boolean,   // OK: boolean
-  items: Array,       // Problem: any[]
-  config: Object,     // Problem: Record<string, any>
-  handler: Function   // Problem: (...args: any[]) => any
+  items: Array,       // 问题：any[]
+  config: Object,     // 问题：Record<string, any>
+  handler: Function   // 问题：(...args: any[]) => any
 }
 ```
 
-## Using PropType for Complex Types
+## 为复杂类型使用 PropType
 
-**Import and use PropType:**
+**导入并使用 PropType：**
 ```typescript
 import { defineComponent, PropType } from 'vue'
-// or
+// 或
 import type { PropType } from 'vue'
 
 interface User {
@@ -54,37 +54,37 @@ interface Config {
 
 export default defineComponent({
   props: {
-    // Object with interface
+    // 带接口的对象
     user: {
       type: Object as PropType<User>,
       required: true
     },
 
-    // Array of typed items
+    // 类型的数组
     users: {
       type: Array as PropType<User[]>,
       default: () => []
     },
 
-    // Object with union type
+    // 联合类型的对象
     config: {
       type: Object as PropType<Config>,
       default: () => ({ theme: 'light', maxItems: 10 })
     },
 
-    // Typed function
+    // 类型化函数
     onSubmit: {
       type: Function as PropType<(data: User) => Promise<void>>,
       required: true
     },
 
-    // Union of primitives
+    // 原始类型的联合
     id: {
       type: [String, Number] as PropType<string | number>,
       required: true
     },
 
-    // Literal union type
+    // 字面量联合类型
     status: {
       type: String as PropType<'pending' | 'active' | 'completed'>,
       default: 'pending'
@@ -93,18 +93,18 @@ export default defineComponent({
 
   methods: {
     async handleSubmit() {
-      // Full type inference!
-      await this.onSubmit(this.user)  // onSubmit is properly typed
-      console.log(this.user.email)    // user.email is string
-      console.log(this.config.theme)  // theme is 'light' | 'dark'
+      // 完整类型推断！
+      await this.onSubmit(this.user)  // onSubmit 类型正确
+      console.log(this.user.email)    // user.email 是 string
+      console.log(this.config.theme)  // theme 是 'light' | 'dark'
     }
   }
 })
 ```
 
-## Important: Runtime vs Compile-Time
+## 重要：运行时 vs 编译时
 
-PropType only affects TypeScript compilation. At runtime, Vue still only validates using the constructor:
+PropType 仅影响 TypeScript 编译。运行时，Vue 仍然只使用构造函数进行验证：
 
 ```typescript
 props: {
@@ -114,10 +114,10 @@ props: {
   }
 }
 
-// Runtime: Vue only checks typeof value === 'object'
-// It does NOT validate { id, name, email } structure
+// 运行时：Vue 只检查 typeof value === 'object'
+// 它不会验证 { id, name, email } 结构
 
-// To add runtime validation, use validator:
+// 要添加运行时验证，使用 validator：
 props: {
   user: {
     type: Object as PropType<User>,
@@ -131,13 +131,13 @@ props: {
 }
 ```
 
-## Common PropType Patterns
+## 常见 PropType 模式
 
-### Nullable Props
+### 可空 Prop
 
 ```typescript
 props: {
-  // Optional object that can be null
+  // 可以为 null 的可选对象
   selectedItem: {
     type: Object as PropType<Item | null>,
     default: null
@@ -145,7 +145,7 @@ props: {
 }
 ```
 
-### Enum-like Props
+### 类枚举 Prop
 
 ```typescript
 type ButtonVariant = 'primary' | 'secondary' | 'danger'
@@ -160,11 +160,11 @@ props: {
 }
 ```
 
-### Generic-like Props with Multiple Types
+### 多类型泛型 Prop
 
 ```typescript
 props: {
-  // Accept string, number, or object with id
+  // 接受字符串、数字或带 id 的对象
   value: {
     type: [String, Number, Object] as PropType<string | number | { id: string }>,
     required: true
@@ -172,7 +172,7 @@ props: {
 }
 ```
 
-### Event Handler Props
+### 事件处理 Prop
 
 ```typescript
 interface ClickEventData {
@@ -188,25 +188,25 @@ props: {
 }
 ```
 
-## Why Not Just Use `as`?
+## 为什么不直接使用 `as`？
 
-You might think to skip `PropType`:
+你可能认为跳过 `PropType`：
 
 ```typescript
-// WRONG - doesn't work as expected
+// 错误 - 不能按预期工作
 props: {
-  user: Object as User  // TypeScript error or incorrect inference
+  user: Object as User  // TypeScript 错误或推断不正确
 }
 
-// CORRECT - use PropType
+// 正确 - 使用 PropType
 props: {
   user: Object as PropType<User>
 }
 ```
 
-`PropType<T>` is specifically designed to work with Vue's prop type system.
+`PropType<T>` 专门设计用于与 Vue 的 prop 类型系统配合工作。
 
-## Reference
+## 参考资料
 
-- [Vue.js TypeScript with Options API - Typing Component Props](https://vuejs.org/guide/typescript/options-api.html#typing-component-props)
-- [Vue.js Props Documentation](https://vuejs.org/guide/components/props.html)
+- [Vue.js TypeScript 与选项式 API - 组件 Prop 类型](https://vuejs.org/guide/typescript/options-api.html#typing-component-props)
+- [Vue.js Props 文档](https://vuejs.org/guide/components/props.html)

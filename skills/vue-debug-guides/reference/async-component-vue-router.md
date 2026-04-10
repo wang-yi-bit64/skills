@@ -1,14 +1,14 @@
-# Do Not Use defineAsyncComponent with Vue Router
+# 不要将 defineAsyncComponent 与 Vue Router 一起使用
 
-## Rule
+## 规则
 
-Never use `defineAsyncComponent` when configuring Vue Router route components. Vue Router has its own lazy loading mechanism using dynamic imports directly.
+配置 Vue Router 路由组件时永远不要使用 `defineAsyncComponent`。Vue Router 有自己的使用动态导入的懒加载机制。
 
-## Why This Matters
+## 为什么这很重要
 
-Vue Router's lazy loading is specifically designed for route-level code splitting. Using `defineAsyncComponent` for routes adds unnecessary overhead and can cause unexpected behavior with navigation guards, loading states, and route transitions.
+Vue Router 的懒加载专门为路由级代码分割设计。为路由使用 `defineAsyncComponent` 会添加不必要的开销，并可能导致导航守卫、加载状态和路由过渡的意外行为。
 
-## Bad Code
+## 错误代码
 
 ```javascript
 import { defineAsyncComponent } from 'vue'
@@ -19,14 +19,14 @@ const router = createRouter({
   routes: [
     {
       path: '/dashboard',
-      // WRONG: Don't use defineAsyncComponent here
+      // 错误：不要在这里使用 defineAsyncComponent
       component: defineAsyncComponent(() =>
         import('./views/Dashboard.vue')
       )
     },
     {
       path: '/profile',
-      // WRONG: This also won't work as expected
+      // 错误：这也不会按预期工作
       component: defineAsyncComponent({
         loader: () => import('./views/Profile.vue'),
         loadingComponent: LoadingSpinner
@@ -36,7 +36,7 @@ const router = createRouter({
 })
 ```
 
-## Good Code
+## 正确代码
 
 ```javascript
 import { createRouter, createWebHistory } from 'vue-router'
@@ -46,21 +46,21 @@ const router = createRouter({
   routes: [
     {
       path: '/dashboard',
-      // CORRECT: Use dynamic import directly
+      // 正确：直接使用动态导入
       component: () => import('./views/Dashboard.vue')
     },
     {
       path: '/profile',
-      // CORRECT: Simple arrow function with import
+      // 正确：简单的箭头函数与 import
       component: () => import('./views/Profile.vue')
     }
   ]
 })
 ```
 
-## Handling Loading States with Vue Router
+## 使用 Vue Router 处理加载状态
 
-For route-level loading states, use Vue Router's navigation guards or a global loading indicator:
+对于路由级加载状态，使用 Vue Router 的导航守卫或全局加载指示器：
 
 ```vue
 <script setup>
@@ -85,25 +85,25 @@ router.afterEach(() => {
 </template>
 ```
 
-## When to Use defineAsyncComponent
+## 何时使用 defineAsyncComponent
 
-Use `defineAsyncComponent` for:
-- Components loaded conditionally within a page
-- Heavy components that aren't always needed
-- Modal dialogs or panels that load on demand
+将 `defineAsyncComponent` 用于：
+- 页面内条件加载的组件
+- 不总是需要的大型组件
+- 按需加载的模态对话框或面板
 
-Use Vue Router's lazy loading for:
-- Route-level components (views/pages)
-- Any component configured in route definitions
+将 Vue Router 的懒加载用于：
+- 路由级组件（视图/页面）
+- 在路由定义中配置的组件
 
-## Key Points
+## 关键点
 
-1. Vue Router and `defineAsyncComponent` are separate lazy loading mechanisms
-2. Route components should use direct dynamic imports: `() => import('./View.vue')`
-3. Use navigation guards for route-level loading indicators
-4. `defineAsyncComponent` is for component-level lazy loading within pages
+1. Vue Router 和 `defineAsyncComponent` 是独立的懒加载机制
+2. 路由组件应使用直接动态导入：`() => import('./View.vue')`
+3. 使用导航守卫进行路由级加载指示器
+4. `defineAsyncComponent` 用于页面内的组件级懒加载
 
-## References
+## 参考资料
 
-- [Vue Router Lazy Loading Routes](https://router.vuejs.org/guide/advanced/lazy-loading.html)
-- [Vue.js Async Components Documentation](https://vuejs.org/guide/components/async)
+- [Vue Router 懒加载路由](https://router.vuejs.org/guide/advanced/lazy-loading.html)
+- [Vue.js 异步组件文档](https://vuejs.org/guide/components/async)

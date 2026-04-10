@@ -1,52 +1,52 @@
 ---
-title: Top-Level await in script setup Preserves Component Context
+title: script setup 中的顶层 await 保留组件上下文
 impact: HIGH
-impactDescription: Misunderstanding async context causes lifecycle hooks and watchers to silently fail
+impactDescription: 误解异步上下文会导致生命周期钩子和监视器静默失败
 type: gotcha
 tags: [vue3, composition-api, script-setup, async, await, suspense]
 ---
 
-# Top-Level await in script setup Preserves Component Context
+# script setup 中的顶层 await 保留组件上下文
 
-**Impact: HIGH** - In `<script setup>`, top-level `await` statements preserve component context (allowing lifecycle hooks and watchers after `await`), but this is a special case. Nested async functions or callbacks lose context, causing lifecycle hooks to silently fail.
+**影响级别：高** - 在 `<script setup>` 中，顶层 `await` 语句保留组件上下文（允许 `await` 后的生命周期钩子和监视器），但这是一个特殊情况。嵌套异步函数或回调会丢失上下文，导致生命周期钩子静默失败。
 
-Vue's compiler automatically injects context restoration after each top-level await in `<script setup>`. This doesn't apply to `setup()` function or nested async contexts.
+Vue 的编译器自动在 `<script setup>` 中每个顶层 await 后注入上下文恢复。这不适用于 `setup()` 函数或嵌套异步上下文。
 
-## Task Checklist
+## 任务清单
 
-- [ ] Understand that top-level await in `<script setup>` is specially handled
-- [ ] Never register lifecycle hooks in nested async functions
-- [ ] Use `<Suspense>` when using async `<script setup>` components
-- [ ] In regular `setup()`, never use await before lifecycle hook registration
-- [ ] Register hooks synchronously, then do async work inside them
+- [ ] 理解 `<script setup>` 中的顶层 await 是特殊处理的
+- [ ] 永远不要在嵌套异步函数中注册生命周期钩子
+- [ ] 使用异步 `<script setup>` 组件时使用 `<Suspense>`
+- [ ] 在常规 `setup()` 中，永远不要在生命周期钩子注册前使用 await
+- [ ] 同步注册钩子，然后在其中执行异步工作
 
-**Top-Level await Works (script setup only):**
+**顶层 await 工作（仅限 script setup）：**
 ```vue
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 
-// This is TOP-LEVEL await - Vue compiler preserves context
-const config = await fetchConfig()  // OK!
+// 这是顶层 await - Vue 编译器保留上下文
+const config = await fetchConfig()  // OK！
 
-// These hooks work because Vue restored context
+// 这些钩子工作，因为 Vue 恢复了上下文
 onMounted(() => {
-  console.log('This will run!')  // Works
+  console.log('这会运行！')  // 工作
 })
 
 watch(someRef, () => {
-  console.log('This will track!')  // Works
+  console.log('这会跟踪！')  // 工作
 })
 
-// Another top-level await - still OK
-const data = await fetchData(config.apiUrl)  // OK!
+// 另一个顶层 await - 仍然 OK
+const data = await fetchData(config.apiUrl)  // OK！
 
-// Still works after multiple awaits
+// 多次 await 后仍然工作
 onMounted(() => {
-  console.log('This also runs!')  // Works
+  console.log('这也会运行！')  // 工作
 })
 </script>
 
-<!-- IMPORTANT: Parent must use Suspense -->
+<!-- 重要：父级必须使用 Suspense -->
 <template>
   <Suspense>
     <AsyncComponent />
@@ -54,41 +54,41 @@ onMounted(() => {
 </template>
 ```
 
-**Nested Async Breaks Context:**
+**嵌套 Async 破坏上下文：**
 ```vue
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 
-// WRONG: Nested async function - context lost after await
+// 错误：嵌套的 async 函数 - await 后上下文丢失
 async function initializeData() {
   const config = await fetchConfig()
 
-  // BUG: This hook will NOT be registered!
-  // We're no longer in the synchronous setup context
+  // BUG：这个钩子不会注册！
+  // 我们不再处于同步设置上下文
   onMounted(() => {
-    console.log('This will NEVER run!')  // Silent failure
+    console.log('这永远不会运行！')  // 静默失败
   })
 
-  // BUG: This watcher won't auto-dispose on unmount
+  // BUG：这个监视器不会在卸载时自动销毁
   watch(someRef, () => {
-    console.log('Memory leak - not cleaned up!')
+    console.log('内存泄漏 - 未清理！')
   })
 }
 
-// Calling the async function
-initializeData()  // Hooks inside won't work!
+// 调用异步函数
+initializeData()  // 里面的钩子不会工作！
 
-// WRONG: Callbacks also lose context
+// 错误：回调也会丢失上下文
 setTimeout(async () => {
   await delay(100)
   onMounted(() => {
-    console.log('Never runs!')  // Silent failure
+    console.log('永远不会运行！')  // 静默失败
   })
 }, 0)
 </script>
 ```
 
-**Correct Patterns:**
+**正确模式：**
 ```vue
 <script setup>
 import { ref, onMounted, watch } from 'vue'
@@ -96,100 +96,100 @@ import { ref, onMounted, watch } from 'vue'
 const data = ref(null)
 const config = ref(null)
 
-// CORRECT: Register hooks synchronously FIRST
+// 正确：首先同步注册钩子
 onMounted(async () => {
-  // Then do async work INSIDE the hook
+  // 然后在钩子内部执行异步工作
   config.value = await fetchConfig()
   data.value = await fetchData(config.value.apiUrl)
 })
 
-// CORRECT: Watchers registered synchronously
+// 正确：同步注册监视器
 watch(config, async (newConfig) => {
   if (newConfig) {
     data.value = await fetchData(newConfig.apiUrl)
   }
 })
 
-// Or use top-level await for initial data
-const initialConfig = await fetchConfig()  // OK - top level
+// 或者使用顶层 await 获取初始数据
+const initialConfig = await fetchConfig()  // OK - 顶层
 config.value = initialConfig
 
 onMounted(() => {
-  console.log('Works!')  // Context preserved by compiler
+  console.log('工作！')  // 上下文被编译器保留
 })
 </script>
 ```
 
-**setup() Function (Not script setup):**
+**setup() 函数（非 script setup）：**
 ```javascript
-// In regular setup(), await ALWAYS breaks context
+// 在常规 setup() 中，await 总是破坏上下文
 export default {
   async setup() {
     const data = ref(null)
 
-    // WRONG: Hooks after await won't register
+    // 错误：await 后的钩子不会注册
     const config = await fetchConfig()
 
     onMounted(() => {
-      console.log('Never runs!')  // Silent failure!
+      console.log('永远不会运行！')  // 静默失败！
     })
 
     return { data }
   }
 }
 
-// CORRECT: Register hooks before any await
+// 正确：在任何 await 前注册钩子
 export default {
   async setup() {
     const data = ref(null)
 
-    // Register hooks FIRST (synchronous)
+    // 首先注册钩子（同步）
     onMounted(async () => {
       const config = await fetchConfig()
       data.value = await fetchData(config)
     })
 
-    // Now you can await if needed
-    // But hooks must be registered before this point
+    // 现在可以 await 了
+    // 但钩子必须在此之前注册
 
     return { data }
   }
 }
 ```
 
-## Why This Happens
+## 为什么这发生
 
 ```javascript
-// Vue tracks the "current component instance" during setup
-// This is like a global variable that gets set and cleared
+// Vue 在设置期间跟踪"当前组件实例"
+// 这类似于一个被设置和清除的全局变量：
 
-// During synchronous setup:
+// 在同步设置期间：
 function setup() {
-  currentInstance = this  // Vue sets this
+  currentInstance = this  // Vue 设置这个
 
-  onMounted(cb)  // Uses currentInstance to register
+  onMounted(cb)  // 使用 currentInstance 注册
 
-  // After await, JavaScript resumes in a microtask
+  // await 后，JavaScript 在微任务中恢复
   await something()
 
-  // currentInstance is now null or different!
-  onMounted(cb)  // Can't find the instance - silently fails
+  // currentInstance 现在是 null 或不同！
+  onMounted(cb)  // 找不到实例 - 静默失败
 }
 
-// <script setup> compiler adds restoration:
-// After each await, it injects: setCurrentInstance(savedInstance)
+// <script setup> 编译器添加恢复：
+// 每个 await 后，它注入：setCurrentInstance(savedInstance)
 ```
 
-## Suspense Requirement
+## Suspense 要求
 
 ```vue
-<!-- When using async script setup, parent needs Suspense -->
+<!-- 使用异步 script setup 时，父级需要 Suspense -->
 <template>
   <Suspense>
-    <!-- Async component with top-level await -->
+    <!-- 带顶层 await 的异步组件 -->
     <AsyncChild />
 
-    <!-- Optional: Loading state -->
+    <!-- 可选：加载状态 -->
     <template #fallback>
       <LoadingSpinner />
     </template>
@@ -197,7 +197,7 @@ function setup() {
 </template>
 ```
 
-## Reference
-- [Composition API FAQ - Async Setup](https://vuejs.org/guide/extras/composition-api-faq.html)
-- [Composables - Async Without Await](https://antfu.me/posts/async-with-composition-api)
+## 参考资料
+- [组合式 API 常见问题 - 异步 Setup](https://vuejs.org/guide/extras/composition-api-faq.html)
+- [组合式 API 的异步无 Await](https://antfu.me/posts/async-with-composition-api)
 - [Suspense](https://vuejs.org/guide/built-ins/suspense.html)
