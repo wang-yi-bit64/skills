@@ -1,12 +1,18 @@
 ---
 name: vue-options-api-best-practices
-description: "Vue 3 选项式 API 风格（data()、methods、this 上下文）。每个参考仅展示选项式 API 的解决方案。"
+description: "Vue 2.7 选项式 API 风格（data()、methods、this 上下文）。每个参考仅展示选项式 API 的解决方案。"
 version: 2.0.0
 license: MIT
 author: github.com/vuejs-ai
 ---
 
-Vue.js 选项式 API 最佳实践、TypeScript 集成和常见陷阱。
+Vue 2.7 选项式 API 最佳实践、TypeScript 集成和常见陷阱。
+
+## ⚠️ Vue 2.7 注意事项
+
+- Vue 2.7 同时支持选项式 API 和组合式 API
+- `this` 上下文在箭头函数中会丢失
+- 使用 `Vue.set()` / `this.$set()` 处理响应式限制
 
 ### TypeScript
 - 需要为组件属性启用 TypeScript 类型推断 → 参见 [ts-options-api-use-definecomponent](reference/ts-options-api-use-definecomponent.md)

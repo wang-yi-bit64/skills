@@ -1,15 +1,29 @@
 ---
 name: vue-best-practices
-description: 必须用于 Vue.js 任务。强烈推荐组合式 API 配合 `<script setup>` 和 TypeScript 作为标准方案。涵盖 Vue 3、SSR、Volar、vue-tsc。在任何 Vue、.vue 文件、Vue Router、Pinia 或 Vite + Vue 工作中加载。除非项目明确要求选项式 API，否则始终使用组合式 API。
+description: 必须用于 Vue.js 任务。支持 Vue 2.7 组合式 API 配合 `@vue/composition-api` 插件或原生 Vue 2.7 Composition API。涵盖 Vue 2.7、SSR、Vetur。在任何 Vue 2.x、.vue 文件工作中加载。除非项目明确要求选项式 API，否则优先使用组合式 API。
 license: MIT
 metadata:
   author: github.com/vuejs-ai
-  version: "18.0.0"
+  version: "2.0.0"
+compatibility: Vue 2.7+（需要 @vue/composition-api 插件或 Vue 2.7 原生支持）
 ---
 
-# Vue 最佳实践工作流
+# Vue 2.7 最佳实践工作流
 
 将此技能用作指令集。按顺序遵循工作流，除非用户明确要求不同的顺序。
+
+## ⚠️ Vue 2.7 兼容性说明
+
+Vue 2.7 是 Vue 2.x 的最后一个次要版本，包含从 Vue 3 移植的组合式 API。使用时请注意：
+
+- **Composition API：** Vue 2.7 原生支持组合式 API，无需额外插件
+- **`<script setup>`：** Vue 2.7 支持 `<script setup>` 语法
+- **限制：** Vue 2.7 不支持某些 Vue 3 特性：
+  - `Teleport` → 使用 `portal-vue` 库
+  - `Suspense` → 不可用，使用异步组件 + loading 状态
+  - `defineModel()` → 使用 `modelValue` + `update:modelValue` 模式
+  - `useTemplateRef()` → 使用传统 `ref` 方式
+  - 多根节点组件 → Vue 2 必须有单一根节点
 
 ## 核心原则
 - **保持状态可预测：** 一个数据源，其他一切由此派生。
@@ -20,7 +34,7 @@ metadata:
 
 ## 1) 编码前确认架构（必需）
 
-- 默认技术栈：Vue 3 + 组合式 API + `<script setup lang="ts">`。
+- 默认技术栈：Vue 2.7 + 组合式 API + `<script setup>`（或 `setup()` 选项）。
 - 如果项目明确使用选项式 API，加载 `vue-options-api-best-practices` 技能（如果可用）。
 - 如果项目明确使用 JSX，加载 `vue-jsx-best-practices` 技能（如果可用）。
 
@@ -111,8 +125,8 @@ metadata:
 - 插槽：父组件需要控制子组件内容/布局 -> [component-slots](references/component-slots.md)
 - 透传属性：包装器/基础组件必须安全转发属性/事件 -> [component-fallthrough-attrs](references/component-fallthrough-attrs.md)
 - 内置组件 `<KeepAlive>` 用于有状态视图缓存 -> [component-keep-alive](references/component-keep-alive.md)
-- 内置组件 `<Teleport>` 用于覆盖层/传送 -> [component-teleport](references/component-teleport.md)
-- 内置组件 `<Suspense>` 用于异步子树回退边界 -> [component-suspense](references/component-suspense.md)
+- ~~内置组件 `<Teleport>` 用于覆盖层/传送~~ -> Vue 2.7 不支持，使用 `portal-vue` 库
+- ~~内置组件 `<Suspense>` 用于异步子树回退边界~~ -> Vue 2.7 不支持，使用异步组件 + loading 状态
 - 动画相关功能：选择与所需运动行为匹配的最简方案。
   - 内置组件 `<Transition>` 用于进入/离开效果 -> [transition](references/component-transition.md)
   - 内置组件 `<TransitionGroup>` 用于动画列表变更 -> [transition-group](references/component-transition-group.md)
@@ -138,7 +152,16 @@ metadata:
 - 热列表路径中的过度抽象 -> [perf-avoid-component-abstraction-in-lists](references/perf-avoid-component-abstraction-in-lists.md)
 - 昂贵的更新触发过于频繁 -> [updated-hook-performance](references/updated-hook-performance.md)
 
-## 5) 完成前最终自检
+## 5) Vue 2.7 特定限制
+
+- **单根节点要求：** Vue 2.x 组件必须有单一根节点
+  - **错误：** `<template><div>A</div><div>B</div></template>`
+  - **正确：** `<template><div><div>A</div><div>B</div></div></template>`
+- **v-for 与 v-if 优先级：** Vue 2 中 v-for 优先级高于 v-if（Vue 3 相反）
+- **响应式数组索引：** Vue 2 不能通过索引直接设置数组元素，需使用 `Vue.set()` 或 `splice()`
+- **响应式属性添加：** Vue 2 不能动态添加根级响应式属性，需使用 `Vue.set()`
+
+## 6) 完成前最终自检
 
 - 核心行为正常且符合需求。
 - 所有必读参考已阅读并应用。

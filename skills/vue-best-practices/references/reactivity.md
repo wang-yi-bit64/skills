@@ -1,21 +1,26 @@
 ---
-title: 响应式核心模式（ref、reactive、shallowRef、computed、watch）
+title: 响应式核心模式（ref、reactive、Vue.set）
 impact: MEDIUM
-impactDescription: 清晰的响应式选择保持状态可预测，减少 Vue 3 应用中不必要的更新
+impactDescription: 清晰的响应式选择保持状态可预测，减少 Vue 2.7 应用中不必要的更新
 type: efficiency
-tags: [vue3, reactivity, ref, reactive, shallowRef, computed, watch, watchEffect, external-state, best-practice]
+tags: [vue2, vue2.7, reactivity, ref, reactive, Vue.set, computed, watch, watchEffect, best-practice]
 ---
 
-# 响应式核心模式（ref、reactive、shallowRef、computed、watch）
+# 响应式核心模式（ref、reactive、Vue.set）
 
 **影响级别：中等** - 首先选择正确的响应式原语，用 `computed` 派生值，仅在副作用时使用侦听器。
 
-本参考涵盖本地状态、外部数据、派生值和效果的核响应式决策。
+## ⚠️ Vue 2.7 响应式限制
+
+Vue 2.7 的响应式系统基于 `Object.defineProperty`，有以下限制：
+- **无法检测对象属性的添加/删除：** 需使用 `Vue.set()` / `Vue.delete()` 或 `this.$set()` / `this.$delete()`
+- **无法检测数组索引直接赋值：** `arr[0] = newValue` 不会触发更新
+- **无法检测数组长度修改：** `arr.length = 0` 不会触发更新
+- **响应式解构：** 从 `reactive()` 解构会失去响应性，需使用 `toRefs()`
 
 ## 任务清单
 
 - 正确声明响应式状态
-  - 对于原始值，始终使用 `shallowRef()` 而不是 `ref()`
   - 为对象/数组/map/set 选择正确的响应式声明方法
 - 遵循 `reactive` 最佳实践
   - 避免直接从 `reactive()` 解构
@@ -28,24 +33,13 @@ tags: [vue3, reactivity, ref, reactive, shallowRef, computed, watch, watchEffect
 - 遵循 watcher 最佳实践
   - 使用 `immediate: true` 而不是重复的初始调用
   - 清理 watcher 的异步副作用
+- 遵循 Vue 2 响应式限制的处理方式
+  - 使用 `Vue.set()` 添加响应式属性
+  - 使用 `splice()` 或 `Vue.set()` 修改数组元素
 
 ## 正确声明响应式状态
 
-### 对于原始值（string、number、boolean、null 等），始终使用 `shallowRef()` 而不是 `ref()`，以获得更好的性能。
-
-**错误：**
-```ts
-import { ref } from 'vue'
-const count = ref(0)
-```
-
-**正确：**
-```ts
-import { shallowRef } from 'vue'
-const count = shallowRef(0)
-```
-
-### 为对象/数组/map/set 选择正确的响应式声明方法
+### 为对象/数组选择正确的响应式声明方法
 
 当经常**替换整个值**（`state.value = newObj`）且仍希望内部具有深度响应式时，使用 `ref()`，通常用于：
 
@@ -71,35 +65,83 @@ state.user.age = 31 // ✅ 响应式
 // state = reactive({ count: 1 })
 ```
 
-当值为**不透明的/不应被代理**时（类实例、外部库对象、非常大的嵌套数据），且仅希望在**替换** `state.value` 时触发更新（无深度追踪），使用 `shallowRef()`，通常用于：
+## Vue 2 响应式限制处理
 
-- 存储外部实例/句柄（SDK 客户端、类实例）而不让 Vue 代理内部。
-- 通过替换根引用更新的大型数据（不可变风格的更新）。
+### 添加新属性必须使用 `Vue.set()`
 
+**错误：**
 ```ts
-import { shallowRef } from 'vue'
+import { reactive } from 'vue'
 
-const user = shallowRef({ name: 'Alice', age: 30 })
-
-user.value.age = 31 // ❌ 非响应式
-user.value = { name: 'Bob', age: 25 } // ✅ 触发更新
-```
-
-当希望**仅顶层属性**具有响应式，嵌套对象保持原始状态时，使用 `shallowReactive()`，通常用于：
-
-- 仅顶层键更改且嵌套 payload 应保持不受管理/未代理的容器对象。
-- Vue 追踪包装对象但不深入追踪嵌套或外来对象的混合结构。
-
-```ts
-import { shallowReactive } from 'vue'
-
-const state = shallowReactive({
-  count: 0,
-  user: { name: 'Alice', age: 30 }
+const state = reactive({
+  user: { name: 'Alice' }
 })
 
-state.count++ // ✅ 响应式
-state.user.age = 31 // ❌ 非响应式
+// ❌ Vue 2 无法检测新属性添加
+state.user.age = 30
+```
+
+**正确：**
+```ts
+import { reactive } from 'vue'
+import Vue from 'vue'
+
+const state = reactive({
+  user: { name: 'Alice' }
+})
+
+// ✅ 使用 Vue.set 添加新属性
+Vue.set(state.user, 'age', 30)
+
+// 或在选项式 API 中
+this.$set(this.user, 'age', 30)
+```
+
+### 修改数组元素必须使用 `splice()` 或 `Vue.set()`
+
+**错误：**
+```ts
+import { ref } from 'vue'
+
+const items = ref(['a', 'b', 'c'])
+
+// ❌ Vue 2 无法检测索引赋值
+items.value[0] = 'x'
+```
+
+**正确：**
+```ts
+import { ref } from 'vue'
+import Vue from 'vue'
+
+const items = ref(['a', 'b', 'c'])
+
+// ✅ 方法 1：使用 splice
+items.value.splice(0, 1, 'x')
+
+// ✅ 方法 2：使用 Vue.set
+Vue.set(items.value, 0, 'x')
+```
+
+### 清空数组
+
+**错误：**
+```ts
+const items = ref(['a', 'b', 'c'])
+
+// ❌ Vue 2 无法检测长度修改
+items.value.length = 0
+```
+
+**正确：**
+```ts
+const items = ref(['a', 'b', 'c'])
+
+// ✅ 使用 splice 清空
+items.value.splice(0, items.value.length)
+
+// ✅ 或重新赋值
+items.value = []
 ```
 
 ## `reactive` 最佳实践
@@ -113,6 +155,14 @@ import { reactive } from 'vue'
 
 const state = reactive({ count: 0 })
 const { count } = state // ❌ 与响应式断开连接
+```
+
+**正确：**
+```ts
+import { reactive, toRefs } from 'vue'
+
+const state = reactive({ count: 0 })
+const { count } = toRefs(state) // ✅ count 是一个 ref
 ```
 
 ### 正确侦听 reactive
@@ -261,7 +311,6 @@ const buttonClasses = computed(() => ({
 ### 保持计算属性 getter 纯（无副作用），将副作用放入 watcher
 
 计算属性 getter 应仅派生值。不变更、不 API 调用、不存储写入、不事件触发。
-（[参考](https://vuejs.org/guide/essentials/computed.html#best-practices)）
 
 **错误：**
 

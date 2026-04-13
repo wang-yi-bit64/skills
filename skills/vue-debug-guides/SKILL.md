@@ -1,10 +1,17 @@
 ---
 name: vue-debug-guides
-description: Vue 3 调试和错误处理，涵盖运行时错误、警告、异步失败和 SSR/水合问题。用于诊断或修复 Vue 问题。
+description: Vue 2.7 调试和错误处理，涵盖运行时错误、警告、异步失败。用于诊断或修复 Vue 问题。
 ---
 
-Vue 3 调试和错误处理，涵盖运行时问题、警告、异步失败和水合 bug。
+Vue 2.7 调试和错误处理，涵盖运行时问题、警告、异步失败。
 有关开发最佳实践和常见陷阱，请使用 `vue-best-practices`。
+
+## ⚠️ Vue 2.7 特定问题
+
+- **响应式数组索引：** `arr[0] = x` 不会触发更新，需使用 `Vue.set()` 或 `splice()`
+- **响应式属性添加：** 直接添加属性不会触发更新，需使用 `Vue.set()`
+- **v-for 与 v-if：** Vue 2 中 v-for 优先级高于 v-if
+- **单根节点：** Vue 2 组件必须有单一根节点
 
 ### 响应式
 - 追踪意外的重渲染和状态更新 → 参见 [reactivity-debugging-hooks](reference/reactivity-debugging-hooks.md)

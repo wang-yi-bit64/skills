@@ -3,12 +3,18 @@ title: 组合式函数组织模式
 impact: MEDIUM
 impactDescription: 结构良好的组合式函数提高可维护性、复用性和更新性能
 type: best-practice
-tags: [vue3, composables, composition-api, code-organization, api-design, readonly, utilities]
+tags: [vue2, vue2.7, composables, composition-api, code-organization, api-design, readonly, utilities]
 ---
 
 # 组合式函数组织模式
 
 **影响级别：中等** - 将组合式函数视为可复用的有状态构建块，并按功能关注点保持代码组织。这保持大型组件可维护，防止难以调试的变更和 API 设计问题。
+
+## ⚠️ Vue 2.7 组合式函数限制
+
+- **生命周期钩子：** Vue 2.7 支持 `onMounted`、`onUnmounted` 等
+- **toValue：** Vue 2.7 不支持 `toValue()`，需手动判断类型
+- **shallowRef/shallowReactive：** Vue 2.7 支持，但需注意响应式限制
 
 ## 任务清单
 
@@ -47,11 +53,11 @@ onUnmounted(() => window.removeEventListener('mousemove', onMove))
 **正确：**
 ```javascript
 // composables/useEventListener.js
-import { onMounted, onUnmounted, toValue } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 
 export function useEventListener(target, event, callback) {
-  onMounted(() => toValue(target).addEventListener(event, callback))
-  onUnmounted(() => toValue(target).removeEventListener(event, callback))
+  onMounted(() => target.addEventListener(event, callback))
+  onUnmounted(() => target.removeEventListener(event, callback))
 }
 ```
 

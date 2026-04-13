@@ -3,12 +3,18 @@ title: 单文件组件结构、样式和模板模式
 impact: MEDIUM
 impactDescription: 一致的 SFC 结构和样式选择提高可维护性、工具支持度和渲染性能
 type: best-practice
-tags: [vue3, sfc, scoped-css, styles, build-tools, performance, template, v-html, v-for, computed, v-if, v-show]
+tags: [vue2, vue2.7, sfc, scoped-css, styles, template, v-html, v-for, v-if, v-show]
 ---
 
 # 单文件组件结构、样式和模板模式
 
 **影响级别：中等** - 使用具有一致结构和高效样式的 SFC，保持组件更易于维护，避免不必要的渲染开销。
+
+## ⚠️ Vue 2.7 SFC 限制
+
+- **单根节点要求：** Vue 2.x 组件必须有单一根节点
+- **模板引用：** 使用传统 `ref` 方式，不支持 `useTemplateRef()`
+- **defineModel：** 不支持，需使用 `modelValue` + `update:modelValue` 模式
 
 ## 任务清单
 
@@ -17,11 +23,31 @@ tags: [vue3, sfc, scoped-css, styles, build-tools, performance, template, v-html
 - 在模板和文件名中使用 PascalCase 作为组件名
 - 优先使用组件作用域样式
 - 在 scoped CSS 中优先使用类选择器（而不是元素选择器）以提高性能
-- 在 Vue 3.5+ 中使用 `useTemplateRef()` 访问 DOM/组件 refs
 - 在 `:style` 绑定中使用 camelCase 键以保持一致性和 IDE 支持
-- 正确使用 `v-for` 和 `v-if`
+- 正确使用 `v-for` 和 `v-if`（Vue 2 中 v-for 优先级高于 v-if）
 - 永远不要对不受信任/用户提供的内容使用 `v-html`
 - 根据切换频率和初始渲染成本选择 `v-if` vs `v-show`
+- **Vue 2 必须有单一根节点**
+
+## Vue 2 单根节点要求
+
+**错误：**
+```vue
+<template>
+  <div>A</div>
+  <div>B</div>
+</template>
+```
+
+**正确：**
+```vue
+<template>
+  <div>
+    <div>A</div>
+    <div>B</div>
+  </div>
+</template>
+```
 
 ## 将模板、脚本和样式放在一起
 
@@ -89,13 +115,13 @@ import UserProfile from './UserProfile.vue'
 </template>
 ```
 
-## SFC 中 `<style>` 块的最佳实践
+## SFC 中 `<Style>` 块的最佳实践
 
 ### 优先使用组件作用域样式
 
 - 为属于组件的样式使用 `<style scoped>`。
 - 将**全局 CSS** 放在专用文件中（例如 `src/assets/main.css`），用于重置、排版、token 等。
-- 谨慎使用 `:deep()`（仅用于边缘情况）。
+- 谨慎使用 `::v-deep` 或 `/deep/`（仅用于边缘情况）。
 
 **错误：**
 
@@ -112,14 +138,6 @@ button { border-radius: 999px; }
 <style scoped>
 .button { border-radius: 999px; }
 </style>
-```
-
-**正确：**
-
-```css
-/* src/assets/main.css */
-/* ✅ 重置、token、排版、app-wide 规则 */
-:root { --radius: 999px; }
 ```
 
 ### 在 scoped CSS 中使用类选择器
@@ -156,15 +174,13 @@ p { line-height: 1.6; }
 </style>
 ```
 
-## 使用 `useTemplateRef()` 访问 DOM/组件 refs
-
-对于 Vue 3.5+：使用 `useTemplateRef()` 访问模板 refs。
+## Vue 2 模板引用
 
 ```vue
-<script setup lang="ts">
-import { onMounted, useTemplateRef } from 'vue'
+<script setup>
+import { ref, onMounted } from 'vue'
 
-const inputRef = useTemplateRef<HTMLInputElement>('input')
+const inputRef = ref(null)
 
 onMounted(() => {
   inputRef.value?.focus()
@@ -172,7 +188,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <input ref="input" />
+  <input ref="inputRef" />
 </template>
 ```
 
@@ -198,27 +214,11 @@ onMounted(() => {
 
 ## 正确使用 `v-for` 和 `v-if`
 
-### 始终提供稳定的 `:key`
+### Vue 2 中 v-for 优先级高于 v-if
 
-- 优先使用原始类型键（`string | number`）。
-- 避免使用对象作为键。
+在 Vue 2 中，同一元素上的 `v-for` 和 `v-if`，`v-for` 会先执行。这与 Vue 3 不同。
 
-**正确：**
-
-```vue
-<li v-for="item in items" :key="item.id">
-  <input v-model="item.text" />
-</li>
-```
-
-### 避免在同一个元素上同时使用 `v-if` 和 `v-for`
-
-这会导致意图不清和不必要的工作。
-（[参考](https://vuejs.org/guide/essentials/list.html#v-for-with-v-if)）
-
-**过滤项目**
-**错误：**
-
+**错误（Vue 2 会执行 v-for 后再过滤）：**
 ```vue
 <li v-for="user in users" v-if="user.active" :key="user.id">
   {{ user.name }}
@@ -226,9 +226,8 @@ onMounted(() => {
 ```
 
 **正确：**
-
 ```vue
-<script setup lang="ts">
+<script setup>
 import { computed } from 'vue'
 
 const activeUsers = computed(() => users.value.filter(u => u.active))
@@ -241,15 +240,17 @@ const activeUsers = computed(() => users.value.filter(u => u.active))
 </template>
 ```
 
-**条件显示/隐藏整个列表**
+### 始终提供稳定的 `:key`
+
+- 优先使用原始类型键（`string | number`）。
+- 避免使用对象作为键。
+
 **正确：**
 
 ```vue
-<ul v-if="shouldShowUsers">
-  <li v-for="user in users" :key="user.id">
-    {{ user.name }}
-  </li>
-</ul>
+<li v-for="item in items" :key="item.id">
+  <input v-model="item.text" />
+</li>
 ```
 
 ## 永远不要用 `v-html` 渲染不受信任的 HTML
@@ -268,10 +269,10 @@ const activeUsers = computed(() => users.value.filter(u => u.active))
 import { computed } from 'vue'
 import DOMPurify from 'dompurify'
 
-const props = defineProps<{
+const props = defineProps({
   trustedHtml?: string
   plainText: string
-}>()
+})
 
 const safeHtml = computed(() => DOMPurify.sanitize(props.trustedHtml ?? ''))
 </script>
